@@ -1864,6 +1864,19 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .ln-form .ln-optrow textarea { min-height: 0; resize: vertical; }
 .ln-form .ln-chk { flex-direction: row; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font: 400 13.5px/1.3 var(--f-serif); color: var(--fg); }
 .ln-info { margin: 0; font: 500 11.5px/1.4 var(--f-cond); letter-spacing: 0.03em; color: var(--muted); }
+/* Rückmeldung von Claude an Karten (fb, fbFor, fbAt, fbRead) */
+.ln-fb { border-left: 3px solid var(--orange); border-radius: 4px 10px 10px 4px; background: var(--bg); padding: 10px 12px 11px; }
+.ln-fb-lab { margin: 0 0 5px; font: 600 10.5px/1.2 var(--f-cond); letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange); }
+.ln-fb .md { font-size: 14px; line-height: 1.5; }
+.ln-fbbtn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1.5px solid var(--orange); border-radius: 12px;
+  padding: 10px 14px; background: transparent; color: var(--fg); font: 500 14px/1.3 var(--f-serif); }
+.ln-fbbtn .ln-fbt { flex: 1 1 auto; min-width: 0; }
+.ln-fbbtn b { flex: none; min-width: 24px; padding: 3px 7px 2px; border-radius: 999px; background: var(--orange); color: var(--on-accent);
+  font: 600 12px/1 var(--f-cond); text-align: center; font-variant-numeric: tabular-nums; }
+.ln-fbitem { display: flex; flex-direction: column; gap: 8px; padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+.ln-fbitem:last-of-type { border-bottom: 0; }
+.ln-fbq { margin: 0; font: 500 15px/1.4 var(--f-serif); color: var(--fg); overflow-wrap: anywhere; }
+.ln-fbsub { margin: 0; font: 600 10.5px/1.2 var(--f-cond); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 /* Tag: Eintrag „Lernen“ */
 .tbox.ln-tbox { font-size: 15px; line-height: 1; }
 .prow.ln-prow .prow-title b { font-weight: 600; }
@@ -10893,7 +10906,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   sess: null,
   del: false,
   reset: true,
-  draft: null
+  draft: null,
+  fbIds: null
  };
  var LN_IV = [ 0, 1, 3, 7, 14, 30 ];
  var LN_TY = {
@@ -11090,7 +11104,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    body.append(em);
    return;
   }
-  if (LN.view === "session") lnSession(body); else if (LN.view === "done") lnDone(body); else if (LN.view === "edit") lnEdit(body); else if (LN.view === "chapter" && LN.ch != null) lnChapter(body); else {
+  if (LN.view === "session") lnSession(body); else if (LN.view === "fb") lnFbView(body); else if (LN.view === "done") lnDone(body); else if (LN.view === "edit") lnEdit(body); else if (LN.view === "chapter" && LN.ch != null) lnChapter(body); else {
    LN.view = "home";
    lnHome(body);
   }
@@ -11243,6 +11257,20 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   }
   box.append(go, lnFilterSw());
   body.append(box);
+  var fbn = lnFbNew(LN.deck);
+  if (fbn.length) {
+   var fbb = el("button", "ln-fbbtn");
+   fbb.type = "button";
+   fbb.append(el("span", null, "💬"), el("span", "ln-fbt", "Neue Rückmeldungen von Claude"), el("b", null, String(fbn.length)));
+   fbb.setAttribute("aria-label", fbn.length + (fbn.length === 1 ? " neue Rückmeldung" : " neue Rückmeldungen") + " von Claude – lesen");
+   fbb.addEventListener("click", function() {
+    lnGo({
+     view: "fb",
+     fbIds: null
+    });
+   });
+   body.append(fbb);
+  }
   var days = lnDays(), learned = 0, safe = 0, total = 0;
   all.forEach(function(c) {
    if (c.off) return;
@@ -11547,6 +11575,81 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    renderLearn(true);
   });
  }
+ function lnFbNew(deck) {
+  return lnCards(deck).filter(function(c) {
+   return c.fb && !c.fbRead && !c.off;
+  });
+ }
+ function lnFbMark(list) {
+  var now = isoNow();
+  (list || []).forEach(function(c) {
+   if (!c || !c.fb || c.fbRead) return;
+   c.fbRead = now;
+   var live = S.cards && S.cards.get(c.id);
+   if (live) live.fbRead = now;
+   if (S.db) S.db.doc("cards/" + c.id).update({
+    fbRead: now
+   }).catch(function(e) {
+    toast(errText(e));
+   });
+  });
+ }
+ function lnFbBox(c) {
+  var w = el("div", "ln-fb");
+  w.append(el("p", "ln-fb-lab", "Rückmeldung von Claude" + (c.fbFor ? " · zu deiner Antwort vom " + shortDate(c.fbFor) : "")));
+  w.append(mdRender(c.fb || ""));
+  return w;
+ }
+ function lnFbView(body) {
+  $("#lnTitle").textContent = "Rückmeldungen";
+  var ids = LN.fbIds || lnFbNew(LN.deck).map(function(c) {
+   return c.id;
+  });
+  LN.fbIds = ids;
+  var list = ids.map(function(id) {
+   return S.cards ? S.cards.get(id) : null;
+  }).filter(function(c) {
+   return c && c.fb;
+  });
+  var head = el("div", "ln-head");
+  head.append(el("p", "ln-deck", list.length + (list.length === 1 ? " Rückmeldung" : " Rückmeldungen") + " von Claude"));
+  head.append(el("p", "hv-note", "Zu deinen Antworten mit dem Stift. Lies sie, wann du magst – am besten nicht direkt vor dem Lernen. Die Karten bleiben, wo sie sind, und auf der Rückseite steht die Rückmeldung beim nächsten Mal noch einmal unter der Lösung."));
+  body.append(head);
+  if (!list.length) {
+   body.append(el("p", "quiet", "Gerade gibt es keine neuen Rückmeldungen."));
+   return;
+  }
+  var wrap = el("div");
+  list.forEach(function(c) {
+   var it = el("div", "ln-fbitem");
+   it.append(el("p", "ln-fbsub", "Kap. " + c.ch + (c.sec ? " · " + c.sec : "") + (c.secT ? " · " + c.secT : "")));
+   var q = el("p", "ln-fbq");
+   if (c.k) q.append(el("span", "ln-k", "🎯"));
+   q.append(document.createTextNode(c.q || ""));
+   it.append(q);
+   if (c.ink && c.ink.length) {
+    it.append(el("p", "ln-fbsub", "Deine Antwort" + (c.inkAt ? " · " + shortDate(String(c.inkAt).slice(0, 10)) : "")));
+    it.append(lnInkThumbs(c.ink));
+   }
+   it.append(lnFbBox(c));
+   wrap.append(it);
+  });
+  body.append(wrap);
+  var acts = el("div", "ln-start");
+  var done = el("button", "ln-go");
+  done.type = "button";
+  done.append(document.createTextNode("Gelesen ✓"), el("small", null, "aus der Liste nehmen"));
+  done.addEventListener("click", function() {
+   lnFbMark(list);
+   LN.fbIds = null;
+   toast(list.length === 1 ? "Rückmeldung gelesen." : list.length + " Rückmeldungen gelesen.");
+   lnGo({
+    view: "home"
+   });
+  });
+  acts.append(done);
+  body.append(acts);
+ }
  function lnInkThumbs(list) {
   var w = el("div", "ln-ink");
   (list || []).forEach(function(a) {
@@ -11611,6 +11714,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     var ok = s.pick === Number(c.ok), why = el("p", "ln-why" + (ok ? "" : " bad"));
     why.append(el("b", null, ok ? "Richtig. " : "Leider falsch. "), document.createTextNode(c.why || ""));
     wrap.append(why);
+    if (c.fb) {
+     wrap.append(lnFbBox(c));
+     lnFbMark([ c ]);
+    }
     var nx = el("button", "ln-next primary", s.i + 1 < s.ids.length ? "Weiter" : "Fertig");
     nx.type = "button";
     nx.addEventListener("click", lnNext);
@@ -11642,6 +11749,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     if (mine) {
      wrap.append(el("p", "ln-ans-lab", "Deine Antwort"));
      wrap.append(lnInkThumbs(mine));
+    }
+    if (c.fb) {
+     wrap.append(lnFbBox(c));
+     lnFbMark([ c ]);
     }
     var rt = el("div", "ln-rate");
     [ [ "n", "Nicht gewusst", "morgen" ], [ "h", "So halb", "bald" ], [ "g", "Gewusst", c.box ? "in " + LN_IV[Math.min(5, (Number(c.box) || 0) + 1)] + " T." : "in 3 T." ] ].forEach(function(r) {
