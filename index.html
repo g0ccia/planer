@@ -1893,6 +1893,39 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .ln-sum .md h4 { font-size: 16px; margin-top: 16px; }
 .ln-sum .md li { margin: 3px 0; }
 .ln-sum-end { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line-strong); padding-top: 14px; margin-top: 8px; }
+/* Zusammenfassung: Abschnittskarten, Kästen, Zeichnungen, Tabellen, Textmarker */
+.ln-sumdoc { display: flex; flex-direction: column; gap: 14px; }
+.ln-sumdoc .md { font-size: 15px; line-height: 1.6; }
+.ln-sumdoc .md p { margin: 0 0 10px; }
+.ln-sumdoc .md h3 { font: 600 21px/1.25 var(--f-serif); margin: 0 0 6px; }
+.ln-sumdoc .md h5 { margin: 16px 0 6px; font: 600 15.5px/1.3 var(--f-serif); letter-spacing: 0; text-transform: none; color: var(--fg); }
+.ln-sumdoc .md li { margin: 4px 0; }
+.ln-sintro { display: flex; flex-direction: column; gap: 10px; }
+.ln-scard { --c: var(--orange); display: flex; flex-direction: column; gap: 10px; border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line));
+  border-top: 4px solid var(--c); border-radius: 12px; padding: 12px 14px 14px; background: color-mix(in srgb, var(--c) 5%, transparent); }
+.ln-scard.c1 { --c: #9A86D0; }
+.ln-scard.c2 { --c: var(--plus); }
+.ln-scard.c3 { --c: #D07A84; }
+.ln-sh { margin: 0; font: 600 18.5px/1.3 var(--f-serif); color: var(--c); text-wrap: balance; }
+.ln-box { --b: var(--orange); border-left: 4px solid var(--b); border-radius: 4px 10px 10px 4px; background: color-mix(in srgb, var(--b) 12%, transparent); padding: 9px 12px 10px; }
+.ln-box-merke { --b: #9A86D0; }
+.ln-box-beispiel { --b: var(--plus); }
+.ln-box-achtung { --b: var(--now); }
+.ln-box-buch { --b: var(--fg-soft); }
+.ln-box-frage { --b: #D07A84; }
+.ln-box-lab { margin: 0 0 4px; font: 600 11px/1.2 var(--f-cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--b); }
+.ln-box .md { font-size: 14.5px; }
+.ln-box .md > :last-child { margin-bottom: 0; }
+.ln-fig { margin: 2px 0; }
+.ln-fig img { display: block; width: 100%; height: auto; border-radius: 10px; cursor: zoom-in; }
+.ln-fig figcaption { margin-top: 5px; font: italic 400 12.5px/1.4 var(--f-serif); color: var(--muted); text-align: center; }
+.ln-tablew { overflow-x: auto; }
+.ln-table { border-collapse: collapse; width: 100%; font: 400 14px/1.4 var(--f-serif); color: var(--fg); }
+.ln-table th { text-align: left; padding: 6px 8px; font: 600 11px/1.2 var(--f-cond); letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--c, var(--orange)); border-bottom: 2px solid color-mix(in srgb, var(--c, var(--orange)) 50%, transparent); }
+.ln-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ln-table tr:last-child td { border-bottom: 0; }
+.ln-sumdoc mark { background: color-mix(in srgb, var(--orange) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
 /* Tag: Eintrag „Lernen“ */
 .tbox.ln-tbox { font-size: 15px; line-height: 1; }
 .prow.ln-prow .prow-title b { font-weight: 600; }
@@ -11676,6 +11709,131 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  function lnSumKey() {
   return "planer.lnSum." + LN.deck + "-" + LN.ch;
  }
+ var LN_BOX = {
+  klausur: [ "🎯", "Klausur" ],
+  merke: [ "💡", "Merke" ],
+  beispiel: [ "🚗", "Beispiel" ],
+  achtung: [ "⚠️", "Achtung" ],
+  buch: [ "📘", "Nur im Lehrbuch" ],
+  frage: [ "❓", "Zum Abfragen" ]
+ };
+ function lnMarks(root) {
+  var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [], n;
+  while (n = tw.nextNode()) if (n.nodeValue.indexOf("==") >= 0) list.push(n);
+  list.forEach(function(t) {
+   var parts = t.nodeValue.split(/==([^=\n]+)==/g);
+   if (parts.length < 3) return;
+   var frag = document.createDocumentFragment();
+   parts.forEach(function(p, i) {
+    if (i % 2) frag.append(el("mark", null, p)); else if (p) frag.append(document.createTextNode(p));
+   });
+   t.parentNode.replaceChild(frag, t);
+  });
+ }
+ function lnSumBlocks(lines, root) {
+  var buf = [];
+  var flush = function() {
+   if (buf.join("").trim()) root.append(mdRender(buf.join("\n")));
+   buf = [];
+  };
+  for (var i = 0; i < lines.length; i++) {
+   var ln = lines[i], m;
+   if (m = /^:::\s*([a-zäöüß]+)\s*(.*)$/i.exec(ln)) {
+    flush();
+    var typ = m[1].toLowerCase(), inner = [];
+    i++;
+    while (i < lines.length && !/^:::\s*$/.test(lines[i])) {
+     inner.push(lines[i]);
+     i++;
+    }
+    var meta = LN_BOX[typ] || [ "", typ ], box = el("div", "ln-box ln-box-" + typ);
+    box.append(el("p", "ln-box-lab", (meta[0] ? meta[0] + " " : "") + (m[2] || meta[1])));
+    lnSumBlocks(inner, box);
+    root.append(box);
+    continue;
+   }
+   if (m = /^\s*!\[([^\]]*)\]\(([0-9a-f]{32})\)\s*$/.exec(ln)) {
+    flush();
+    var fig = el("figure", "ln-fig"), im = document.createElement("img");
+    im.src = blobUrl(m[2]);
+    im.alt = m[1] || "Zeichnung";
+    im.loading = "lazy";
+    (function(id, alt) {
+     im.addEventListener("click", function() {
+      showAtt({
+       id: id,
+       name: alt || "Zeichnung",
+       type: "image/png"
+      });
+     });
+    })(m[2], m[1]);
+    fig.append(im);
+    if (m[1]) fig.append(el("figcaption", null, m[1]));
+    root.append(fig);
+    continue;
+   }
+   if (/^\s*\|.*\|\s*$/.test(ln)) {
+    flush();
+    var rows = [];
+    while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+     rows.push(lines[i]);
+     i++;
+    }
+    i--;
+    var tw = el("div", "ln-tablew"), tb = el("table", "ln-table");
+    rows.forEach(function(r, k) {
+     var cells = r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function(c) {
+      return c.trim();
+     });
+     if (cells.every(function(c) {
+      return /^:?-{2,}:?$/.test(c);
+     })) return;
+     var tr = el("tr");
+     cells.forEach(function(c) {
+      var td = el(k === 0 ? "th" : "td");
+      mdInline(td, c);
+      tr.append(td);
+     });
+     tb.append(tr);
+    });
+    tw.append(tb);
+    root.append(tw);
+    continue;
+   }
+   buf.push(ln);
+  }
+  flush();
+ }
+ function lnSumRender(md) {
+  var root = el("div", "ln-sumdoc"), secs = [], cur = {
+   head: null,
+   lines: []
+  };
+  String(md || "").replace(/\r\n?/g, "\n").split("\n").forEach(function(ln) {
+   if (/^##\s+/.test(ln)) {
+    secs.push(cur);
+    cur = {
+     head: ln,
+     lines: []
+    };
+   } else cur.lines.push(ln);
+  });
+  secs.push(cur);
+  var n = 0;
+  secs.forEach(function(s) {
+   if (!s.head && !s.lines.join("").trim()) return;
+   var box = s.head ? el("section", "ln-scard c" + n++ % 4) : el("div", "ln-sintro");
+   if (s.head) {
+    var h = el("h3", "ln-sh");
+    mdInline(h, s.head.replace(/^##\s+/, ""));
+    box.append(h);
+   }
+   lnSumBlocks(s.lines, box);
+   root.append(box);
+  });
+  lnMarks(root);
+  return root;
+ }
  function lnSumView(body) {
   var s = lnSum(LN.deck, LN.ch), info = lnChInfo(LN.deck, LN.ch) || {}, open = !!info.open;
   $("#lnTitle").textContent = "Kapitel " + LN.ch + " · Zusammenfassung";
@@ -11684,7 +11842,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    return;
   }
   var w = el("div", "ln-sum");
-  w.append(mdRender(s.md));
+  w.append(lnSumRender(s.md));
   body.append(w);
   var end = el("div", "ln-sum-end");
   if (!open) {
