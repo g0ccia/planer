@@ -1877,6 +1877,16 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .ln-fbitem:last-of-type { border-bottom: 0; }
 .ln-fbq { margin: 0; font: 500 15px/1.4 var(--f-serif); color: var(--fg); overflow-wrap: anywhere; }
 .ln-fbsub { margin: 0; font: 600 10.5px/1.2 var(--f-cond); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+/* Fragen an Claude (config/lernen.asks) */
+.ln-askrow { display: flex; flex-direction: column; gap: 8px; }
+.ln-askbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.ln-askbtn { border: 1px dashed var(--line-strong); border-radius: 999px; padding: 6px 12px 5px; background: transparent; color: var(--fg-soft);
+  font: 500 12px/1.2 var(--f-cond); letter-spacing: 0.03em; }
+.ln-askbtn:disabled { opacity: 0.5; }
+.ln-asknote { margin: 0; font: italic 400 12.5px/1.4 var(--f-serif); color: var(--muted); }
+.ln-askq { margin: 0 0 6px; font: italic 400 13.5px/1.45 var(--f-serif); color: var(--fg-soft); overflow-wrap: anywhere; white-space: pre-wrap; }
+.ln-fbbtn.ln-qbtn { border-style: dashed; border-color: var(--line-strong); }
+.ln-fbbtn.ln-qbtn b { background: var(--fg-soft); }
 /* Tag: Eintrag „Lernen“ */
 .tbox.ln-tbox { font-size: 15px; line-height: 1; }
 .prow.ln-prow .prow-title b { font-weight: 600; }
@@ -10907,7 +10917,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   del: false,
   reset: true,
   draft: null,
-  fbIds: null
+  fbIds: null,
+  fbQ: null,
+  askCtx: null
  };
  var LN_IV = [ 0, 1, 3, 7, 14, 30 ];
  var LN_TY = {
@@ -11064,6 +11076,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   renderLearn(true);
  }
  function lnBack() {
+  if (LN.view === "ask") {
+   var bk = LN.askCtx && LN.askCtx.back;
+   LN.askCtx = null;
+   lnGo({
+    view: lnAskBack(bk)
+   });
+   return;
+  }
   if (LN.view === "edit") {
    LN.draft = null;
    if (LN.back === "session" && LN.sess) lnGo({
@@ -11084,7 +11104,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  function renderLearn(force) {
   var view = $("#learnView");
   if (!view || view.hidden) return;
-  if (!force && (LN.view === "session" || LN.view === "edit")) return;
+  if (!force && (LN.view === "session" || LN.view === "edit" || LN.view === "ask")) return;
   var body = $("#lnBody"), ae = document.activeElement;
   if (!force && ae && body.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   var keep = LN.reset ? 0 : body.scrollTop;
@@ -11104,7 +11124,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    body.append(em);
    return;
   }
-  if (LN.view === "session") lnSession(body); else if (LN.view === "fb") lnFbView(body); else if (LN.view === "done") lnDone(body); else if (LN.view === "edit") lnEdit(body); else if (LN.view === "chapter" && LN.ch != null) lnChapter(body); else {
+  if (LN.view === "session") lnSession(body); else if (LN.view === "fb") lnFbView(body); else if (LN.view === "ask") lnAskView(body); else if (LN.view === "asks") lnAsksView(body); else if (LN.view === "done") lnDone(body); else if (LN.view === "edit") lnEdit(body); else if (LN.view === "chapter" && LN.ch != null) lnChapter(body); else {
    LN.view = "home";
    lnHome(body);
   }
@@ -11257,20 +11277,35 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   }
   box.append(go, lnFilterSw());
   body.append(box);
-  var fbn = lnFbNew(LN.deck);
-  if (fbn.length) {
+  var fbn = lnFbNew(LN.deck).length + lnAsksNew(LN.deck).length;
+  if (fbn) {
    var fbb = el("button", "ln-fbbtn");
    fbb.type = "button";
-   fbb.append(el("span", null, "💬"), el("span", "ln-fbt", "Neue Rückmeldungen von Claude"), el("b", null, String(fbn.length)));
-   fbb.setAttribute("aria-label", fbn.length + (fbn.length === 1 ? " neue Rückmeldung" : " neue Rückmeldungen") + " von Claude – lesen");
+   fbb.append(el("span", null, "💬"), el("span", "ln-fbt", "Neue Rückmeldungen von Claude"), el("b", null, String(fbn)));
+   fbb.setAttribute("aria-label", fbn + (fbn === 1 ? " neue Rückmeldung" : " neue Rückmeldungen") + " von Claude – lesen");
    fbb.addEventListener("click", function() {
     lnGo({
      view: "fb",
-     fbIds: null
+     fbIds: null,
+     fbQ: null
     });
    });
    body.append(fbb);
   }
+  var aqn = lnAsksOpen(LN.deck).length, aqb = el("button", "ln-fbbtn ln-qbtn");
+  aqb.type = "button";
+  aqb.append(el("span", null, "❓"), el("span", "ln-fbt", aqn ? "Offene Fragen an Claude" : "Frage an Claude stellen"));
+  if (aqn) aqb.append(el("b", null, String(aqn)));
+  aqb.addEventListener("click", function() {
+   if (aqn) lnGo({
+    view: "asks"
+   }); else lnAskOpenForm({
+    deck: LN.deck,
+    ch: null,
+    card: null
+   }, "home");
+  });
+  body.append(aqb);
   var days = lnDays(), learned = 0, safe = 0, total = 0;
   all.forEach(function(c) {
    if (c.off) return;
@@ -11387,6 +11422,16 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    });
   });
   acts.append(nb);
+  var qk = el("button", "btn", "❓ Frage zum Kapitel");
+  qk.type = "button";
+  qk.addEventListener("click", function() {
+   lnAskOpenForm({
+    deck: LN.deck,
+    ch: LN.ch,
+    card: null
+   }, "chapter");
+  });
+  acts.append(qk);
   if (open) {
    var lb = el("button", "btn", "Sperren");
    lb.type = "button";
@@ -11600,6 +11645,237 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   w.append(mdRender(c.fb || ""));
   return w;
  }
+ function lnAsks(deck) {
+  var a = lnCfg().asks || {};
+  return Object.keys(a).filter(function(id) {
+   return a[id] && (!deck || !a[id].deck || a[id].deck === deck);
+  }).map(function(id) {
+   return Object.assign({
+    id: id
+   }, a[id]);
+  }).sort(function(x, y) {
+   return String(x.at || "").localeCompare(String(y.at || ""));
+  });
+ }
+ function lnAsksOpen(deck) {
+  return lnAsks(deck).filter(function(q) {
+   return !q.ans;
+  });
+ }
+ function lnAsksNew(deck) {
+  return lnAsks(deck).filter(function(q) {
+   return q.ans && !q.read;
+  });
+ }
+ function lnAskPatch(id, patch) {
+  var c0 = S.lcfg = S.lcfg || {};
+  c0.asks = c0.asks || {};
+  if (patch === null) delete c0.asks[id]; else c0.asks[id] = Object.assign({}, c0.asks[id], patch);
+  if (!S.db) return Promise.reject(new Error("Keine Verbindung."));
+  var p = {
+   asks: {}
+  };
+  p.asks[id] = patch;
+  return S.db.doc("config/lernen").set(p, {
+   merge: true
+  });
+ }
+ function lnAskSave(q) {
+  var id = "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  return lnAskPatch(id, q);
+ }
+ function lnAskRead(list) {
+  var now = isoNow();
+  (list || []).forEach(function(q) {
+   if (!q || !q.ans || q.read) return;
+   q.read = now;
+   lnAskPatch(q.id, {
+    read: now
+   }).catch(function(e) {
+    toast(errText(e));
+   });
+  });
+ }
+ function lnAnsBox(q) {
+  var w = el("div", "ln-fb");
+  w.append(el("p", "ln-fb-lab", (q.kind === "erklaeren" ? "Genauer erklärt" : "Antwort auf deine Frage") + (q.ansAt ? " · " + shortDate(q.ansAt) : "")));
+  if (q.text) w.append(el("p", "ln-askq", "„" + q.text + "“"));
+  if (q.ink && q.ink.length) w.append(lnInkThumbs(q.ink));
+  w.append(mdRender(q.ans || ""));
+  return w;
+ }
+ function lnAskBack(bk) {
+  return bk === "session" && LN.sess ? "session" : bk === "chapter" && LN.ch != null ? "chapter" : bk === "asks" ? "asks" : "home";
+ }
+ function lnAskOpenForm(ctx, back) {
+  LN.askCtx = Object.assign({
+   text: "",
+   ink: null
+  }, ctx, {
+   back: back
+  });
+  lnGo({
+   view: "ask"
+  });
+ }
+ function lnAskBlock(c) {
+  var w = el("div", "ln-askrow"), qs = lnAsks(c.deck).filter(function(q) {
+   return q.card === c.id;
+  });
+  var done = qs.filter(function(q) {
+   return q.ans;
+  }), open = qs.filter(function(q) {
+   return !q.ans;
+  });
+  done.forEach(function(q) {
+   w.append(lnAnsBox(q));
+  });
+  lnAskRead(done);
+  if (open.length) w.append(el("p", "ln-asknote", (open.length === 1 ? "Deine Frage an Claude ist notiert" : "Deine " + open.length + " Fragen an Claude sind notiert") + " – die Antwort kommt im Lern-Rückblick."));
+  var bar = el("div", "ln-askbtns");
+  var b1 = el("button", "ln-askbtn", "🙋 Genauer erklären");
+  b1.type = "button";
+  if (open.some(function(q) {
+   return q.kind === "erklaeren";
+  })) b1.disabled = true;
+  b1.addEventListener("click", function() {
+   lnAskSave({
+    deck: c.deck,
+    ch: c.ch,
+    card: c.id,
+    kind: "erklaeren",
+    text: "",
+    day: today(),
+    at: isoNow()
+   }).then(function() {
+    toast("Notiert – ich erkläre es dir im Lern-Rückblick genauer.");
+   }, function(e) {
+    toast(errText(e));
+   });
+   renderLearn(true);
+  });
+  var b2 = el("button", "ln-askbtn", "❓ Frage an Claude");
+  b2.type = "button";
+  b2.addEventListener("click", function() {
+   lnAskOpenForm({
+    deck: c.deck,
+    ch: c.ch,
+    card: c.id
+   }, "session");
+  });
+  bar.append(b1, b2);
+  w.append(bar);
+  return w;
+ }
+ function lnAskView(body) {
+  var x = LN.askCtx;
+  if (!x) {
+   LN.view = "home";
+   lnHome(body);
+   return;
+  }
+  $("#lnTitle").textContent = "Frage an Claude";
+  var c = x.card && S.cards ? S.cards.get(x.card) : null;
+  var head = el("div", "ln-head");
+  head.append(el("p", "ln-deck", c ? "Frage zu dieser Karte" : x.ch != null ? "Frage zu Kapitel " + x.ch : "Frage an Claude"));
+  if (c) head.append(el("p", "ln-fbq", c.q || ""));
+  head.append(el("p", "hv-note", "Schreib, was du wissen willst oder was unklar ist – mit der Tastatur oder dem Stift. Ich antworte abends im Lern-Rückblick. Die Antwort steht dann unter „Neue Rückmeldungen“" + (c ? " und auf der Rückseite der Karte." : ".")));
+  body.append(head);
+  var f = el("div", "ln-form");
+  var l = el("label", null, "Deine Frage"), ta = el("textarea");
+  ta.value = x.text || "";
+  ta.placeholder = c ? "z. B. Was ist der Unterschied zu …?" : "z. B. Im Studienheft H02 verstehe ich … nicht.";
+  ta.addEventListener("input", function() {
+   x.text = ta.value;
+  });
+  l.append(ta);
+  f.append(l);
+  if (x.ink && x.ink.length) f.append(lnInkThumbs(x.ink));
+  var acts = el("div", "ln-acts");
+  var ib = el("button", "btn", x.ink && x.ink.length ? "✍️ Nochmal schreiben" : "✍️ Mit Stift");
+  ib.type = "button";
+  ib.addEventListener("click", function() {
+   x.text = ta.value;
+   if (!S.assets) {
+    toast("Handschrift lässt sich gerade nicht speichern. Lade die Seite neu.");
+    return;
+   }
+   openInk(null, 0, function(list) {
+    if (list && list.length) x.ink = list;
+    renderLearn(true);
+   });
+  });
+  var sb = el("button", "btn primary", "Senden");
+  sb.type = "button";
+  sb.addEventListener("click", function() {
+   var txt = ta.value.trim();
+   if (!txt && !(x.ink && x.ink.length)) {
+    toast("Schreib erst deine Frage – mit der Tastatur oder dem Stift.");
+    return;
+   }
+   lnAskSave({
+    deck: x.deck || LN.deck,
+    ch: x.ch != null ? x.ch : null,
+    card: x.card || null,
+    kind: "frage",
+    text: txt,
+    ink: x.ink && x.ink.length ? x.ink : null,
+    day: today(),
+    at: isoNow()
+   }).then(function() {
+    toast("Frage gespeichert – die Antwort kommt im Lern-Rückblick.");
+   }, function(e) {
+    toast(errText(e));
+   });
+   var bk = x.back;
+   LN.askCtx = null;
+   lnGo({
+    view: lnAskBack(bk)
+   });
+  });
+  acts.append(ib, sb);
+  f.append(acts);
+  body.append(f);
+ }
+ function lnAsksView(body) {
+  $("#lnTitle").textContent = "Fragen an Claude";
+  var open = lnAsksOpen(LN.deck);
+  var head = el("div", "ln-head");
+  head.append(el("p", "ln-deck", open.length ? open.length + (open.length === 1 ? " offene Frage" : " offene Fragen") : "Keine offenen Fragen"));
+  head.append(el("p", "hv-note", "Ich beantworte sie abends im Lern-Rückblick. Die Antworten findest du dann unter „Neue Rückmeldungen“. Fragen zu einer Karte stellst du am besten direkt auf ihrer Rückseite, Fragen zu einem Kapitel im Kapitel."));
+  body.append(head);
+  var nb = el("button", "btn primary", "+ Neue Frage");
+  nb.type = "button";
+  nb.style.alignSelf = "flex-start";
+  nb.addEventListener("click", function() {
+   lnAskOpenForm({
+    deck: LN.deck,
+    ch: null,
+    card: null
+   }, "asks");
+  });
+  body.append(nb);
+  var wrap = el("div");
+  open.forEach(function(q) {
+   var it = el("div", "ln-fbitem"), c = q.card && S.cards ? S.cards.get(q.card) : null;
+   it.append(el("p", "ln-fbsub", (c ? "Karte · Kap. " + c.ch + (c.sec ? " · " + c.sec : "") : q.ch != null ? "Kapitel " + q.ch : "Allgemein") + (q.day ? " · " + shortDate(q.day) : "")));
+   if (c) it.append(el("p", "ln-fbq", c.q || ""));
+   it.append(el("p", "ln-askq", q.kind === "erklaeren" ? "🙋 Bitte genauer erklären" : q.text ? "„" + q.text + "“" : "❓ Frage mit dem Stift"));
+   if (q.ink && q.ink.length) it.append(lnInkThumbs(q.ink));
+   var del = el("button", "link-btn", "Zurückziehen");
+   del.type = "button";
+   del.style.alignSelf = "flex-start";
+   del.addEventListener("click", function() {
+    lnAskPatch(q.id, null).catch(function(e) {
+     toast(errText(e));
+    });
+    renderLearn(true);
+   });
+   it.append(del);
+   wrap.append(it);
+  });
+  body.append(wrap);
+ }
  function lnFbView(body) {
   $("#lnTitle").textContent = "Rückmeldungen";
   var ids = LN.fbIds || lnFbNew(LN.deck).map(function(c) {
@@ -11611,15 +11887,34 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   }).filter(function(c) {
    return c && c.fb;
   });
+  var qids = LN.fbQ || lnAsksNew(LN.deck).map(function(q) {
+   return q.id;
+  });
+  LN.fbQ = qids;
+  var aall = lnCfg().asks || {}, qlist = qids.filter(function(id) {
+   return aall[id] && aall[id].ans;
+  }).map(function(id) {
+   return Object.assign({
+    id: id
+   }, aall[id]);
+  });
   var head = el("div", "ln-head");
-  head.append(el("p", "ln-deck", list.length + (list.length === 1 ? " Rückmeldung" : " Rückmeldungen") + " von Claude"));
+  var nAll = list.length + qlist.length;
+  head.append(el("p", "ln-deck", nAll + (nAll === 1 ? " Rückmeldung" : " Rückmeldungen") + " von Claude"));
   head.append(el("p", "hv-note", "Zu deinen Antworten mit dem Stift. Lies sie, wann du magst – am besten nicht direkt vor dem Lernen. Die Karten bleiben, wo sie sind, und auf der Rückseite steht die Rückmeldung beim nächsten Mal noch einmal unter der Lösung."));
   body.append(head);
-  if (!list.length) {
+  if (!nAll) {
    body.append(el("p", "quiet", "Gerade gibt es keine neuen Rückmeldungen."));
    return;
   }
   var wrap = el("div");
+  qlist.forEach(function(q) {
+   var it = el("div", "ln-fbitem"), qc = q.card && S.cards ? S.cards.get(q.card) : null;
+   it.append(el("p", "ln-fbsub", (qc ? "Karte · Kap. " + qc.ch + (qc.sec ? " · " + qc.sec : "") : q.ch != null ? "Kapitel " + q.ch : "Allgemein") + " · deine Frage"));
+   if (qc) it.append(el("p", "ln-fbq", qc.q || ""));
+   it.append(lnAnsBox(q));
+   wrap.append(it);
+  });
   list.forEach(function(c) {
    var it = el("div", "ln-fbitem");
    it.append(el("p", "ln-fbsub", "Kap. " + c.ch + (c.sec ? " · " + c.sec : "") + (c.secT ? " · " + c.secT : "")));
@@ -11641,8 +11936,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   done.append(document.createTextNode("Gelesen ✓"), el("small", null, "aus der Liste nehmen"));
   done.addEventListener("click", function() {
    lnFbMark(list);
+   lnAskRead(qlist);
    LN.fbIds = null;
-   toast(list.length === 1 ? "Rückmeldung gelesen." : list.length + " Rückmeldungen gelesen.");
+   LN.fbQ = null;
+   toast(nAll === 1 ? "Rückmeldung gelesen." : nAll + " Rückmeldungen gelesen.");
    lnGo({
     view: "home"
    });
@@ -11718,6 +12015,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
      wrap.append(lnFbBox(c));
      lnFbMark([ c ]);
     }
+    wrap.append(lnAskBlock(c));
     var nx = el("button", "ln-next primary", s.i + 1 < s.ids.length ? "Weiter" : "Fertig");
     nx.type = "button";
     nx.addEventListener("click", lnNext);
@@ -11754,6 +12052,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
      wrap.append(lnFbBox(c));
      lnFbMark([ c ]);
     }
+    wrap.append(lnAskBlock(c));
     var rt = el("div", "ln-rate");
     [ [ "n", "Nicht gewusst", "morgen" ], [ "h", "So halb", "bald" ], [ "g", "Gewusst", c.box ? "in " + LN_IV[Math.min(5, (Number(c.box) || 0) + 1)] + " T." : "in 3 T." ] ].forEach(function(r) {
      var b = el("button", "r-" + r[0]);
