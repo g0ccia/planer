@@ -1887,6 +1887,12 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .ln-askq { margin: 0 0 6px; font: italic 400 13.5px/1.45 var(--f-serif); color: var(--fg-soft); overflow-wrap: anywhere; white-space: pre-wrap; }
 .ln-fbbtn.ln-qbtn { border-style: dashed; border-color: var(--line-strong); }
 .ln-fbbtn.ln-qbtn b { background: var(--fg-soft); }
+/* Zusammenfassung im Kapitel (Sammlung lern) */
+.ln-sum .md { font-size: 15px; line-height: 1.6; }
+.ln-sum .md h3 { font-size: 19px; margin-top: 18px; }
+.ln-sum .md h4 { font-size: 16px; margin-top: 16px; }
+.ln-sum .md li { margin: 3px 0; }
+.ln-sum-end { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line-strong); padding-top: 14px; margin-top: 8px; }
 /* Tag: Eintrag „Lernen“ */
 .tbox.ln-tbox { font-size: 15px; line-height: 1; }
 .prow.ln-prow .prow-title b { font-weight: 600; }
@@ -2628,6 +2634,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   track: new Map,
   books: new Map,
   cards: new Map,
+  lsum: new Map,
   lcfg: null,
   diarium: new Map,
   tcfg: null,
@@ -11076,6 +11083,12 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   renderLearn(true);
  }
  function lnBack() {
+  if (LN.view === "sum") {
+   lnGo({
+    view: "chapter"
+   });
+   return;
+  }
   if (LN.view === "ask") {
    var bk = LN.askCtx && LN.askCtx.back;
    LN.askCtx = null;
@@ -11104,7 +11117,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  function renderLearn(force) {
   var view = $("#learnView");
   if (!view || view.hidden) return;
-  if (!force && (LN.view === "session" || LN.view === "edit" || LN.view === "ask")) return;
+  if (!force && (LN.view === "session" || LN.view === "edit" || LN.view === "ask" || LN.view === "sum")) return;
   var body = $("#lnBody"), ae = document.activeElement;
   if (!force && ae && body.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   var keep = LN.reset ? 0 : body.scrollTop;
@@ -11124,7 +11137,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    body.append(em);
    return;
   }
-  if (LN.view === "session") lnSession(body); else if (LN.view === "fb") lnFbView(body); else if (LN.view === "ask") lnAskView(body); else if (LN.view === "asks") lnAsksView(body); else if (LN.view === "done") lnDone(body); else if (LN.view === "edit") lnEdit(body); else if (LN.view === "chapter" && LN.ch != null) lnChapter(body); else {
+  if (LN.view === "session") lnSession(body); else if (LN.view === "fb") lnFbView(body); else if (LN.view === "ask") lnAskView(body); else if (LN.view === "asks") lnAsksView(body); else if (LN.view === "sum" && LN.ch != null) lnSumView(body); else if (LN.view === "done") lnDone(body); else if (LN.view === "edit") lnEdit(body); else if (LN.view === "chapter" && LN.ch != null) lnChapter(body); else {
    LN.view = "home";
    lnHome(body);
   }
@@ -11440,6 +11453,18 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    });
    acts.append(lb);
   }
+  var sm = lnSum(LN.deck, LN.ch);
+  if (sm && sm.md) {
+   var sb2 = el("button", "ln-fbbtn");
+   sb2.type = "button";
+   sb2.append(el("span", null, "📄"), el("span", "ln-fbt", "Zusammenfassung lesen"));
+   sb2.addEventListener("click", function() {
+    lnGo({
+     view: "sum"
+    });
+   });
+   body.append(sb2);
+  }
   body.append(acts, lnFilterSw());
   var sec = null, wrap = el("div");
   list.filter(function(c) {
@@ -11645,6 +11670,75 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   w.append(mdRender(c.fb || ""));
   return w;
  }
+ function lnSum(deck, ch) {
+  return S.lsum ? S.lsum.get(deck + "-" + ch) || null : null;
+ }
+ function lnSumKey() {
+  return "planer.lnSum." + LN.deck + "-" + LN.ch;
+ }
+ function lnSumView(body) {
+  var s = lnSum(LN.deck, LN.ch), info = lnChInfo(LN.deck, LN.ch) || {}, open = !!info.open;
+  $("#lnTitle").textContent = "Kapitel " + LN.ch + " · Zusammenfassung";
+  if (!s || !s.md) {
+   body.append(el("p", "quiet", "Für dieses Kapitel gibt es noch keine Zusammenfassung."));
+   return;
+  }
+  var w = el("div", "ln-sum");
+  w.append(mdRender(s.md));
+  body.append(w);
+  var end = el("div", "ln-sum-end");
+  if (!open) {
+   var ob = el("button", "btn primary", "Gelesen – freischalten");
+   ob.type = "button";
+   ob.style.alignSelf = "flex-start";
+   ob.addEventListener("click", function() {
+    lnSetOpen(LN.deck, LN.ch, true);
+    lnGo({
+     view: "chapter"
+    });
+   });
+   end.append(el("p", "hv-note", "Fertig gelesen? Dann schalte das Kapitel frei – ab dann kommen seine Karten in deine Runden."), ob);
+  }
+  var row = el("div", "ln-acts");
+  var qk = el("button", "btn", "❓ Frage zum Kapitel");
+  qk.type = "button";
+  qk.addEventListener("click", function() {
+   lnAskOpenForm({
+    deck: LN.deck,
+    ch: LN.ch,
+    card: null
+   }, "sum");
+  });
+  var bk = el("button", "btn", "Zum Kapitel");
+  bk.type = "button";
+  bk.addEventListener("click", function() {
+   lnGo({
+    view: "chapter"
+   });
+  });
+  row.append(qk, bk);
+  end.append(row);
+  body.append(end);
+  var key = lnSumKey(), t0 = 0;
+  setTimeout(function() {
+   try {
+    var y = Number(localStorage.getItem(key)) || 0;
+    if (y > 0 && LN.view === "sum") body.scrollTop = y;
+   } catch (e) {}
+  }, 0);
+  body.onscroll = function() {
+   if (LN.view !== "sum") {
+    body.onscroll = null;
+    return;
+   }
+   clearTimeout(t0);
+   t0 = setTimeout(function() {
+    try {
+     localStorage.setItem(key, String(Math.round(body.scrollTop)));
+    } catch (e) {}
+   }, 300);
+  };
+ }
  function lnAsks(deck) {
   var a = lnCfg().asks || {};
   return Object.keys(a).filter(function(id) {
@@ -11705,7 +11799,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   return w;
  }
  function lnAskBack(bk) {
-  return bk === "session" && LN.sess ? "session" : bk === "chapter" && LN.ch != null ? "chapter" : bk === "asks" ? "asks" : "home";
+  return bk === "session" && LN.sess ? "session" : bk === "sum" && LN.ch != null ? "sum" : bk === "chapter" && LN.ch != null ? "chapter" : bk === "asks" ? "asks" : "home";
  }
  function lnAskOpenForm(ctx, back) {
   LN.askCtx = Object.assign({
@@ -15588,6 +15682,17 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     render();
     renderLearn();
    }
+  }, function() {});
+  db.collection("lern").onSnapshot(function(snap) {
+   var m = new Map;
+   snap.docs.forEach(function(d) {
+    var v = d.data();
+    if (v) m.set(d.id, Object.assign({
+     id: d.id
+    }, v));
+   });
+   S.lsum = m;
+   if (S.loaded && !busy()) renderLearn();
   }, function() {});
   db.doc("config/lernen").onSnapshot(function(d) {
    S.lcfg = d.exists ? d.data() : null;
