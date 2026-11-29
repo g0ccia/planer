@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
       return json({ id, contentType: ct, sizeBytes: body.byteLength, store: r2ready ? "r2" : "supabase" });
     }
     if (a === "get" && id) {
-      if (r2ready && okId(id)) {
+      if (r2ready && (okId(id) || /^sicherung\/docs-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(id))) {
         const r = await r2get(id);
         if (r) return new Response(r.body, { headers: { "content-type": r.headers.get("content-type") || "application/octet-stream" } });
       }
