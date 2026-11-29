@@ -11530,7 +11530,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    toast("Handschrift lässt sich gerade nicht speichern. Lade die Seite neu.");
    return;
   }
-  openInk(null, 0, function(list) {
+  lnInkOpen(LN.sess && LN.sess.ink[c.id], c.q, function(list) {
    if (!list || !list.length || !LN.sess) return;
    LN.sess.ink[c.id] = list;
    if (S.db) S.db.doc("cards/" + c.id).update({
@@ -11541,6 +11541,45 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     toast(errText(e));
    });
    renderLearn(true);
+  });
+ }
+ /* Handschrift beim Lernen (seit 29.11.2026, Vanessas Wunsch): Die Frage steht oben auf der Seite,
+    und eine schon geschriebene Antwort öffnet sich zum Weiterschreiben, statt ersetzt zu werden. */
+ function lnInkOpen(prev, q, onDone) {
+  if (!S.assets) {
+   toast("Handschrift lässt sich gerade nicht speichern. Lade die Seite neu.");
+   return;
+  }
+  var qp = String(q || "").replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim();
+  var set = (prev || []).filter(function(a) {
+   return a && a.ink;
+  });
+  var go = function(res) {
+   var has = res && res.length;
+   openInk(has ? res : null, has ? res.length - 1 : 0, onDone, null, {
+    prompt: qp
+   });
+  };
+  if (!set.length) {
+   go(null);
+   return;
+  }
+  Promise.all(set.map(function(x) {
+   return blobGet(x.ink).then(function(r) {
+    if (!r.ok) throw new Error("http");
+    return r.json();
+   }).then(function(d) {
+    return d && d.w > 0 && Array.isArray(d.strokes) ? {
+     att: x,
+     data: d
+    } : null;
+   }, function() {
+    return null;
+   });
+  })).then(function(res) {
+   res = res.filter(Boolean);
+   if (!res.length) toast("Deine Antwort ließ sich nicht laden – du schreibst auf einer neuen Seite.");
+   go(res);
   });
  }
  function lnFbNew(deck) {
@@ -11909,7 +11948,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   f.append(l);
   if (x.ink && x.ink.length) f.append(lnInkThumbs(x.ink));
   var acts = el("div", "ln-acts");
-  var ib = el("button", "btn", x.ink && x.ink.length ? "✍️ Nochmal schreiben" : "✍️ Mit Stift");
+  var ib = el("button", "btn", x.ink && x.ink.length ? "✍️ Weiterschreiben" : "✍️ Mit Stift");
   ib.type = "button";
   ib.addEventListener("click", function() {
    x.text = ta.value;
@@ -11917,7 +11956,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     toast("Handschrift lässt sich gerade nicht speichern. Lade die Seite neu.");
     return;
    }
-   openInk(null, 0, function(list) {
+   lnInkOpen(x.ink, c ? c.q : "", function(list) {
     if (list && list.length) x.ink = list;
     renderLearn(true);
    });
@@ -12146,7 +12185,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     wrap.append(el("p", "ln-hint", c.type === "transfer" ? "Transferfrage: Beantworte sie wie in der Klausur – am besten mit dem Stift. Dann vergleich mit der Lösungsskizze." : "Erst selbst überlegen oder hinschreiben, dann umdrehen."));
     if (mine) wrap.append(lnInkThumbs(mine));
     var fl2 = el("div", "ln-flip");
-    var ib = el("button", "ln-next", mine ? "✍️ Nochmal schreiben" : "✍️ Mit Stift");
+    var ib = el("button", "ln-next", mine ? "✍️ Weiterschreiben" : "✍️ Mit Stift");
     ib.type = "button";
     ib.addEventListener("click", function() {
      lnInkWrite(c);
@@ -12914,6 +12953,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   return n;
  }
  function inkPrompts() {
+  if (INK && INK.qp) return [ INK.qp ];
   var d = S.days && S.days.get(today()), p = d && d.prompts;
   return Array.isArray(p) ? p.filter(function(x) {
    return typeof x === "string" && x.trim();
@@ -13693,6 +13733,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    INK.pages = [];
    INK.pages.push(inkBlank());
   }
+  INK.qp = opt && opt.prompt ? String(opt.prompt) : "";
+  if (INK.qp && INK.pages[0] && !INK.pages[0].prompt) INK.pages[0].prompt = INK.qp;
   if (opt && opt.wait) {
    INK.wait = true;
    INK.busy = true;
@@ -14234,14 +14276,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    inkPaperMenu(lb);
   });
   if (INK.pdf) g4.append(mk("", "Lupe: " + String(INK.pdf.zoom).replace(".", ",") + "× (tippen = größer)", ICON_ZOOM, INK.pdf.zoom > 1, pdfZoom)); else g4.append(lb);
-  if (!INK.pdf && (inkPrompts().length || INK.prompt)) g4.append(mk("", INK.prompt ? "Impuls wechseln oder entfernen" : "Impuls von Claude auf die Seite", ICON_PROMPT, !!INK.prompt, function() {
+  if (!INK.pdf && (inkPrompts().length || INK.prompt)) g4.append(mk("", INK.qp ? INK.prompt ? "Frage ausblenden" : "Frage einblenden" : INK.prompt ? "Impuls wechseln oder entfernen" : "Impuls von Claude auf die Seite", ICON_PROMPT, !!INK.prompt, function() {
    var list = inkPrompts(), i = list.indexOf(INK.prompt);
    INK.prompt = i < 0 ? INK.prompt ? "" : list[0] || "" : list[i + 1] || "";
    INK.changed = true;
    inkDraw();
    renderInkTools();
    var j = list.indexOf(INK.prompt);
-   inkMsg(!INK.prompt ? "Impuls entfernt." : list.length > 1 ? "Impuls " + (j + 1) + " von " + list.length + ". Nochmal tippen = " + (j + 1 < list.length ? "nächster." : "entfernen.") : "Nochmal tippen = Impuls entfernen.");
+   if (INK.qp) inkMsg(INK.prompt ? "Frage eingeblendet." : "Frage ausgeblendet."); else inkMsg(!INK.prompt ? "Impuls entfernt." : list.length > 1 ? "Impuls " + (j + 1) + " von " + list.length + ". Nochmal tippen = " + (j + 1 < list.length ? "nächster." : "entfernen.") : "Nochmal tippen = Impuls entfernen.");
   }));
   g4.append(mk("", INKP.finger ? "Finger malt mit" : "Finger scrollt, nur der Stift malt", ICON_HAND, INKP.finger, function() {
    INKP.finger = !INKP.finger;
