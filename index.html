@@ -2198,6 +2198,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var SB_KEY = "sb_publishable_X5dqh5eaFk9d4LM6BxCNAg_FMM8ENqX";
   var BUCKET = "anhaenge";
   var SIGN_SECS = 7 * 24 * 3600;
+  /* Anhänge: "r2" = Cloudflare R2 über die Edge Function "dateien" (seit 29.11.2026), "supabase" = alter Bucket "anhaenge" */
+  var FILES = "r2";
 
   try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js"); } catch (e) {}
 
@@ -2362,7 +2364,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   /* ---------- Anhänge ---------- */
   /* Signierte Links nur für das, was gebraucht wird (nicht mehr alle Dateien beim Start).
      Sie gelten 7 Tage und werden auf dem Gerät gemerkt – gleicher Link = Bild kommt aus dem Browser-Cache. */
-  var URLS_KEY = "planer-urls", KEEP = 24 * 3600 * 1000;
+  var URLS_KEY = FILES === "r2" ? "planer-urls-r2" : "planer-urls", KEEP = 24 * 3600 * 1000;
   var PH = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
   var urls = new Map(), want = new Set(), wantTimer = null, inflight = new Map(), saveTimer = null;
   try {
@@ -2391,19 +2393,29 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
       });
     });
   }
+  function signOld(chunk) {
+    return sb.storage.from(BUCKET).createSignedUrls(chunk, SIGN_SECS).then(function (r) {
+      if (!r.error && r.data) r.data.forEach(function (d) { if (d.signedUrl && d.path) setUrl(d.path, d.signedUrl); });
+    });
+  }
+  function signR2(chunk) {
+    return sb.functions.invoke("dateien", { body: { a: "sign", ids: chunk } }).then(function (r) {
+      if (r.error || !r.data || !r.data.urls) throw r.error || new Error("dateien");
+      Object.keys(r.data.urls).forEach(function (id) { setUrl(id, r.data.urls[id]); });
+    });
+  }
   function sign(ids) {
     var todo = [], waits = [];
     Array.from(new Set(ids)).forEach(function (id) {
       if (!id) return;
       if (inflight.has(id)) waits.push(inflight.get(id)); else todo.push(id);
     });
-    for (var i = 0; i < todo.length; i += 300) (function (chunk) {
-      var p = sb.storage.from(BUCKET).createSignedUrls(chunk, SIGN_SECS).then(function (r) {
-        if (!r.error && r.data) r.data.forEach(function (d) { if (d.signedUrl && d.path) setUrl(d.path, d.signedUrl); });
-      }, function () {}).then(function () { chunk.forEach(function (id) { inflight.delete(id); }); });
+    for (var i = 0; i < todo.length; i += 500) (function (chunk) {
+      var p = (FILES === "r2" ? signR2(chunk).catch(function () { return signOld(chunk); }) : signOld(chunk))
+        .catch(function () {}).then(function () { chunk.forEach(function (id) { inflight.delete(id); }); });
       chunk.forEach(function (id) { inflight.set(id, p); });
       waits.push(p);
-    })(todo.slice(i, i + 300));
+    })(todo.slice(i, i + 500));
     return Promise.all(waits).then(function () { saveUrls(); patch(); });
   }
   /* Anhänge aller Einträge außer Diarium (Fotos, Cover, Handschrift …) im Hintergrund bereithalten */
@@ -2444,6 +2456,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var assets = Object.freeze({
     upload: function (blob, opt) {
       var id = newId(), type = (opt && opt.type) || blob.type || "application/octet-stream";
+      if (FILES === "r2") return sb.functions.invoke("dateien", { body: { a: "put", id: id } }).then(function (r) {
+        if (r.error || !r.data || !r.data.put) throw fail(r.error || { message: "Kein Link zum Hochladen" });
+        return fetch(r.data.put, { method: "PUT", body: blob, headers: { "content-type": type } }).then(function (res) {
+          if (!res.ok) throw new Error("Hochladen fehlgeschlagen (" + res.status + ")");
+          setUrl(id, r.data.get); saveUrls();
+          return { id: id, contentType: type, sizeBytes: blob.size };
+        });
+      });
       return sb.storage.from(BUCKET).upload(id, blob, { contentType: type, upsert: false }).then(function (r) {
         if (r.error) throw fail(r.error);
         return sb.storage.from(BUCKET).createSignedUrl(id, SIGN_SECS);
