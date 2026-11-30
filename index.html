@@ -1734,6 +1734,18 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 }
 .ink-paper canvas { display: block; width: 60px; height: 45px; border-radius: 4px; box-shadow: 0 0 0 1px var(--line-strong); }
 .ink-paper button[aria-checked="true"] { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--orange); color: var(--fg); }
+.ink-wq {
+  position: fixed; z-index: 70; box-sizing: border-box; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 4px 6px 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 10px 30px var(--shadow);
+}
+.ink-wq-h { padding: 9px 8px 3px; font: 600 10.5px/1.2 var(--f-cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-soft); }
+.ink-wq button { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--fg); text-align: left; }
+.ink-wq button[aria-checked="true"] { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--orange); }
+.ink-wq-e { flex: none; width: 20px; font-size: 15px; line-height: 1.25; text-align: center; }
+.ink-wq-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ink-wq-t { font: 600 13.5px/1.2 var(--f-cond); letter-spacing: 0.01em; }
+.ink-wq-q { font: italic 400 12.5px/1.35 var(--f-serif); color: var(--fg-soft); }
+.ink-wq .ink-wq-off { justify-content: center; margin-top: 4px; font: 600 12px/1.2 var(--f-cond); color: var(--fg-soft); }
 .ink-pg { min-width: 38px; text-align: center; font-size: 13px; color: var(--fg-soft); font-variant-numeric: tabular-nums; }
 .att-pen {
   position: absolute; left: 7px; bottom: 7px; width: 22px; height: 22px; border-radius: 50%;
@@ -3513,6 +3525,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var d = parseYmd(s);
   return dayNum(s) - (d.getDay() + 6) % 7;
  }
+ /* Monatstag, den es im Monat nicht gibt (29.–31.), rutscht auf den letzten Tag des Monats (seit 30.11.2026) */
+ function monthDay(md, d) {
+  return Math.min(md, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate());
+ }
  function occursOn(sr, ds) {
   if (!sr || !sr.anchor || !sr.rule) return false;
   if (ds < sr.anchor || sr.from && ds < sr.from || sr.until && ds > sr.until) return false;
@@ -3528,11 +3544,11 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    return diff % (7 * n) === 0;
   }
   if (r.freq === "monthly") {
-   var md = Number(r.bymonthday) || a.getDate();
+   var md = monthDay(Number(r.bymonthday) || a.getDate(), d);
    if (d.getDate() !== md) return false;
    return ((d.getFullYear() - a.getFullYear()) * 12 + d.getMonth() - a.getMonth()) % n === 0;
   }
-  if (r.freq === "yearly") return d.getMonth() === a.getMonth() && d.getDate() === a.getDate();
+  if (r.freq === "yearly") return d.getMonth() === a.getMonth() && d.getDate() === monthDay(a.getDate(), d);
   return false;
  }
  function ruleText(r) {
@@ -9325,11 +9341,11 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    return (m % n + n) % n === 0;
   }
   if (r.freq === "monthly") {
-   if (d.getDate() !== (Number(r.bymonthday) || a.getDate())) return false;
+   if (d.getDate() !== monthDay(Number(r.bymonthday) || a.getDate(), d)) return false;
    m = (d.getFullYear() - a.getFullYear()) * 12 + d.getMonth() - a.getMonth();
    return (m % n + n) % n === 0;
   }
-  if (r.freq === "yearly") return d.getMonth() === a.getMonth() && d.getDate() === a.getDate();
+  if (r.freq === "yearly") return d.getMonth() === a.getMonth() && d.getDate() === monthDay(a.getDate(), d);
   return false;
  }
  function habitStats(sr) {
@@ -13107,6 +13123,116 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
   return n;
  }
+ /* Wachstumsimpulse (seit 30.11.2026): Unter-Notizen der Notiz „Wachstumsimpulse“, in der Handschrift per langem Druck auf die Glühbirne wählbar */
+ function wqRoot() {
+  var r = null;
+  S.items.forEach(function(i) {
+   if (!r && i.kind === "notiz" && !i.parent && String(i.title || "").trim().toLowerCase() === "wachstumsimpulse") r = i;
+  });
+  return r;
+ }
+ function wqAsk(i) {
+  if (i.ask && String(i.ask).trim()) return String(i.ask).trim();
+  var t = String(i.note || "").split(/\n\s*\n/)[0].replace(/[*_#]/g, "").trim();
+  return t && t.length <= 140 ? t : i.title || t;
+ }
+ function wqList() {
+  var root = S.items ? wqRoot() : null;
+  if (!root) return [];
+  var kids = [], cnt = {};
+  S.items.forEach(function(i) {
+   if (i.parent === root.id && i.kind === "notiz") kids.push(i);
+   if (i.parent) cnt[i.parent] = (cnt[i.parent] || 0) + 1;
+  });
+  kids.sort(function(x, y) {
+   return (Number(x.order) || 0) - (Number(y.order) || 0) || String(x.title || "").localeCompare(String(y.title || ""), "de");
+  });
+  return kids.map(function(i) {
+   return {
+    id: i.id,
+    emoji: i.emoji || "",
+    title: i.title || "",
+    ask: wqAsk(i),
+    n: cnt[i.id] || 0
+   };
+  });
+ }
+ function inkWqMenu(anchor) {
+  var old = $("#inkWq");
+  if (old) old.remove();
+  if (!INK) return;
+  var m = el("div", "ink-wq");
+  m.id = "inkWq";
+  m.setAttribute("role", "menu");
+  m.setAttribute("aria-label", "Impuls wählen");
+  var close = function() {
+   m.remove();
+   document.removeEventListener("pointerdown", outside, true);
+  };
+  var outside = function(e) {
+   if (!m.contains(e.target)) close();
+  };
+  var pick = function(txt, wq) {
+   close();
+   INK.prompt = txt;
+   INK.changed = true;
+   S.inkWq = wq || null;
+   inkDraw();
+   renderInkTools();
+   inkMsg(!txt ? "Impuls entfernt." : wq ? "Steht oben auf der Seite. Beim Speichern kommt der Eintrag in die Notiz „" + wq.title + "“." : "Impuls steht oben auf der Seite.");
+  };
+  var row = function(em, title, sub, cur, fn) {
+   var b = el("button");
+   b.type = "button";
+   b.setAttribute("role", "menuitemradio");
+   b.setAttribute("aria-checked", cur ? "true" : "false");
+   var tx = el("span", "ink-wq-tx");
+   if (title) tx.append(el("span", "ink-wq-t", title));
+   if (sub) tx.append(el("span", "ink-wq-q", sub));
+   b.append(el("span", "ink-wq-e", em || "•"), tx);
+   b.addEventListener("click", fn);
+   m.append(b);
+  };
+  var day = INK.qp ? [] : inkPrompts();
+  if (day.length) {
+   m.append(el("div", "ink-wq-h", "Für heute"));
+   day.forEach(function(q) {
+    row("💡", "", q, INK.prompt === q, function() {
+     pick(q, null);
+    });
+   });
+  }
+  var list = wqList(), groups = [ [ "🌱", "Zum Ausprobieren" ], [ "❓", "Fragen zum Mitnehmen" ], [ null, "Weitere" ] ];
+  groups.forEach(function(g) {
+   var part = list.filter(function(w) {
+    return g[0] ? w.emoji === g[0] : w.emoji !== "🌱" && w.emoji !== "❓";
+   });
+   if (!part.length) return;
+   m.append(el("div", "ink-wq-h", g[1]));
+   part.forEach(function(w) {
+    row(w.emoji, w.title + (w.n ? " · " + w.n + (w.n === 1 ? " Eintrag" : " Einträge") : ""), w.ask !== w.title ? w.ask : "", INK.prompt === w.ask, function() {
+     pick(w.ask, w);
+    });
+   });
+  });
+  if (INK.prompt) {
+   var off = el("button", "ink-wq-off", "Kein Impuls auf dieser Seite");
+   off.type = "button";
+   off.addEventListener("click", function() {
+    pick("", null);
+   });
+   m.append(off);
+  }
+  var r = anchor.getBoundingClientRect(), mw = Math.min(330, window.innerWidth - 16);
+  m.style.width = mw + "px";
+  m.style.top = Math.round(r.bottom + 6) + "px";
+  m.style.maxHeight = Math.max(200, window.innerHeight - Math.round(r.bottom + 6) - 12) + "px";
+  m.style.left = Math.max(8, Math.min(window.innerWidth - 8 - mw, Math.round(r.left + r.width / 2 - mw / 2))) + "px";
+  $("#ink").append(m);
+  setTimeout(function() {
+   document.addEventListener("pointerdown", outside, true);
+  }, 0);
+ }
  function inkPrompts() {
   if (INK && INK.qp) return [ INK.qp ];
   var d = S.days && S.days.get(today()), p = d && d.prompts;
@@ -14320,6 +14446,12 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    e.preventDefault();
   });
  }
+ function inkPromptBtn(b, long) {
+  if (long) inkLongPress(b, function() {
+   inkWqMenu(b);
+  });
+  return b;
+ }
  function inkPaperMenu(anchor) {
   var old = $("#inkPaper");
   if (old) old.remove();
@@ -14431,15 +14563,26 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    inkPaperMenu(lb);
   });
   if (INK.pdf) g4.append(mk("", "Lupe: " + String(INK.pdf.zoom).replace(".", ",") + "× (tippen = größer)", ICON_ZOOM, INK.pdf.zoom > 1, pdfZoom)); else g4.append(lb);
-  if (!INK.pdf && (inkPrompts().length || INK.prompt)) g4.append(mk("", INK.qp ? INK.prompt ? "Frage ausblenden" : "Frage einblenden" : INK.prompt ? "Impuls wechseln oder entfernen" : "Impuls von Claude auf die Seite", ICON_PROMPT, !!INK.prompt, function() {
+  var wqs = !INK.pdf && !INK.qp ? wqList() : [];
+  if (!INK.pdf && (inkPrompts().length || INK.prompt || wqs.length)) g4.append(inkPromptBtn(mk("", INK.qp ? INK.prompt ? "Frage ausblenden" : "Frage einblenden" : (INK.prompt ? "Impuls wechseln oder entfernen" : "Impuls von Claude auf die Seite") + (wqs.length ? " (lange drücken: alle Impulse)" : ""), ICON_PROMPT, !!INK.prompt, function(ev) {
+   var btn = ev && ev.currentTarget;
+   if (btn && btn._long) {
+    btn._long = false;
+    return;
+   }
+   if (!INK.qp && !inkPrompts().length) {
+    inkWqMenu(btn || $("#inkTools"));
+    return;
+   }
+   S.inkWq = null;
    var list = inkPrompts(), i = list.indexOf(INK.prompt);
    INK.prompt = i < 0 ? INK.prompt ? "" : list[0] || "" : list[i + 1] || "";
    INK.changed = true;
    inkDraw();
    renderInkTools();
    var j = list.indexOf(INK.prompt);
-   if (INK.qp) inkMsg(INK.prompt ? "Frage eingeblendet." : "Frage ausgeblendet."); else inkMsg(!INK.prompt ? "Impuls entfernt." : list.length > 1 ? "Impuls " + (j + 1) + " von " + list.length + ". Nochmal tippen = " + (j + 1 < list.length ? "nächster." : "entfernen.") : "Nochmal tippen = Impuls entfernen.");
-  }));
+   if (INK.qp) inkMsg(INK.prompt ? "Frage eingeblendet." : "Frage ausgeblendet."); else inkMsg(!INK.prompt ? "Impuls entfernt." : (list.length > 1 ? "Impuls " + (j + 1) + " von " + list.length + ". Nochmal tippen = " + (j + 1 < list.length ? "nächster." : "entfernen.") : "Nochmal tippen = Impuls entfernen.") + (wqs.length ? " Lange drücken = alle Impulse." : ""));
+  }), wqs.length));
   g4.append(mk("", INKP.finger ? "Finger malt mit" : "Finger scrollt, nur der Stift malt", ICON_HAND, INKP.finger, function() {
    INKP.finger = !INKP.finger;
    INKP.fingerSet = true;
@@ -14860,10 +15003,16 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
  }
  function inkAttach(list) {
+  var wq = S.inkWq;
+  S.inkWq = null;
   if (!list || !list.length) return;
   list.forEach(function(a) {
    S.att.push(a);
   });
+  if (wq && !S.editing && !$("#parentRow").hidden && !$("#f-parent").value && S.items.get(wq.id)) {
+   setParent(wq.id);
+   if (!$("#f-title").value.trim()) $("#f-title").value = wq.title;
+  }
   renderAtt();
   S.inkUnsaved = true;
   formMsg("");
@@ -15480,9 +15629,15 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    tags: preset.tags || []
   });
   if (!$("#f-emoji").value) $("#f-emoji").value = "✍️";
+  var wq = preset.parent ? wqList().filter(function(w) {
+   return w.id === preset.parent;
+  })[0] : null;
+  S.inkWq = null;
   openInk(null, 0, inkAttach, function() {
    if (!S.att.length && !$("#f-title").value.trim() && !$("#f-note").value.trim()) closeSheet();
-  });
+  }, wq ? {
+   prompt: wq.ask
+  } : undefined);
  }
  function tryCloseSheet() {
   if (S.inkUnsaved && !S.closeArmed) {
