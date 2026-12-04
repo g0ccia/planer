@@ -1734,6 +1734,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 }
 .ink-paper canvas { display: block; width: 60px; height: 45px; border-radius: 4px; box-shadow: 0 0 0 1px var(--line-strong); }
 .ink-paper button[aria-checked="true"] { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--orange); color: var(--fg); }
+.ink-tones { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 2px; padding-top: 8px; border-top: 1px solid var(--line); }
+.ink-paper .ink-tones button { flex: 1; flex-direction: row; justify-content: center; gap: 6px; padding: 7px 4px; font-size: 11px; }
+.ink-tones i { display: block; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-strong); }
 .ink-wq {
   position: fixed; z-index: 70; box-sizing: border-box; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   padding: 4px 6px 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 10px 30px var(--shadow);
@@ -13013,6 +13016,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  var INK_COL = [ [ "#2B1C18", "Tinte" ], [ "#2E5C9E", "Blau" ], [ "#C23B2E", "Rot" ], [ "#2C7A57", "Grün" ], [ "#DD6A1F", "Orange" ] ];
  var INK_SZ = [ [ 1.6, "fein", 4 ], [ 2.8, "mittel", 7 ], [ 5.5, "dick", 11 ] ];
  var INK_PAPER = "#FFFDFA", INK_RULE = "rgba(70, 45, 35, 0.14)", INK_GAP = 34;
+ /* Creme-Papier (seit 04.12.2026, Vanessas Wunsch: „Ganz schön weiß gerade“): Seite tone = "creme" */
+ var INK_CREAM = "#F6EDDB";
  /* Papiervorlagen (seit 21.11.2026): lines bleibt true/false für alte Seiten, sonst die Art als Text */
  var INK_PAPERS = [ [ false, "Blanko" ], [ "lines", "Linien" ], [ "narrow", "Eng liniert" ], [ "margin", "Linien mit Rand" ], [ "grid", "Kariert" ], [ "dots", "Punktraster" ] ];
  var INK_MARGIN = "rgba(190, 80, 80, 0.4)", INK_MARGIN_X = 68, INK_SQ = 22;
@@ -13720,10 +13725,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    lines: out
   };
  }
- function inkTalkDraw(ctx, w, txt, kind) {
+ function inkTalkDraw(ctx, w, txt, kind, paperCol) {
   ctx.save();
   var L = inkTalkLayout(ctx, w, txt, kind);
-  ctx.fillStyle = INK_PAPER;
+  ctx.fillStyle = paperCol || INK_PAPER;
   ctx.fillRect(L.x0, L.y0, L.x1 - L.x0, L.h);
   ctx.fillStyle = "rgba(186, 172, 226, 0.2)";
   ctx.fillRect(L.x0, L.y0, L.x1 - L.x0, L.h);
@@ -13830,6 +13835,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    if (inkSaved.kind && INKP.set[inkSaved.kind]) INKP.kind = inkSaved.kind;
    if (inkSaved.paper !== undefined) INKP.paper = inkSaved.paper;
    if (inkSaved.ruled) INKP.ruled = inkSaved.ruled;
+   if (inkSaved.tone === "creme") INKP.tone = "creme";
    if (inkSaved.pdfKind && INKP.set[inkSaved.pdfKind]) INKP.pdfKind = inkSaved.pdfKind;
   }
  } catch (e) {}
@@ -13844,7 +13850,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     finger: INKP.finger,
     fingerSet: INKP.fingerSet,
     paper: INKP.paper,
-    ruled: INKP.ruled
+    ruled: INKP.ruled,
+    tone: INKP.tone || ""
    }));
   } catch (e) {}
  }
@@ -13896,6 +13903,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    page: true,
    lines: lines === undefined ? INKP.paper === false ? false : inkPaperKind(INKP.paper) : lines === false ? false : inkPaperKind(lines),
    prompt: "",
+   tone: INKP.tone === "creme" ? "creme" : "",
    imgs: [],
    strokes: [],
    undo: [],
@@ -13912,6 +13920,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    lines: d.lines === false ? false : inkPaperKind(d.lines),
    prompt: typeof d.prompt === "string" ? d.prompt : "",
    talk: typeof d.talk === "string" ? d.talk : "",
+   tone: d.tone === "creme" ? "creme" : "",
    imgs: inkImgsFrom(d.imgs),
    undo: [],
    redo: [],
@@ -14208,9 +14217,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   }
   ctx.stroke();
  }
- function inkPaint(ctx, f, w, h, strokes, lines, prompt, imgs, bg) {
+ function inkPaint(ctx, f, w, h, strokes, lines, prompt, imgs, bg, tone) {
+  var paperCol = tone === "creme" ? INK_CREAM : INK_PAPER;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = INK_PAPER;
+  ctx.fillStyle = paperCol;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.setTransform(f, 0, 0, f, 0, 0);
   if (bg) {
@@ -14251,7 +14261,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     ctx.stroke();
    }
   }
-  if (prompt && typeof prompt === "object") inkTalkDraw(ctx, w, prompt.text, pk); else if (prompt) inkPromptDraw(ctx, w, prompt, pk);
+  if (prompt && typeof prompt === "object") inkTalkDraw(ctx, w, prompt.text, pk, paperCol); else if (prompt) inkPromptDraw(ctx, w, prompt, pk);
   if (imgs && imgs.length) inkImgsDraw(ctx, imgs);
   strokes.forEach(function(s) {
    if (s.t === "m") inkStroke(ctx, s);
@@ -14296,7 +14306,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  function inkDraw() {
   if (!INK) return;
   var ctx = $("#inkCv").getContext("2d");
-  inkPaint(ctx, INK.dpr * INK.k, INK.w, INK.h, INK.strokes, INK.lines, inkPr(INK.pages[INK.pi]), INK.imgs, INK.pdf ? pdfBg(INK.pi) : null);
+  inkPaint(ctx, INK.dpr * INK.k, INK.w, INK.h, INK.strokes, INK.lines, inkPr(INK.pages[INK.pi]), INK.imgs, INK.pdf ? pdfBg(INK.pi) : null, INK.pdf ? "" : INK.pages[INK.pi].tone);
   if (INKP.tool === "img" && INK.sel != null && INK.imgs[INK.sel]) inkSelDraw(ctx, INK.imgs[INK.sel]);
  }
  function inkPt(e) {
@@ -14449,7 +14459,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    var pv = document.createElement("canvas");
    pv.width = 120;
    pv.height = 90;
-   inkPaint(pv.getContext("2d"), .5, 240, 180, [], pp[0], "");
+   inkPaint(pv.getContext("2d"), .5, 240, 180, [], pp[0], "", null, null, INK.pages[INK.pi].tone);
    b.append(pv, el("span", null, pp[1]));
    b.addEventListener("click", function() {
     m.remove();
@@ -14458,6 +14468,27 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    });
    m.append(b);
   });
+  var tones = el("div", "ink-tones");
+  [ [ "", "Weiß", INK_PAPER ], [ "creme", "Creme", INK_CREAM ] ].forEach(function(t) {
+   var tb = el("button");
+   tb.type = "button";
+   tb.setAttribute("role", "menuitemradio");
+   tb.setAttribute("aria-checked", (INK.pages[INK.pi].tone || "") === t[0] ? "true" : "false");
+   var sw = el("i");
+   sw.style.background = t[2];
+   tb.append(sw, el("span", null, t[1]));
+   tb.addEventListener("click", function() {
+    m.remove();
+    INK.pages[INK.pi].tone = t[0];
+    INKP.tone = t[0];
+    inkPrefsSave();
+    INK.changed = true;
+    inkDraw();
+    inkMsg("Papierfarbe: " + t[1] + ". Gilt für diese Seite und alle neuen.");
+   });
+   tones.append(tb);
+  });
+  m.append(tones);
   var r = anchor.getBoundingClientRect(), mw = 246;
   m.style.top = Math.round(r.bottom + 6) + "px";
   m.style.left = Math.max(8, Math.min(window.innerWidth - 8 - mw, Math.round(r.left + r.width / 2 - mw / 2))) + "px";
@@ -14915,6 +14946,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    lines: p.lines,
    prompt: p.prompt || undefined,
    talk: p.talk || undefined,
+   tone: p.tone || undefined,
    imgs: p.imgs && p.imgs.length ? inkImgsClone(p.imgs) : undefined,
    strokes: p.strokes.map(function(s) {
     var o = {
@@ -14973,7 +15005,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var cv = document.createElement("canvas");
   cv.width = Math.round(w * f);
   cv.height = Math.round(h * f);
-  inkPaint(cv.getContext("2d"), f, w, h, st.strokes, st.lines, inkPr(st), st.imgs);
+  inkPaint(cv.getContext("2d"), f, w, h, st.strokes, st.lines, inkPr(st), st.imgs, null, st.tone);
   return new Promise(function(ok, no) {
    cv.toBlob(function(bl) {
     if (!bl) return no(new Error("png"));

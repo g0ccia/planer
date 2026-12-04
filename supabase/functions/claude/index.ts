@@ -137,6 +137,14 @@ Deno.serve(async (req: Request) => {
       }
       return json({ upserted: rows.length });
     }
+    // Ein einzelnes Dokument (seit 04.12.2026, fürs Papier-Gespräch: Claude schaut alle paar Sekunden nach, ohne alles zu laden)
+    if (a === "doc") {
+      const path = u.searchParams.get("path") || "";
+      if (!/^[a-z]+\/[A-Za-z0-9._-]{1,120}$/.test(path)) return json({ error: "bad path" }, 400);
+      const { data, error } = await sb.from("docs").select("path,data,updated_at").eq("path", path).maybeSingle();
+      if (error) return json({ error: error.message }, 500);
+      return data ? json(data) : json({ error: "not found" }, 404);
+    }
     if (a === "dump") return json(await dumpDocs());
     if (a === "del" && id && req.method === "POST") {
       // löscht nur in R2; die alte Kopie im Supabase-Bucket bleibt vorerst als Rückfall
