@@ -1774,6 +1774,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .att-open.is-ink img, .nphoto.is-ink img { object-position: top; }
 .att-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .att-btns .madd { align-self: auto; }
+.talk-hint { display: block; width: 100%; margin: 2px 0 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--fg); font: 14px/1.3 var(--f-serif); text-align: left; cursor: pointer; }
 
 #sbLogin { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
   background: var(--bg); color: var(--fg); padding: 24px; }
@@ -7056,6 +7058,62 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   $("#attAdd").hidden = !S.assets;
   $("#inkAdd").hidden = !S.assets;
   $("#attRow").hidden = !!S.attOff || !S.att.length && !S.assets;
+  talkHint();
+ }
+ /* Papier-Gespräch: Antworten von Claude (items/<id>.talk = {<ID>: {text, at}}), die noch auf keiner Seite stehen */
+ function talkItem() {
+  return S.editing && !S.formOcc && S.items ? S.items.get(S.editing) || null : null;
+ }
+ function talkOpenMsgs(it, atts) {
+  var t = it && it.talk;
+  if (!t || typeof t !== "object" || Array.isArray(t)) return [];
+  return Object.keys(t).map(function(k) {
+   var v = t[k] || {};
+   return {
+    id: k,
+    text: String(v.text || "").trim(),
+    at: String(v.at || "")
+   };
+  }).filter(function(m) {
+   return m.text && !(atts || []).some(function(a) {
+    return a && a.talk === m.id;
+   });
+  }).sort(function(a, b) {
+   var x = a.at || a.id, y = b.at || b.id;
+   return x < y ? -1 : x > y ? 1 : 0;
+  });
+ }
+ function talkHint() {
+  var row = $("#attRow"), b = $("#talkHint");
+  if (!row) return;
+  var tk = S.attOff || !S.assets ? [] : talkOpenMsgs(talkItem(), S.att);
+  if (!tk.length) {
+   if (b) b.remove();
+   return;
+  }
+  if (!b) {
+   b = el("button", "talk-hint");
+   b.type = "button";
+   b.id = "talkHint";
+   b.addEventListener("click", talkGo);
+   row.insertBefore(b, row.querySelector(".att-btns"));
+  }
+  b.textContent = "✉️ Claude hat geantwortet – auf Papier weiterschreiben";
+  row.hidden = false;
+ }
+ function talkGo() {
+  if (INK) return;
+  var inks = (S.att || []).filter(function(a) {
+   return a && a.ink;
+  });
+  if (inks.length) {
+   editInk(inks[inks.length - 1]);
+   return;
+  }
+  var tk = talkOpenMsgs(talkItem(), S.att);
+  if (tk.length && S.assets) openInk(null, 0, inkAttach, null, {
+   talk: tk
+  });
  }
  function showAtt(a) {
   LB.pages = null;
@@ -13776,6 +13834,71 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   } else b.append(add, del);
   if (!old) $("#ink").append(b);
  }
+ /* Papier-Gespräch (seit 04.12.2026, Vanessas Wunsch „auf Papier chatten“): Claudes Antwort steht als Kasten oben auf der Seite,
+    Vanessa schreibt mit dem Stift darunter. Seite: prompt = Text, talk = ID der Antwort (items/<id>.talk). */
+ function inkPr(p) {
+  return p && p.talk && p.prompt ? {
+   text: p.prompt
+  } : p ? p.prompt : "";
+ }
+ function inkTalkLayout(ctx, w, txt, kind) {
+  var x0 = kind === "margin" ? INK_MARGIN_X + 6 : 10, x1 = w - 10, pad = 12, bar = 3, tx = x0 + bar + pad, maxW = x1 - pad - tx, out = [];
+  ctx.font = "400 14px Lora, Georgia, serif";
+  String(txt || "").replace(/\r/g, "").split("\n").forEach(function(par) {
+   par = par.trim();
+   if (!par) {
+    if (out.length && out[out.length - 1] !== "") out.push("");
+    return;
+   }
+   var line = "";
+   par.split(/\s+/).forEach(function(wd) {
+    var t = line ? line + " " + wd : wd;
+    if (line && ctx.measureText(t).width > maxW) {
+     out.push(line);
+     line = wd;
+    } else line = t;
+   });
+   if (line) out.push(line);
+  });
+  while (out.length && out[out.length - 1] === "") out.pop();
+  var lh = 20, head = 18;
+  return {
+   x0: x0,
+   x1: x1,
+   y0: 10,
+   h: pad + head + out.length * lh + pad - 4,
+   tx: tx,
+   pad: pad,
+   bar: bar,
+   lh: lh,
+   head: head,
+   lines: out
+  };
+ }
+ function inkTalkDraw(ctx, w, txt, kind) {
+  ctx.save();
+  var L = inkTalkLayout(ctx, w, txt, kind);
+  ctx.fillStyle = INK_PAPER;
+  ctx.fillRect(L.x0, L.y0, L.x1 - L.x0, L.h);
+  ctx.fillStyle = "rgba(186, 172, 226, 0.2)";
+  ctx.fillRect(L.x0, L.y0, L.x1 - L.x0, L.h);
+  ctx.fillStyle = "rgba(190, 112, 132, 0.75)";
+  ctx.fillRect(L.x0, L.y0, L.bar, L.h);
+  ctx.textBaseline = "alphabetic";
+  ctx.font = "italic 400 11px Lora, Georgia, serif";
+  ctx.fillStyle = "rgba(168, 92, 116, 0.95)";
+  ctx.fillText("Claude", L.tx, L.y0 + L.pad + 8);
+  ctx.font = "400 14px Lora, Georgia, serif";
+  ctx.fillStyle = "#2B3563";
+  L.lines.forEach(function(ln, i) {
+   if (ln) ctx.fillText(ln, L.tx, L.y0 + L.pad + L.head + 10 + i * L.lh);
+  });
+  ctx.restore();
+ }
+ function inkTalkBottom(w, txt, lines) {
+  var c = document.createElement("canvas").getContext("2d"), L = inkTalkLayout(c, w, txt, inkPaperKind(lines));
+  return L.y0 + L.h;
+ }
  function inkPromptDraw(ctx, w, txt, kind) {
   var x = kind === "margin" ? INK_MARGIN_X + 8 : 12, maxW = w - x - 12, lh = 16, y = 21;
   ctx.save();
@@ -13943,6 +14066,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    page: !!d.page,
    lines: d.lines === false ? false : inkPaperKind(d.lines),
    prompt: typeof d.prompt === "string" ? d.prompt : "",
+   talk: typeof d.talk === "string" ? d.talk : "",
    imgs: inkImgsFrom(d.imgs),
    undo: [],
    redo: [],
@@ -14016,13 +14140,25 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   }
   INK.qp = opt && opt.prompt ? String(opt.prompt) : "";
   if (INK.qp && INK.pages[0] && !INK.pages[0].prompt) INK.pages[0].prompt = INK.qp;
+  var tk = opt && Array.isArray(opt.talk) ? opt.talk : [], tk0 = -1;
+  if (tk.length) {
+   if (!ok.length) INK.pages = [];
+   tk.forEach(function(m) {
+    var last = INK.pages[INK.pages.length - 1], pg = inkBlank(last ? last.lines : undefined);
+    pg.prompt = String(m.text || "");
+    pg.talk = String(m.id);
+    if (tk0 < 0) tk0 = INK.pages.length;
+    INK.pages.push(pg);
+   });
+  }
   if (opt && opt.wait) {
    INK.wait = true;
    INK.busy = true;
    INK.pages = [ inkBlank(false) ];
   }
-  inkShow(Math.max(0, Math.min(INK.pages.length - 1, start || 0)));
+  inkShow(tk0 >= 0 ? tk0 : Math.max(0, Math.min(INK.pages.length - 1, start || 0)));
   if (!INKP.finger) inkMsg(inkFingerMsg());
+  if (tk0 >= 0) inkMsg(tk.length > 1 ? tk.length + " Antworten von Claude – schreib darunter weiter." : "Claude hat geantwortet – schreib darunter weiter.");
  }
  function inkShow(i) {
   if (!INK) return;
@@ -14270,7 +14406,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     ctx.stroke();
    }
   }
-  if (prompt) inkPromptDraw(ctx, w, prompt, pk);
+  if (prompt && typeof prompt === "object") inkTalkDraw(ctx, w, prompt.text, pk); else if (prompt) inkPromptDraw(ctx, w, prompt, pk);
   if (imgs && imgs.length) inkImgsDraw(ctx, imgs);
   strokes.forEach(function(s) {
    if (s.t === "m") inkStroke(ctx, s);
@@ -14315,7 +14451,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  function inkDraw() {
   if (!INK) return;
   var ctx = $("#inkCv").getContext("2d");
-  inkPaint(ctx, INK.dpr * INK.k, INK.w, INK.h, INK.strokes, INK.lines, INK.prompt, INK.imgs, INK.pdf ? pdfBg(INK.pi) : null);
+  inkPaint(ctx, INK.dpr * INK.k, INK.w, INK.h, INK.strokes, INK.lines, inkPr(INK.pages[INK.pi]), INK.imgs, INK.pdf ? pdfBg(INK.pi) : null);
   if (INKP.tool === "img" && INK.sel != null && INK.imgs[INK.sel]) inkSelDraw(ctx, INK.imgs[INK.sel]);
  }
  function inkPt(e) {
@@ -14564,7 +14700,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
   if (INK.pdf) g4.append(mk("", "Lupe: " + String(INK.pdf.zoom).replace(".", ",") + "× (tippen = größer)", ICON_ZOOM, INK.pdf.zoom > 1, pdfZoom)); else g4.append(lb);
   var wqs = !INK.pdf && !INK.qp ? wqList() : [];
-  if (!INK.pdf && (inkPrompts().length || INK.prompt || wqs.length)) g4.append(inkPromptBtn(mk("", INK.qp ? INK.prompt ? "Frage ausblenden" : "Frage einblenden" : (INK.prompt ? "Impuls wechseln oder entfernen" : "Impuls von Claude auf die Seite") + (wqs.length ? " (lange drücken: alle Impulse)" : ""), ICON_PROMPT, !!INK.prompt, function(ev) {
+  if (!INK.pdf && !INK.pages[INK.pi].talk && (inkPrompts().length || INK.prompt || wqs.length)) g4.append(inkPromptBtn(mk("", INK.qp ? INK.prompt ? "Frage ausblenden" : "Frage einblenden" : (INK.prompt ? "Impuls wechseln oder entfernen" : "Impuls von Claude auf die Seite") + (wqs.length ? " (lange drücken: alle Impulse)" : ""), ICON_PROMPT, !!INK.prompt, function(ev) {
    var btn = ev && ev.currentTarget;
    if (btn && btn._long) {
     btn._long = false;
@@ -14933,6 +15069,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    page: !!p.page,
    lines: p.lines,
    prompt: p.prompt || undefined,
+   talk: p.talk || undefined,
    imgs: p.imgs && p.imgs.length ? inkImgsClone(p.imgs) : undefined,
    strokes: p.strokes.map(function(s) {
     var o = {
@@ -14957,13 +15094,15 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     return S.assets.upload(js, {
      type: "application/json"
     }).then(function(r2) {
-     return {
+     var att = {
       id: r1.id,
       name: "Handschrift.png",
       type: r1.contentType || "image/png",
       size: r1.sizeBytes || png.size || 0,
       ink: r2.id
      };
+     if (p.talk) att.talk = p.talk;
+     return att;
     });
    });
   });
@@ -14982,13 +15121,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    var ra = (im.r || 0) * Math.PI / 180, yb = im.y + im.h / 2 + Math.abs(im.w / 2 * Math.sin(ra)) + Math.abs(im.h / 2 * Math.cos(ra));
    if (yb > b) b = yb;
   });
+  if (st.talk && st.prompt) b = Math.max(b, inkTalkBottom(w, st.prompt, st.lines));
   var h = Math.min(st.h, Math.max(w * .4, b + INK_GAP));
   var f = Math.min(3, 1600 / w);
   if (w * h * f * f > 14e6) f = Math.sqrt(14e6 / (w * h));
   var cv = document.createElement("canvas");
   cv.width = Math.round(w * f);
   cv.height = Math.round(h * f);
-  inkPaint(cv.getContext("2d"), f, w, h, st.strokes, st.lines, st.prompt, st.imgs);
+  inkPaint(cv.getContext("2d"), f, w, h, st.strokes, st.lines, inkPr(st), st.imgs);
   return new Promise(function(ok, no) {
    cv.toBlob(function(bl) {
     if (!bl) return no(new Error("png"));
@@ -15046,6 +15186,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     showAtt(a);
     return;
    }
+   var tk = talkOpenMsgs(talkItem(), S.att);
    formMsg("");
    openInk(res, start, function(list) {
     var olds = res.map(function(r) {
@@ -15060,7 +15201,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     renderAtt();
     S.inkUnsaved = true;
     formMsg("");
-   });
+   }, null, tk.length ? {
+    talk: tk
+   } : null);
   });
  }
  /* PDF markieren (seit 27.11.2026, Vanessas Wunsch): PDF-Seiten als Papier unter der Handschrift-Fläche, alle Stiftarten.
@@ -15950,6 +16093,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    });
    S.items = m;
    S.got.items = true;
+   if (S.editing && !$("#scrim").hidden) talkHint();
    ready();
   }, fail);
   db.collection("series").onSnapshot(function(snap) {
