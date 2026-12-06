@@ -6686,7 +6686,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   $("#untilRow").hidden = k !== "hinweis";
   $("#amountRow").hidden = k !== "ausgabe";
   $("#repeatRow").hidden = k !== "ausgabe";
-  $("#paperRow").hidden = k !== "aufgabe";
+  $("#paperRow").hidden = k !== "aufgabe" && k !== "habit";
   $("#pSymRow").hidden = k !== "habit";
   renderTagPick();
   $("#when").classList.toggle("allday", k === "hinweis" || k === "ausgabe");
@@ -7407,7 +7407,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    note: $("#f-note").value.trim(),
    attachments: (S.att || []).slice()
   };
-  if (k === "aufgabe") out.paper = $("#f-paper").checked;
+  if (k === "aufgabe" || k === "habit") out.paper = $("#f-paper").checked;
   if (k === "habit") {
    out.psym = $("#f-psym").value.trim();
    out.pname = $("#f-pname").value.trim();
@@ -16119,7 +16119,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    cy += 10 * s;
   }
   var habs = list.filter(function(i) {
-   return i.kind === "habit";
+   return i.kind === "habit" && i.paper;
   }).sort(ppSort), free = habs.filter(function(hb) {
    return !(marks && marks[hb.id]);
   });
