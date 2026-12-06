@@ -13361,6 +13361,16 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   }
   ctx.restore();
  }
+ /* Im Bild-Modus liegen Bilder, Sticker und Washi oben: Griff des ausgewählten oder ein Bild unter dem Finger gewinnt vor Papier-Symbolen. */
+ function inkImgUnder(pt) {
+  var so = INK.sel != null ? INK.imgs[INK.sel] : null;
+  if (so && inkImgHandle(so, pt)) return true;
+  for (var q = INK.imgs.length - 1; q >= 0; q--) {
+   var iq = INK.imgs[q], lq = inkImgLocal(iq, pt);
+   if (lq[0] >= iq.x && lq[0] <= iq.x + iq.w && lq[1] >= iq.y && lq[1] <= iq.y + iq.h) return true;
+  }
+  return false;
+ }
  function inkImgHandle(im, pt) {
   var kn = inkRotKnob(im);
   if (Math.hypot(pt[0] - kn.p[0], pt[1] - kn.p[1]) <= 18 / INK.k) return "rot";
@@ -15186,7 +15196,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     }
    }
    if (INK.pid != null) return;
-   if (INK.paper && INK.paper.hits && (INKP.tool === "img" || INKP.tool === "lasso" || e.pointerType === "touch" && !INKP.finger) && !(e.pointerType === "touch" && palm(e))) {
+   if (INK.paper && INK.paper.hits && (INKP.tool === "img" || INKP.tool === "lasso" || e.pointerType === "touch" && !INKP.finger) && !(e.pointerType === "touch" && palm(e)) && !(INKP.tool === "img" && inkImgUnder(inkPt(e)))) {
     var sp = inkPt(e), sh = null;
     for (var q2 = INK.paper.hits.length - 1; q2 >= 0; q2--) {
      var hq = INK.paper.hits[q2];
