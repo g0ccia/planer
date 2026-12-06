@@ -15826,7 +15826,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   }
   var y0 = y + 14 * s, y1 = h - m, inner = w - 2 * m;
   var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap;
-  ppTimeline(ctx, ds, list, m, y0, tlW, y1 - y0, s, hit);
+  ppTimeline(ctx, ds, list, m, y0, tlW, y1 - y0, s, hit, !!hits);
   var todos = ppTodos(ds, list);
   ppRight(ctx, ds, list, xR, y0, w - m - xR, y1 - y0, s, hit, marks, todos);
   ppMarks(ctx, ds, list, todos, marks, s, hit, w - m - xR, w - m);
@@ -15835,7 +15835,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    s: s
   };
  }
- function ppTimeline(ctx, ds, list, x, y, w, h, s, hit) {
+ function ppTimeline(ctx, ds, list, x, y, w, h, s, hit, live) {
   var hp = h / (PP.h1 - PP.h0), lw = 15 * s, aw = 17 * s, bx = x + lw + 6 * s, bw = w - lw - 6 * s - aw - 3 * s;
   var lo = PP.h0 * 60, hi = PP.h1 * 60;
   var Y = function(min) {
@@ -15943,6 +15943,25 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     open: i.id
    });
   });
+  /* Strich bei der aktuellen Uhrzeit (06.12.2026, ihr Wunsch) – nur in Ansicht und Editor, nicht im gespeicherten Bild */
+  if (live && ds === today()) {
+   var nm = nowMin();
+   if (nm >= lo && nm < hi) {
+    var ny = Y(nm);
+    ctx.save();
+    ctx.strokeStyle = "#C2342B";
+    ctx.fillStyle = "#C2342B";
+    ctx.lineWidth = 1.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(x + lw, ny);
+    ctx.lineTo(x + w, ny);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + lw, ny, 3.2 * s, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.restore();
+   }
+  }
  }
  function ppTodos(ds, list) {
   var todos = list.filter(function(i) {
@@ -16514,6 +16533,11 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     if (ppShown() && !INK) renderPaper();
    }, 200);
   });
+  setInterval(function() {
+   if (INK && INK.paper) {
+    if (INK.paper.ds === today() && !INK.cur && INK.pid == null && !INK.busy) inkDraw();
+   } else if (ppShown() && PP.view.ds === today() && !document.hidden) renderPaper();
+  }, 6e4);
  })();
  /* PDF markieren (seit 27.11.2026, Vanessas Wunsch): PDF-Seiten als Papier unter der Handschrift-Fläche, alle Stiftarten.
     Gespeichert wird am PDF-Anhang: marks = JSON mit den Strichen je Seite (und markiertem Text), mpng = je markierter Seite ein Bild. */
