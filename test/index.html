@@ -2168,6 +2168,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     </div>
     <div class="field" id="tagsRow"><label class="field"><span>Tags</span><input id="f-tags" class="cond" type="text" placeholder="z. B. Fahrschule, Home" autocomplete="off"></label><div class="tagpick" id="tagPick" hidden></div></div>
     <label class="pswitch" id="paperRow" hidden><input type="checkbox" id="f-paper"><span>📄 Auf den Papierplaner</span></label>
+    <div class="grid2" id="pSymRow" hidden><label class="field"><span>Symbol (Papier)</span><input id="f-psym" type="text" maxlength="24" autocomplete="off" placeholder="Emoji oder Waschmaschine"></label><label class="field"><span>Name (Papier)</span><input id="f-pname" type="text" maxlength="24" autocomplete="off" placeholder="kurz, z. B. Hyg"></label></div>
     <div class="field" id="parentRow" hidden><span>Gehört zu</span><button class="pp-btn" type="button" id="parentBtn" aria-expanded="false" aria-controls="parentPick"><span class="pp-txt" id="parentTxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><input type="hidden" id="f-parent"><div class="ppick" id="parentPick" role="tree" aria-label="Gehört zu auswählen" hidden></div></div>
     <div class="tlink" id="terminRow" hidden><span id="terminTxt"></span><button class="plain-btn" type="button" id="terminOff">Lösen</button></div>
     <div class="field note-field">
@@ -3552,6 +3553,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    done: !!(sr.done && sr.done[ds]),
    order: sr.order || 0,
    paper: !!sr.paper,
+   psym: sr.psym || "",
+   pname: sr.pname || "",
    missed: isDaily(sr) && ds < today() && !(sr.done && sr.done[ds]),
    overdue: nextOnly(sr) && !(sr.done && sr.done[ds]) && (nextDue(sr) || ds) < ds ? nextDue(sr) : null
   };
@@ -6529,6 +6532,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   $("#amountRow").hidden = k !== "ausgabe";
   $("#repeatRow").hidden = k !== "ausgabe";
   $("#paperRow").hidden = k !== "aufgabe";
+  $("#pSymRow").hidden = k !== "habit";
   renderTagPick();
   $("#when").classList.toggle("allday", k === "hinweis" || k === "ausgabe");
   if (k === "fahrt" && !S.editing && !$("#f-title").value.trim() && !$("#f-emoji").value.trim()) {
@@ -6748,6 +6752,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    start: f.start,
    end: f.end,
    paper: !!f.paper,
+   psym: f.psym || "",
+   pname: f.pname || "",
    rule: rule,
    anchor: date,
    from: date,
@@ -7137,6 +7143,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   $("#f-until").value = it && it.until ? it.until : "";
   $("#f-tags").value = it && it.tags ? it.tags.join(", ") : "";
   $("#f-paper").checked = !!(it && it.paper);
+  $("#f-psym").value = it && it.psym || "";
+  $("#f-pname").value = it && it.pname || "";
   if (!it && preset && preset.tags && preset.tags.length) $("#f-tags").value = preset.tags.join(", ");
   S.formOcc = occ;
   S.formTermin = it ? it.kind === "notiz" && !occ ? it.termin || null : null : preset && preset.termin || null;
@@ -7245,6 +7253,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    attachments: (S.att || []).slice()
   };
   if (k === "aufgabe") out.paper = $("#f-paper").checked;
+  if (k === "habit") {
+   out.psym = $("#f-psym").value.trim();
+   out.pname = $("#f-pname").value.trim();
+  }
   if (parent !== undefined) out.parent = parent;
   if (k === "notiz") out.termin = S.formTermin || null;
   return out;
@@ -7352,6 +7364,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
      start: f.start,
      end: f.end,
      paper: !!f.paper,
+     psym: f.psym || "",
+     pname: f.pname || "",
      rule: rule,
      anchor: f.date,
      due: f.date,
@@ -7394,6 +7408,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     tags: f.tags,
     est: f.est,
     paper: !!f.paper,
+    psym: f.psym || "",
+    pname: f.pname || "",
     updatedAt: now
    };
    if (f.kind === "aufgabe" || f.kind === "habit" || f.kind === "termin") upd.kind = f.kind;
@@ -7431,6 +7447,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
       tags: f.tags,
       note: f.note,
       paper: !!f.paper,
+      psym: f.psym || "",
+      pname: f.pname || "",
       order: nextOrder(f.date),
       done: false,
       createdAt: now,
@@ -13918,7 +13936,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (INK && INK.pdf && p.pn) return Math.min(1.5, av.w / p.w) * (INK.pdf.zoom || 1);
   var k = Math.min(1.4, av.w / p.w);
   if (p.page) k = Math.min(k, av.h / p.h);
-  return k;
+  return k * (INK && INK.zoom || 1);
  }
  function inkBlank(lines) {
   var base = null;
@@ -14055,6 +14073,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   INK.lsel = null;
   INK.lasso = null;
   INK.ldrag = null;
+  INK.mdrag = null;
+  INK.pinch = null;
+  INK.tp = {};
   inkImgsReady(INK.pages[INK.pi].imgs);
   $("#inkMore").hidden = !!INK.page;
   renderInkTools();
@@ -14071,7 +14092,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  }
  function inkAnyChange() {
   return !!INK && INK.pages.some(function(p) {
-   return p.changed && (inkHas(p) || p.att);
+   return p.changed && (inkHas(p) || p.att || !!INK.paper);
   });
  }
  function closeInk() {
@@ -14339,7 +14360,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (!INK) return;
   var ctx = $("#inkCv").getContext("2d");
   inkPaint(ctx, INK.dpr * INK.k, INK.w, INK.h, INK.strokes, INK.lines, inkPr(INK.pages[INK.pi]), INK.imgs, INK.pdf ? pdfBg(INK.pi) : INK.paper ? function(g) {
-   ppTpl(g, INK.paper.ds, INK.w, INK.h, null);
+   var hs = [];
+   INK.paper.lay = ppTpl(g, INK.paper.ds, INK.w, INK.h, hs, INK.pages[INK.pi].marks);
+   INK.paper.hits = hs;
   } : null, INK.pdf ? "" : INK.pages[INK.pi].tone);
   if (INKP.tool === "img" && INK.sel != null && INK.imgs[INK.sel]) inkSelDraw(ctx, INK.imgs[INK.sel]);
   if (INKP.tool === "lasso" && (INK.lsel || INK.lasso)) inkLassoDraw(ctx);
@@ -14394,7 +14417,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   } else if (a.a === "add") {
    var k = INK.strokes.lastIndexOf(a.s);
    if (k >= 0) INK.strokes.splice(k, 1);
-  } else if (a.a === "move") inkLassoSet(a, a.b); else for (var j = a.list.length - 1; j >= 0; j--) INK.strokes.splice(Math.min(a.list[j].i, INK.strokes.length), 0, a.list[j].s);
+  } else if (a.a === "move") inkLassoSet(a, a.b); else if (a.a === "marks") INK.pages[INK.pi].marks = JSON.parse(JSON.stringify(a.b)); else for (var j = a.list.length - 1; j >= 0; j--) INK.strokes.splice(Math.min(a.list[j].i, INK.strokes.length), 0, a.list[j].s);
   INK.redo.push(a);
   INK.changed = true;
   inkDraw();
@@ -14406,7 +14429,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (a.a === "img") {
    INK.imgs = inkImgsClone(a.after);
    INK.sel = null;
-  } else if (a.a === "add") INK.strokes.push(a.s); else if (a.a === "move") inkLassoSet(a, a.f); else a.list.forEach(function(x) {
+  } else if (a.a === "add") INK.strokes.push(a.s); else if (a.a === "move") inkLassoSet(a, a.f); else if (a.a === "marks") INK.pages[INK.pi].marks = JSON.parse(JSON.stringify(a.f)); else a.list.forEach(function(x) {
    var k = INK.strokes.indexOf(x.s);
    if (k >= 0) INK.strokes.splice(k, 1);
   });
@@ -14621,7 +14644,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   inkLongPress(lb, function() {
    inkPaperMenu(lb);
   });
-  if (INK.pdf) g4.append(mk("", "Lupe: " + String(INK.pdf.zoom).replace(".", ",") + "× (tippen = größer)", ICON_ZOOM, INK.pdf.zoom > 1, pdfZoom)); else if (!INK.paper) g4.append(lb);
+  if (INK.pdf) g4.append(mk("", "Lupe: " + String(INK.pdf.zoom).replace(".", ",") + "× (tippen = größer)", ICON_ZOOM, INK.pdf.zoom > 1, pdfZoom)); else if (!INK.paper) g4.append(lb); else g4.append(mk("", "Zoom: " + String(Math.round((INK.zoom || 1) * 10) / 10).replace(".", ",") + "× (tippen = größer, auch mit zwei Fingern)", ICON_ZOOM, (INK.zoom || 1) > 1, inkZoomStep));
   var wqs = !INK.pdf && !INK.qp ? wqList() : [];
   if (!INK.pdf && !INK.paper && !INK.pages[INK.pi].talk && (inkPrompts().length || INK.prompt || wqs.length)) g4.append(inkPromptBtn(mk("", INK.qp ? INK.prompt ? "Frage ausblenden" : "Frage einblenden" : (INK.prompt ? "Impuls wechseln oder entfernen" : "Impuls von Claude auf die Seite") + (wqs.length ? " (lange drücken: alle Impulse)" : ""), ICON_PROMPT, !!INK.prompt, function(ev) {
    var btn = ev && ev.currentTarget;
@@ -14680,6 +14703,35 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    if (!INK) return;
    e.preventDefault();
    if (INK.busy) return;
+   if (e.pointerType === "touch" && !INK.pdf && !INK.wait) {
+    INK.tp = INK.tp || {};
+    INK.tp[e.pointerId] = [ e.clientX, e.clientY ];
+    if (INK.pinch) return;
+    if (Object.keys(INK.tp).length === 2 && !INK.ldrag && !INK.mdrag && !INK.drag && (INK.pid == null || INK.tp[INK.pid])) {
+     if (INK.pid != null) {
+      if (INK.cur) {
+       INK.cur = null;
+       inkDraw();
+      }
+      INK.scroll = null;
+      INK.lasso = null;
+      if (INK.erased) {
+       if (INK.erased.length) {
+        INK.undo.push({
+         a: "erase",
+         list: INK.erased
+        });
+        INK.redo = [];
+        INK.changed = true;
+       }
+       INK.erased = null;
+      }
+      INK.pid = null;
+     }
+     inkPinchStart();
+     return;
+    }
+   }
    if (e.pointerType === "pen") {
     INK.lastPen = Date.now();
     if (INKP.finger && !INKP.fingerSet) {
@@ -14694,6 +14746,32 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     }
    }
    if (INK.pid != null) return;
+   if (INK.paper && INK.paper.hits && (INKP.tool === "img" || INKP.tool === "lasso" || e.pointerType === "touch" && !INKP.finger) && !(e.pointerType === "touch" && palm(e))) {
+    var sp = inkPt(e), sh = null;
+    for (var q2 = INK.paper.hits.length - 1; q2 >= 0; q2--) {
+     var hq = INK.paper.hits[q2];
+     if (hq.sym && sp[0] >= hq.x && sp[0] <= hq.x + hq.w && sp[1] >= hq.y && sp[1] <= hq.y + hq.h) {
+      sh = hq;
+      break;
+     }
+    }
+    if (sh) {
+     var pm = INK.pages[INK.pi].marks || (INK.pages[INK.pi].marks = {});
+     INK.pid = e.pointerId;
+     try {
+      cv.setPointerCapture(e.pointerId);
+     } catch (x) {}
+     INK.lsel = null;
+     INK.mdrag = {
+      id: sh.toggle,
+      p0: sp,
+      c0: [ sh.cx, sh.cy ],
+      before: JSON.parse(JSON.stringify(pm)),
+      moved: false
+     };
+     return;
+    }
+   }
    if (INKP.tool === "lasso") {
     if (e.pointerType === "touch" && palm(e)) return;
     var lp = inkPt(e), lbx = INK.lsel && inkLassoBox(INK.lsel);
@@ -14808,6 +14886,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
   cv.addEventListener("pointermove", function(e) {
    if (!INK) return;
+   if (e.pointerType === "touch" && INK.tp && INK.tp[e.pointerId]) {
+    INK.tp[e.pointerId] = [ e.clientX, e.clientY ];
+    if (INK.pinch) {
+     e.preventDefault();
+     inkPinchMove();
+     return;
+    }
+   }
    if (e.pointerType === "pen") {
     if (e.buttons || e.pressure > 0) {
      INK.lastPen = Date.now();
@@ -14825,7 +14911,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
      INK.pid = null;
      return;
     }
-    var dy = e.clientY - INK.scroll.y, dx = e.clientX - INK.scroll.x, hz = !!(INK.pdf && INK.pdf.zoom > 1);
+    var dy = e.clientY - INK.scroll.y, dx = e.clientX - INK.scroll.x, hz = !!(INK.pdf && INK.pdf.zoom > 1) || (INK.zoom || 1) > 1;
     if (!INK.scroll.live) {
      if (Math.abs(dy) < 10 && !(hz && Math.abs(dx) >= 10)) return;
      INK.scroll.live = true;
@@ -14837,6 +14923,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     }
     sc.scrollTop = INK.scroll.top - dy;
     if (hz) sc.scrollLeft = INK.scroll.left - dx;
+    return;
+   }
+   if (INK.mdrag) {
+    inkMarkMove(inkPt(e));
     return;
    }
    if (INK.ldrag) {
@@ -14879,9 +14969,20 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
   var end = function(e) {
    if (!INK) return;
+   if (INK.tp && INK.tp[e.pointerId]) {
+    delete INK.tp[e.pointerId];
+    if (INK.pinch) {
+     if (Object.keys(INK.tp).length < 2) inkPinchEnd();
+     return;
+    }
+   }
    if (e.pointerType === "pen") INK.lastPen = Date.now();
    if (e.pointerId !== INK.pid) return;
    INK.pid = null;
+   if (INK.mdrag) {
+    inkMarkDrop(inkPt(e));
+    return;
+   }
    if (INK.ldrag) {
     inkLassoDrop();
     return;
@@ -14898,7 +14999,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     var sw = INK.scroll;
     INK.scroll = null;
     var dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
-    if (e.type === "pointerup" && !(INK.pdf && INK.pdf.zoom > 1) && Math.abs(dx) >= 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+    if (e.type === "pointerup" && !(INK.pdf && INK.pdf.zoom > 1) && !((INK.zoom || 1) > 1) && Math.abs(dx) >= 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
      if (dx < 0 && INK.pi < INK.pages.length - 1) inkShow(INK.pi + 1); else if (dx > 0 && INK.pi > 0) inkShow(INK.pi - 1); else if (dx < 0) inkMsg(INK.pdf ? "Letzte Seite." : "Letzte Seite. Neue Seite: Blatt mit Plus oben.");
     }
     return;
@@ -14956,6 +15057,23 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     inkInsertFile(its[i].getAsFile());
     return;
    }
+  });
+  sc.addEventListener("wheel", function(e) {
+   if (!INK || INK.pdf || INK.wait || !e.ctrlKey) return;
+   e.preventDefault();
+   var r = cv.getBoundingClientRect(), L = [ (e.clientX - r.left) / INK.k, (e.clientY - r.top) / INK.k ];
+   var z0 = INK.zoom || 1, z = Math.max(1, Math.min(3, z0 * Math.exp(-e.deltaY * .01)));
+   if (Math.abs(z - z0) < .002) return;
+   INK.zoom = z < 1.02 ? 1 : z;
+   INK.k = inkK(INK.pages[INK.pi]);
+   inkResize();
+   inkZoomAnchor(L, INK.k, e.clientX, e.clientY);
+   clearTimeout(INK.zt);
+   INK.zt = setTimeout(function() {
+    if (INK) renderInkTools();
+   }, 150);
+  }, {
+   passive: false
   });
   sc.addEventListener("dragover", function(e) {
    if (INK && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0) e.preventDefault();
@@ -15185,6 +15303,94 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     talk: tk
    } : null);
   });
+ }
+ /* Zoom beim Schreiben (06.12.2026, Vanessas Wunsch): zwei Finger, Trackpad (Strg + Mausrad) oder Zoom-Knopf; 1- bis 3-fach */
+ function inkZoomAnchor(L, k, mx, my) {
+  var sc = $("#inkScroll"), r = $("#inkCv").getBoundingClientRect();
+  sc.scrollLeft += r.left + L[0] * k - mx;
+  sc.scrollTop += r.top + L[1] * k - my;
+ }
+ function inkPinchStart() {
+  var ids = Object.keys(INK.tp), a = INK.tp[ids[0]], b = INK.tp[ids[1]], r = $("#inkCv").getBoundingClientRect();
+  var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  INK.pinch = {
+   d0: Math.max(12, Math.hypot(a[0] - b[0], a[1] - b[1])),
+   z0: INK.zoom || 1,
+   k0: INK.k,
+   z: INK.zoom || 1,
+   L: [ (mx - r.left) / INK.k, (my - r.top) / INK.k ],
+   mx: mx,
+   my: my
+  };
+ }
+ function inkPinchMove() {
+  var P = INK.pinch, ids = Object.keys(INK.tp);
+  if (!P || ids.length < 2) return;
+  var a = INK.tp[ids[0]], b = INK.tp[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+  P.mx = (a[0] + b[0]) / 2;
+  P.my = (a[1] + b[1]) / 2;
+  P.z = Math.max(1, Math.min(3, P.z0 * d / P.d0));
+  var k = P.k0 / P.z0 * P.z, cv = $("#inkCv");
+  cv.style.width = INK.w * k + "px";
+  cv.style.height = Math.ceil(INK.h * k) + "px";
+  inkZoomAnchor(P.L, k, P.mx, P.my);
+ }
+ function inkPinchEnd() {
+  var P = INK.pinch;
+  INK.pinch = null;
+  if (!P) return;
+  INK.zoom = P.z < 1.04 ? 1 : P.z;
+  INK.k = inkK(INK.pages[INK.pi]);
+  inkResize();
+  inkZoomAnchor(P.L, INK.k, P.mx, P.my);
+  renderInkTools();
+ }
+ function inkZoomStep() {
+  if (!INK || INK.busy) return;
+  var sc = $("#inkScroll"), k0 = INK.k || 1, z = INK.zoom || 1;
+  var cx = (sc.scrollLeft + sc.clientWidth / 2) / k0, cy = (sc.scrollTop + sc.clientHeight / 2) / k0;
+  INK.zoom = z < 1.25 ? 1.5 : z < 1.75 ? 2 : 1;
+  INK.k = inkK(INK.pages[INK.pi]);
+  inkResize();
+  sc.scrollLeft = Math.max(0, cx * INK.k - sc.clientWidth / 2);
+  sc.scrollTop = Math.max(0, cy * INK.k - sc.clientHeight / 2);
+  renderInkTools();
+  inkMsg(INK.zoom > 1 ? String(INK.zoom).replace(".", ",") + "× – mit dem Finger verschieben, zwei Finger zoomen." : "Ganze Seite.");
+ }
+ /* Habit-Symbole auf der Papierseite wie Sticker verschieben (06.12.2026): marks = { <Eintrag>: [x, y] } an der Seite.
+    Zurück in die rechte Spalte gezogen = wieder in der Liste. */
+ function inkMarkMove(pt) {
+  var d = INK.mdrag, pm = INK.pages[INK.pi].marks;
+  if (!d || !pm) return;
+  var dx = pt[0] - d.p0[0], dy = pt[1] - d.p0[1];
+  if (!d.moved && dx * dx + dy * dy < 16 / (INK.k * INK.k)) return;
+  d.moved = true;
+  pm[d.id] = [ r1(Math.max(0, Math.min(INK.w, d.c0[0] + dx))), r1(Math.max(0, Math.min(INK.h, d.c0[1] + dy))) ];
+  if (!d.raf) d.raf = requestAnimationFrame(function() {
+   d.raf = 0;
+   if (INK) inkDraw();
+  });
+ }
+ function inkMarkDrop(pt) {
+  var d = INK.mdrag, p = INK.pages[INK.pi], pm = p.marks || {};
+  INK.mdrag = null;
+  if (d && d.raf) cancelAnimationFrame(d.raf);
+  if (!d || !d.moved) {
+   inkDraw();
+   return;
+  }
+  var lay = INK.paper && INK.paper.lay;
+  if (lay && pm[d.id] && pm[d.id][0] > lay.xR - 6 * (lay.s || 1)) delete pm[d.id];
+  INK.undo.push({
+   a: "marks",
+   b: d.before,
+   f: JSON.parse(JSON.stringify(pm))
+  });
+  INK.redo = [];
+  INK.changed = true;
+  inkDraw();
+  renderInkTools();
+  inkMsg(pm[d.id] ? "Symbol aufgeklebt. Zurück nach rechts ziehen = wieder in die Liste." : "Symbol ist wieder in der Liste.");
  }
  /* Lasso (seit 06.12.2026, Vanessas Wunsch für den Papierplaner): Schrift, Bilder und Sticker einkreisen und zusammen verschieben,
     z. B. wenn ein Termin verschoben wurde. Gilt für alle Handschrift-Seiten. */
@@ -15556,7 +15762,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var sa = a.start ? toMin(a.start) : 9999, sb = b.start ? toMin(b.start) : 9999;
   return sa - sb || (a.order || 0) - (b.order || 0) || String(a.title || "").localeCompare(String(b.title || ""), "de");
  }
- function ppTpl(ctx, ds, w, h, hits) {
+ function ppTpl(ctx, ds, w, h, hits, marks) {
   var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(16 * s), d = parseYmd(ds), list = S.loaded ? itemsFor(ds) : [];
   var hit = function(o) {
    if (hits) hits.push(o);
@@ -15583,7 +15789,12 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var y0 = y + 14 * s, y1 = h - m, inner = w - 2 * m;
   var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap;
   ppTimeline(ctx, ds, list, m, y0, tlW, y1 - y0, s, hit);
-  ppRight(ctx, ds, list, xR, y0, w - m - xR, y1 - y0, s, hit);
+  ppRight(ctx, ds, list, xR, y0, w - m - xR, y1 - y0, s, hit, marks);
+  ppMarks(ctx, list, marks, s, hit);
+  return {
+   xR: xR,
+   s: s
+  };
  }
  function ppTimeline(ctx, ds, list, x, y, w, h, s, hit) {
   var hp = h / (PP.h1 - PP.h0), lw = 15 * s, aw = 17 * s, bx = x + lw + 6 * s, bw = w - lw - 6 * s - aw - 3 * s;
@@ -15694,7 +15905,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    });
   });
  }
- function ppRight(ctx, ds, list, x, y, w, h, s, hit) {
+ function ppRight(ctx, ds, list, x, y, w, h, s, hit, marks) {
   var cy = y + 2 * s, todos = list.filter(function(i) {
    return i.kind === "aufgabe" && i.paper;
   }).sort(ppSort);
@@ -15754,47 +15965,111 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   }
   var habs = list.filter(function(i) {
    return i.kind === "habit";
-  }).sort(ppSort);
-  if (!habs.length) return;
+  }).sort(ppSort), free = habs.filter(function(hb) {
+   return !(marks && marks[hb.id]);
+  });
+  if (!free.length) return;
   ppSerif(ctx, "Habits", x, cy + 11 * s, 13 * s, PP.muted, true);
   cy += 22 * s;
   var cw = 60 * s, rh = 54 * s, per = Math.max(1, Math.floor((w + 4 * s) / cw)), r = 14.5 * s;
-  habs.forEach(function(hb, k) {
+  free.forEach(function(hb, k) {
    var cx = x + k % per * cw + cw / 2 - 4 * s, cyy = cy + Math.floor(k / per) * rh + r;
    if (cyy + r + 14 * s > y + h) return;
-   ctx.save();
-   if (hb.done) {
-    ctx.fillStyle = "#E3DCF2";
-    ctx.beginPath();
-    ctx.arc(cx, cyy, r, 0, 2 * Math.PI);
-    ctx.fill();
-   } else {
-    ctx.strokeStyle = "rgba(43, 58, 103, 0.42)";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([ 3 * s, 2.5 * s ]);
-    ctx.beginPath();
-    ctx.arc(cx, cyy, r, 0, 2 * Math.PI);
-    ctx.stroke();
-   }
-   ctx.restore();
-   ctx.save();
-   ctx.globalAlpha = hb.done ? 1 : .5;
-   if (hb.emoji) ppEmoji(ctx, hb.emoji, cx, cyy + s, 15 * s); else {
-    ctx.font = "500 " + Math.round(10.5 * s * 10) / 10 + "px Lora, Georgia, serif";
-    ctx.fillStyle = PP.ink;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(String(hb.title || "?").replace(/\s+/g, "").slice(0, 3), cx, cyy + s);
-   }
-   ctx.restore();
-   if (hb.title) ppHand(ctx, hb.title, cx + 2 * s, cyy + r + 13 * s, 13 * s, hb.done ? PP.ink : "#6E7391", cw - 2 * s, true);
-   hit({
-    x: cx - cw / 2,
-    y: cyy - r - 3 * s,
-    w: cw,
-    h: rh,
-    toggle: hb.id
-   });
+   ppSym(ctx, hb, cx, cyy, s, hit);
+  });
+ }
+ /* Ein Habit-Symbol: Kreis in der Tag-Farbe (erledigt gefüllt, offen gestrichelt), Symbol (psym, sonst Emoji, sonst Anfangsbuchstaben)
+    und Name darunter (pname, sonst Titel). Antippen = abhaken; beim Schreiben lässt es sich wie ein Sticker verschieben (marks). */
+ function ppSym(ctx, hb, cx, cy, s, hit) {
+  var r = 14.5 * s, cw = 60 * s, col = ppHex(tagColor(hb.tags) || PP.muted), sym = String(hb.psym || hb.emoji || "").trim();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+  if (hb.done) {
+   ctx.fillStyle = ppRgba(col, .32);
+   ctx.fill();
+   ctx.strokeStyle = ppRgba(col, .55);
+   ctx.lineWidth = 1;
+   ctx.stroke();
+  } else {
+   ctx.fillStyle = ppRgba(col, .06);
+   ctx.fill();
+   ctx.strokeStyle = ppRgba(col, .8);
+   ctx.lineWidth = 1.1;
+   ctx.setLineDash([ 3 * s, 2.5 * s ]);
+   ctx.stroke();
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = hb.done ? 1 : .5;
+  var ic = PP_ICON[sym.toLowerCase()];
+  if (ic) ic(ctx, cx, cy, r, s); else if (sym) ppEmoji(ctx, sym, cx, cy + s, 15 * s); else {
+   ctx.font = "500 " + Math.round(10.5 * s * 10) / 10 + "px Lora, Georgia, serif";
+   ctx.fillStyle = PP.ink;
+   ctx.textAlign = "center";
+   ctx.textBaseline = "middle";
+   ctx.fillText(String(hb.title || "?").replace(/\s+/g, "").slice(0, 3), cx, cy + s);
+  }
+  ctx.restore();
+  var nm = String(hb.pname || hb.title || "").trim();
+  if (nm) ppHand(ctx, nm, cx + 2 * s, cy + r + 13 * s, 13 * s, hb.done ? PP.ink : "#6E7391", cw - 2 * s, true);
+  hit({
+   x: cx - cw / 2,
+   y: cy - r - 3 * s,
+   w: cw,
+   h: 54 * s,
+   toggle: hb.id,
+   sym: true,
+   cx: cx,
+   cy: cy
+  });
+ }
+ /* Gezeichnete Symbole für Dinge ohne passendes Emoji (Vanessas Wunsch 06.12.: Waschmaschine) – im Feld psym als Wort */
+ var PP_ICON = {
+  waschmaschine: ppIconWM,
+  wm: ppIconWM
+ };
+ function ppIconWM(ctx, cx, cy, r, s) {
+  var w = r * 1.18, h = r * 1.36, x = cx - w / 2, y = cy - h / 2 + .5 * s;
+  ctx.save();
+  ctx.lineWidth = 1.2 * s;
+  ctx.strokeStyle = PP.ink;
+  ctx.fillStyle = "#FFFDFA";
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, 2.5 * s); else ctx.rect(x, y, w, h);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x, y + h * .24);
+  ctx.lineTo(x + w, y + h * .24);
+  ctx.stroke();
+  ctx.fillStyle = PP.ink;
+  ctx.beginPath();
+  ctx.arc(x + w * .2, y + h * .12, 1.1 * s, 0, 2 * Math.PI);
+  ctx.arc(x + w * .36, y + h * .12, 1.1 * s, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x + w * .6, y + h * .12);
+  ctx.lineTo(x + w * .82, y + h * .12);
+  ctx.stroke();
+  var dr = w * .32, dy = y + h * .6;
+  ctx.beginPath();
+  ctx.arc(cx, dy, dr, 0, 2 * Math.PI);
+  ctx.fillStyle = "#FFFDFA";
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, dy, dr * .62, 0, 2 * Math.PI);
+  ctx.fillStyle = "#B9D3EA";
+  ctx.fill();
+  ctx.restore();
+ }
+ /* Verschobene Habit-Symbole an ihrer Stelle zeichnen (über der Zeitleiste) */
+ function ppMarks(ctx, list, marks, s, hit) {
+  if (!marks) return;
+  list.forEach(function(i) {
+   var m = i.kind === "habit" && marks[i.id];
+   if (Array.isArray(m) && isNum(m[0]) && isNum(m[1])) ppSym(ctx, i, m[0], m[1], s, hit);
   });
  }
  function renderPaper() {
@@ -15831,7 +16106,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    return st && Array.isArray(st.p) && st.p.length >= 2;
   }) : [];
   inkPaint(cv.getContext("2d"), dpr * k, sz.w, sz.h, strokes, false, "", data && c.imgs || null, function(g) {
-   ppTpl(g, ds, sz.w, sz.h, hits);
+   ppTpl(g, ds, sz.w, sz.h, hits, data && data.marks);
   }, "creme");
   PP.hits = hits;
   hint.textContent = c && c.err ? "Deine Seite ließ sich nicht laden. Tippe aufs Papier, um es nochmal zu versuchen." : doc && !data ? "Lädt deine Seite …" : doc ? "" : "Mit dem Stift aufs Papier tippen (oder eine freie Stelle antippen) = schreiben. Kästchen und Habit-Symbole antippen = abhaken.";
@@ -15861,13 +16136,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   p.tone = "creme";
   p.prompt = "";
   p.talk = "";
+  p.marks = d && d.marks && typeof d.marks === "object" ? JSON.parse(JSON.stringify(d.marks)) : {};
   INK.paper = {
    ds: ds,
    label: "Papier · " + shortDate(ds)
   };
   if (INKP.tool === "lasso") INKP.tool = "pen";
   inkShow(0);
-  inkMsg(d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.");
+  inkMsg((d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.") + " Habit-Symbole ziehst du mit dem Finger nach links.");
  }
  function paperInkSave(st) {
   if (!S.assets || !S.db) {
@@ -15886,6 +16162,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    lines: false,
    tone: "creme",
    paper: ds,
+   marks: p.marks && Object.keys(p.marks).length ? JSON.parse(JSON.stringify(p.marks)) : undefined,
    imgs: p.imgs && p.imgs.length ? inkImgsClone(p.imgs) : undefined,
    strokes: p.strokes.map(function(x) {
     var o = {
@@ -15906,7 +16183,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    cv.width = Math.round(w * f);
    cv.height = Math.round(h * f);
    inkPaint(cv.getContext("2d"), f, w, h, p.strokes, false, "", p.imgs, function(g) {
-    ppTpl(g, ds, w, h, null);
+    ppTpl(g, ds, w, h, null, data.marks);
    }, "creme");
    return new Promise(function(ok, no) {
     cv.toBlob(function(b) {
