@@ -1939,6 +1939,11 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .paperv canvas { display: block; margin: 0 auto; border-radius: 6px; box-shadow: 0 1px 8px var(--shadow); touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
 .paper-hint { max-width: 520px; margin: 10px auto 0; padding: 0 12px; text-align: center; font: italic 400 12px/1.45 var(--f-serif); color: var(--muted); }
 .paper-hint:empty { display: none; }
+.pp-time-bg { position: fixed; inset: 0; z-index: 90; background: var(--scrim); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pp-time { width: min(340px, 100%); background: var(--surface); color: var(--fg); border-radius: 14px; padding: 16px; box-shadow: 0 8px 30px var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+.pp-time-t { margin: 0; font: 400 15px/1.35 var(--f-serif); }
+.pp-time input { font-size: 20px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); color: var(--fg); }
+.pp-time-b { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .pswitch { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13.5px; color: var(--fg-soft); cursor: pointer; }
 .pswitch input { width: 18px; height: 18px; margin: 0; accent-color: var(--red); }
 </style>
@@ -14769,6 +14774,19 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
       before: JSON.parse(JSON.stringify(pm)),
       moved: false
      };
+     var md = INK.mdrag;
+     md.lp = setTimeout(function() {
+      if (!INK || INK.mdrag !== md || md.moved) return;
+      INK.mdrag = null;
+      INK.pid = null;
+      ppTimeDialog(md.id, INK.paper.ds, function() {
+       [ 300, 1200 ].forEach(function(ms) {
+        setTimeout(function() {
+         if (INK && INK.paper) inkDraw();
+        }, ms);
+       });
+      });
+     }, 550);
      return;
     }
    }
@@ -15365,6 +15383,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var dx = pt[0] - d.p0[0], dy = pt[1] - d.p0[1];
   if (!d.moved && dx * dx + dy * dy < 16 / (INK.k * INK.k)) return;
   d.moved = true;
+  clearTimeout(d.lp);
   pm[d.id] = [ r1(Math.max(0, Math.min(INK.w, d.c0[0] + dx))), r1(Math.max(0, Math.min(INK.h, d.c0[1] + dy))) ];
   if (!d.raf) d.raf = requestAnimationFrame(function() {
    d.raf = 0;
@@ -15374,6 +15393,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  function inkMarkDrop(pt) {
   var d = INK.mdrag, p = INK.pages[INK.pi], pm = p.marks || {};
   INK.mdrag = null;
+  if (d) clearTimeout(d.lp);
   if (d && d.raf) cancelAnimationFrame(d.raf);
   if (!d || !d.moved) {
    inkDraw();
@@ -16110,6 +16130,99 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    if (ok(m)) ppSym(ctx, i, m[0], m[1], s, hit);
   });
  }
+ /* Lange drücken auf eine Aufgabe oder ein Habit = Uhrzeit wählen (06.12.2026, Vanessas Wunsch), damit es in der Zeitleiste richtig steht.
+    Einzel-Einträge: start/end (Dauer bleibt; liegengebliebene Aufgaben kommen dabei auf den Tag). Serien: ov[Datum] wie im Formular. */
+ function ppSetTime(id, ds, t) {
+  var it = getEntry(id);
+  if (!it || !S.db) return Promise.resolve();
+  var now = isoNow(), dur = it.start && it.end ? duration(it) : 0, end = t && dur ? hhmm((toMin(t) + dur) % 1440) : "";
+  if (it.isOcc) {
+   var ov = {};
+   ov[it.date] = {
+    start: t || "",
+    end: end
+   };
+   return S.db.doc("series/" + it.sid).update({
+    ov: ov,
+    updatedAt: now
+   });
+  }
+  var u = {
+   start: t || null,
+   end: end || null,
+   updatedAt: now
+  };
+  if (t && it.date && it.date !== ds) u.date = ds;
+  return S.db.doc("items/" + id).update(u);
+ }
+ function ppTimeDialog(id, ds, after) {
+  var it = getEntry(id);
+  if (!it) return;
+  var old = $("#ppTime");
+  if (old) old.remove();
+  var bg = el("div", "pp-time-bg"), box = el("div", "pp-time"), row = el("div", "pp-time-b");
+  bg.id = "ppTime";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-label", "Uhrzeit wählen");
+  box.append(el("p", "pp-time-t", "Uhrzeit für " + (label(it) || "den Eintrag")));
+  var inp = el("input");
+  inp.type = "time";
+  inp.step = 300;
+  inp.value = it.start || hhmm(Math.round(nowMin() / 15) * 15 % 1440);
+  box.append(inp);
+  var close = function() {
+   bg.remove();
+  };
+  var go = function(t) {
+   close();
+   ppSetTime(id, ds, t).then(function() {
+    toast(t ? (label(it) || "Eintrag") + " steht jetzt um " + t + " Uhr in der Zeitleiste." : "Uhrzeit entfernt.");
+    if (after) after();
+   }).catch(function(e) {
+    toast(errText(e));
+   });
+  };
+  var bc = el("button", "btn", "Abbrechen");
+  bc.type = "button";
+  bc.addEventListener("click", close);
+  row.append(bc);
+  if (it.start) {
+   var bn = el("button", "btn", "Ohne Uhrzeit");
+   bn.type = "button";
+   bn.addEventListener("click", function() {
+    go("");
+   });
+   row.append(bn);
+  }
+  var bs = el("button", "btn primary", "Speichern");
+  bs.type = "button";
+  bs.addEventListener("click", function() {
+   if (inp.value) go(inp.value);
+  });
+  row.append(bs);
+  box.append(row);
+  bg.append(box);
+  bg.addEventListener("click", function(e) {
+   if (e.target === bg) close();
+  });
+  inp.addEventListener("keydown", function(e) {
+   if (e.key === "Enter" && inp.value) go(inp.value);
+   if (e.key === "Escape") close();
+  });
+  document.body.append(bg);
+  setTimeout(function() {
+   try {
+    inp.focus();
+   } catch (e) {}
+  }, 60);
+ }
+ function ppHitAt(p) {
+  for (var i = PP.hits.length - 1; i >= 0; i--) {
+   var o = PP.hits[i];
+   if (p[0] >= o.x && p[0] <= o.x + o.w && p[1] >= o.y && p[1] <= o.y + o.h) return o;
+  }
+  return null;
+ }
  function renderPaper() {
   var sec = $("#paper"), cv = $("#paperCv"), hint = $("#paperHint");
   if (!S.loaded) {
@@ -16147,7 +16260,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    ppTpl(g, ds, sz.w, sz.h, hits, data && data.marks);
   }, "creme");
   PP.hits = hits;
-  hint.textContent = c && c.err ? "Deine Seite ließ sich nicht laden. Tippe aufs Papier, um es nochmal zu versuchen." : doc && !data ? "Lädt deine Seite …" : doc ? "" : "Mit dem Stift aufs Papier tippen (oder eine freie Stelle antippen) = schreiben. Kästchen und Habit-Symbole antippen = abhaken.";
+  hint.textContent = c && c.err ? "Deine Seite ließ sich nicht laden. Tippe aufs Papier, um es nochmal zu versuchen." : doc && !data ? "Lädt deine Seite …" : doc ? "" : "Mit dem Stift aufs Papier tippen (oder eine freie Stelle antippen) = schreiben. Kästchen und Habit-Symbole antippen = abhaken, lange drücken = Uhrzeit.";
  }
  function openPaperInk(ds) {
   if (INK || !S.db) return;
@@ -16181,7 +16294,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   };
   if (INKP.tool === "lasso") INKP.tool = "pen";
   inkShow(0);
-  inkMsg((d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.") + " Aufgaben und Habit-Symbole ziehst du mit dem Finger, wohin du willst.");
+  inkMsg((d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.") + " Aufgaben und Habit-Symbole ziehst du mit dem Finger, wohin du willst; lange drücken = Uhrzeit.");
  }
  function paperInkSave(st) {
   if (!S.assets || !S.db) {
@@ -16305,25 +16418,33 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     id: e.pointerId,
     x: e.clientX,
     y: e.clientY,
-    t: Date.now()
+    t: Date.now(),
+    p: pt(e)
    };
+   var me = st;
+   st.lp = setTimeout(function() {
+    if (st !== me || !PP.view) return;
+    var h0 = ppHitAt(me.p);
+    if (h0 && h0.toggle) {
+     st = null;
+     ppTimeDialog(h0.toggle, PP.view.ds);
+    }
+   }, 550);
+  });
+  cv.addEventListener("pointermove", function(e) {
+   if (st && st.id === e.pointerId && (Math.abs(e.clientX - st.x) > 8 || Math.abs(e.clientY - st.y) > 8)) clearTimeout(st.lp);
   });
   cv.addEventListener("pointercancel", function() {
+   if (st) clearTimeout(st.lp);
    st = null;
   });
   cv.addEventListener("pointerup", function(e) {
    var s0 = st;
    st = null;
+   if (s0) clearTimeout(s0.lp);
    if (!s0 || s0.id !== e.pointerId || !PP.view || INK) return;
    if (Math.abs(e.clientX - s0.x) > 8 || Math.abs(e.clientY - s0.y) > 8 || Date.now() - s0.t > 700) return;
-   var p = pt(e), h = null;
-   for (var i = PP.hits.length - 1; i >= 0; i--) {
-    var o = PP.hits[i];
-    if (p[0] >= o.x && p[0] <= o.x + o.w && p[1] >= o.y && p[1] <= o.y + o.h) {
-     h = o;
-     break;
-    }
-   }
+   var h = ppHitAt(pt(e));
    if (h && h.toggle) toggle(h.toggle); else if (h && h.open) openSheet(h.open); else openPaperInk(PP.view.ds);
   });
   cv.addEventListener("contextmenu", function(e) {
