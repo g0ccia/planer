@@ -14426,7 +14426,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   } else if (a.a === "add") {
    var k = INK.strokes.lastIndexOf(a.s);
    if (k >= 0) INK.strokes.splice(k, 1);
-  } else if (a.a === "move") inkLassoSet(a, a.b); else if (a.a === "marks") INK.pages[INK.pi].marks = JSON.parse(JSON.stringify(a.b)); else for (var j = a.list.length - 1; j >= 0; j--) INK.strokes.splice(Math.min(a.list[j].i, INK.strokes.length), 0, a.list[j].s);
+  } else if (a.a === "move") inkLassoSet(a, a.b); else if (a.a === "color") a.s.forEach(function(x, k) {
+   x.c = a.b[k];
+  }); else if (a.a === "marks") INK.pages[INK.pi].marks = JSON.parse(JSON.stringify(a.b)); else for (var j = a.list.length - 1; j >= 0; j--) INK.strokes.splice(Math.min(a.list[j].i, INK.strokes.length), 0, a.list[j].s);
   INK.redo.push(a);
   INK.changed = true;
   inkDraw();
@@ -14438,7 +14440,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (a.a === "img") {
    INK.imgs = inkImgsClone(a.after);
    INK.sel = null;
-  } else if (a.a === "add") INK.strokes.push(a.s); else if (a.a === "move") inkLassoSet(a, a.f); else if (a.a === "marks") INK.pages[INK.pi].marks = JSON.parse(JSON.stringify(a.f)); else a.list.forEach(function(x) {
+  } else if (a.a === "add") INK.strokes.push(a.s); else if (a.a === "move") inkLassoSet(a, a.f); else if (a.a === "color") a.s.forEach(function(x) {
+   x.c = a.f;
+  }); else if (a.a === "marks") INK.pages[INK.pi].marks = JSON.parse(JSON.stringify(a.f)); else a.list.forEach(function(x) {
    var k = INK.strokes.indexOf(x.s);
    if (k >= 0) INK.strokes.splice(k, 1);
   });
@@ -14600,6 +14604,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
   kd.col.forEach(function(c) {
    var b = mk("ink-col", kd.name + ", Farbe " + c[1], "<i></i>", INKP.tool === "pen" && cur.color === c[0], function() {
+    if (INKP.tool === "lasso" && INK.lsel && INK.lsel.s.length) {
+     inkLassoColor(c[0]);
+     return;
+    }
     cur.color = c[0];
     INKP.tool = "pen";
     inkPrefsSave();
@@ -15476,7 +15484,30 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var parts = [];
   if (ss.length) parts.push(ss.length === 1 ? "1 Strich" : ss.length + " Striche");
   if (ii.length) parts.push(ii.length === 1 ? "1 Bild" : ii.length + " Bilder");
-  inkMsg(parts.join(" und ") + " ausgewählt. Ziehen = verschieben, daneben tippen = aufheben.");
+  inkMsg(parts.join(" und ") + " ausgewählt. Ziehen = verschieben, Farbe antippen = umfärben, daneben tippen = aufheben.");
+ }
+ /* Farbe der eingekreisten Schrift ändern (06.12.2026, ihr Wunsch): Lasso-Auswahl, dann eine Farbe antippen */
+ function inkLassoColor(col) {
+  var ss = INK.lsel.s.filter(function(x) {
+   return x.c !== col;
+  });
+  if (!ss.length) return;
+  INK.undo.push({
+   a: "color",
+   s: ss,
+   b: ss.map(function(x) {
+    return x.c;
+   }),
+   f: col
+  });
+  INK.redo = [];
+  ss.forEach(function(x) {
+   x.c = col;
+  });
+  INK.changed = true;
+  inkDraw();
+  renderInkTools();
+  inkMsg("Farbe geändert. Die Auswahl bleibt – eine andere Farbe tippen oder daneben tippen = fertig.");
  }
  function inkLassoBox(sel) {
   var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
