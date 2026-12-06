@@ -14905,7 +14905,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     var sp = inkPt(e), sh = null;
     for (var q2 = INK.paper.hits.length - 1; q2 >= 0; q2--) {
      var hq = INK.paper.hits[q2];
-     if (hq.sym && sp[0] >= hq.x && sp[0] <= hq.x + hq.w && sp[1] >= hq.y && sp[1] <= hq.y + hq.h) {
+     if (hq.drag && sp[0] >= hq.x && sp[0] <= hq.x + hq.w && sp[1] >= hq.y && sp[1] <= hq.y + hq.h) {
       sh = hq;
       break;
      }
@@ -14920,7 +14920,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
      INK.mdrag = {
       id: sh.toggle,
       p0: sp,
-      c0: [ sh.cx, sh.cy ],
+      c0: [ sh.ax, sh.ay ],
       before: JSON.parse(JSON.stringify(pm)),
       moved: false
      };
@@ -15545,7 +15545,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   INK.changed = true;
   inkDraw();
   renderInkTools();
-  inkMsg(pm[d.id] ? "Symbol aufgeklebt. Zurück nach rechts ziehen = wieder in die Liste." : "Symbol ist wieder in der Liste.");
+  inkMsg(pm[d.id] ? "Aufgeklebt. Zurück nach rechts ziehen = wieder in die Liste." : "Wieder in der Liste.");
  }
  /* Lasso (seit 06.12.2026, Vanessas Wunsch für den Papierplaner): Schrift, Bilder und Sticker einkreisen und zusammen verschieben,
     z. B. wenn ein Termin verschoben wurde. Gilt für alle Handschrift-Seiten. */
@@ -15892,9 +15892,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   ctx.fillText(t, x, y);
   ctx.restore();
  }
- function ppTick(ctx, x, y, b, s) {
+ function ppTick(ctx, x, y, b, s, col) {
   ctx.save();
-  ctx.strokeStyle = PP.ink;
+  ctx.strokeStyle = col || PP.ink;
   ctx.lineWidth = 1.9 * s;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -15944,8 +15944,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var y0 = y + 14 * s, y1 = h - m, inner = w - 2 * m;
   var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap;
   ppTimeline(ctx, ds, list, m, y0, tlW, y1 - y0, s, hit);
-  ppRight(ctx, ds, list, xR, y0, w - m - xR, y1 - y0, s, hit, marks);
-  ppMarks(ctx, list, marks, s, hit);
+  var todos = ppTodos(ds, list);
+  ppRight(ctx, ds, list, xR, y0, w - m - xR, y1 - y0, s, hit, marks, todos);
+  ppMarks(ctx, ds, list, todos, marks, s, hit, w - m - xR, w - m);
   return {
    xR: xR,
    s: s
@@ -16060,8 +16061,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    });
   });
  }
- function ppRight(ctx, ds, list, x, y, w, h, s, hit, marks) {
-  var cy = y + 2 * s, todos = list.filter(function(i) {
+ function ppTodos(ds, list) {
+  var todos = list.filter(function(i) {
    return i.kind === "aufgabe" && i.paper;
   }).sort(ppSort);
   if (ds === today()) {
@@ -16072,49 +16073,78 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     if (i.kind === "aufgabe" && i.paper && i.done && i.date && i.date < ds && i.doneAt && ymd(new Date(i.doneAt)) === ds) todos.push(i);
    });
   }
-  if (todos.length) {
-   ppSerif(ctx, "Aufgaben", x, cy + 11 * s, 13 * s, PP.muted, true);
-   cy += 21 * s;
-   var fs = 18 * s, lh = 15.5 * s, bs = 11 * s, lim = y + h * .62;
-   todos.forEach(function(t) {
-    if (cy > lim) return;
-    var txt = (t.start ? t.start + " " : "") + (label(t) || "Aufgabe") + (t.date && t.date < ds ? " (seit " + shortDate(t.date) + ")" : "");
+  return todos;
+ }
+ /* Schriftfarbe aus der Tag-Farbe (06.12.2026, Vanessas Wunsch); helle Farben dunkler, damit sie auf Creme lesbar bleiben */
+ function ppTagInk(tags) {
+  var c = tagColor(tags);
+  if (!c || !/^#[0-9a-f]{6}$/i.test(String(c).trim())) return PP.ink;
+  var n = parseInt(String(c).trim().slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, L = .299 * r + .587 * g + .114 * b;
+  var f = L > 170 ? .55 : L > 130 ? .72 : 1;
+  var h2 = function(v) {
+   return ("0" + Math.round(v * f).toString(16)).slice(-2);
+  };
+  return "#" + h2(r) + h2(g) + h2(b);
+ }
+ /* Eine Aufgabe: Kästchen und Text in der Tag-Farbe; gibt die Höhe zurück. Lässt sich beim Schreiben verschieben (marks = linke obere Ecke). */
+ function ppTodo(ctx, t, ds, x, y, w, s, hit) {
+  var fs = 18 * s, lh = 15.5 * s, bs = 11 * s, col = ppTagInk(t.tags);
+  var txt = (t.start ? t.start + " " : "") + (label(t) || "Aufgabe") + (t.date && t.date < ds ? " (seit " + shortDate(t.date) + ")" : "");
+  ctx.save();
+  ctx.font = ppHandFont(fs);
+  var lines = ppWrap(ctx, txt, Math.max(40 * s, w - bs - 9 * s), 2);
+  ctx.restore();
+  var rowH = Math.max(bs + 7 * s, lines.length * lh + 6 * s), by = y + 3 * s;
+  ctx.save();
+  ctx.globalAlpha = t.done ? .55 : 1;
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(x + .5, by + .5, bs, bs);
+  ctx.restore();
+  if (t.done) ppTick(ctx, x, by, bs, s, col);
+  lines.forEach(function(l, k) {
+   var ly = y + (k + 1) * lh - .5 * s;
+   ctx.save();
+   ctx.globalAlpha = t.done ? .55 : 1;
+   ppHand(ctx, l, x + bs + 8 * s, ly, fs, col);
+   ctx.restore();
+   if (t.done) {
     ctx.save();
     ctx.font = ppHandFont(fs);
-    var lines = ppWrap(ctx, txt, w - bs - 9 * s, 2);
+    var lw2 = ctx.measureText(l).width;
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = .6;
+    ctx.lineWidth = 1.1 * s;
+    ctx.beginPath();
+    ctx.moveTo(x + bs + 6 * s, ly - fs * .18);
+    ctx.lineTo(x + bs + 10 * s + lw2, ly - fs * .24);
+    ctx.stroke();
     ctx.restore();
-    var rowH = Math.max(bs + 7 * s, lines.length * lh + 6 * s), by = cy + 3 * s;
-    ctx.save();
-    ctx.strokeStyle = PP.ink;
-    ctx.lineWidth = 1.1;
-    ctx.strokeRect(x + .5, by + .5, bs, bs);
-    ctx.restore();
-    if (t.done) ppTick(ctx, x, by, bs, s);
-    var tc = t.done ? "#8E95AE" : PP.ink;
-    lines.forEach(function(l, k) {
-     var ly = cy + (k + 1) * lh - .5 * s;
-     ppHand(ctx, l, x + bs + 8 * s, ly, fs, tc);
-     if (t.done) {
-      ctx.save();
-      ctx.font = ppHandFont(fs);
-      var lw2 = ctx.measureText(l).width;
-      ctx.strokeStyle = "rgba(43, 58, 103, 0.55)";
-      ctx.lineWidth = 1.1 * s;
-      ctx.beginPath();
-      ctx.moveTo(x + bs + 6 * s, ly - fs * .18);
-      ctx.lineTo(x + bs + 10 * s + lw2, ly - fs * .24);
-      ctx.stroke();
-      ctx.restore();
-     }
-    });
-    hit({
-     x: x - 5 * s,
-     y: cy,
-     w: w + 5 * s,
-     h: rowH,
-     toggle: t.id
-    });
-    cy += rowH + 2 * s;
+   }
+  });
+  hit({
+   x: x - 5 * s,
+   y: y,
+   w: Math.max(w, 60 * s) + 5 * s,
+   h: rowH,
+   toggle: t.id,
+   drag: true,
+   ax: x,
+   ay: y
+  });
+  return rowH;
+ }
+ function ppRight(ctx, ds, list, x, y, w, h, s, hit, marks, todos) {
+  var cy = y + 2 * s, free0 = todos.filter(function(t) {
+   return !(marks && marks[t.id]);
+  });
+  if (free0.length) {
+   ppSerif(ctx, "Aufgaben", x, cy + 11 * s, 13 * s, PP.muted, true);
+   cy += 21 * s;
+   var lim = y + h * .62;
+   free0.forEach(function(t) {
+    if (cy > lim) return;
+    cy += ppTodo(ctx, t, ds, x, cy, w, s, hit) + 2 * s;
    });
    cy += 10 * s;
   }
@@ -16175,8 +16205,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    h: 54 * s,
    toggle: hb.id,
    sym: true,
-   cx: cx,
-   cy: cy
+   drag: true,
+   ax: cx,
+   ay: cy
   });
  }
  /* Gezeichnete Symbole für Dinge ohne passendes Emoji (Vanessas Wunsch 06.12.: Waschmaschine) – im Feld psym als Wort */
@@ -16220,11 +16251,18 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   ctx.restore();
  }
  /* Verschobene Habit-Symbole an ihrer Stelle zeichnen (über der Zeitleiste) */
- function ppMarks(ctx, list, marks, s, hit) {
+ function ppMarks(ctx, ds, list, todos, marks, s, hit, rw, right) {
   if (!marks) return;
+  var ok = function(m) {
+   return Array.isArray(m) && isNum(m[0]) && isNum(m[1]);
+  };
+  todos.forEach(function(t) {
+   var m = marks[t.id];
+   if (ok(m)) ppTodo(ctx, t, ds, m[0], m[1], Math.min(rw, right - m[0]), s, hit);
+  });
   list.forEach(function(i) {
    var m = i.kind === "habit" && marks[i.id];
-   if (Array.isArray(m) && isNum(m[0]) && isNum(m[1])) ppSym(ctx, i, m[0], m[1], s, hit);
+   if (ok(m)) ppSym(ctx, i, m[0], m[1], s, hit);
   });
  }
  function renderPaper() {
@@ -16298,7 +16336,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   };
   if (INKP.tool === "lasso") INKP.tool = "pen";
   inkShow(0);
-  inkMsg((d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.") + " Habit-Symbole ziehst du mit dem Finger nach links.");
+  inkMsg((d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.") + " Aufgaben und Habit-Symbole ziehst du mit dem Finger, wohin du willst.");
  }
  function paperInkSave(st) {
   if (!S.assets || !S.db) {
