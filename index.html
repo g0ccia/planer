@@ -17,7 +17,7 @@
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Reenie+Beanie&display=swap">
 <style>
 :root {
   --bg: #FBF7F3;
@@ -1947,6 +1947,12 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .tbox.ln-tbox { font-size: 15px; line-height: 1; }
 .prow.ln-prow .prow-title b { font-weight: 600; }
 .ln-chk-ic { color: var(--on-accent); }
+.paperv { padding: 6px 0 110px; }
+.paperv canvas { display: block; margin: 0 auto; border-radius: 6px; box-shadow: 0 1px 8px var(--shadow); touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.paper-hint { max-width: 520px; margin: 10px auto 0; padding: 0 12px; text-align: center; font: italic 400 12px/1.45 var(--f-serif); color: var(--muted); }
+.paper-hint:empty { display: none; }
+.pswitch { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13.5px; color: var(--fg-soft); cursor: pointer; }
+.pswitch input { width: 18px; height: 18px; margin: 0; accent-color: var(--red); }
 </style>
 </head>
 <body>
@@ -1971,6 +1977,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
       <button class="mo-money" id="moBtn" type="button" hidden></button>
       <div class="viewsw" role="group" aria-label="Ansicht">
         <button type="button" id="vDay" aria-pressed="true">Tag</button>
+        <button type="button" id="vPaper" aria-pressed="false">Papier</button>
         <button type="button" id="vWeek" aria-pressed="false">Woche</button>
         <button type="button" id="vMonth" aria-pressed="false">Monat</button>
       </div>
@@ -1990,6 +1997,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     <div class="banner" id="banner" hidden></div>
   </header>
   <section id="timeline" aria-label="Zeitleiste"></section>
+  <section id="paper" class="paperv" aria-label="Papierplaner" hidden><canvas id="paperCv" aria-label="Papierplaner-Seite"></canvas><p class="paper-hint" id="paperHint"></p></section>
   <section id="week" lang="de" aria-label="Wochenansicht" hidden></section>
   <section id="month" aria-label="Monatsansicht" hidden></section>
 </div>
@@ -2171,6 +2179,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
       <p class="rep-info" id="rInfo" hidden></p>
     </div>
     <div class="field" id="tagsRow"><label class="field"><span>Tags</span><input id="f-tags" class="cond" type="text" placeholder="z. B. Fahrschule, Home" autocomplete="off"></label><div class="tagpick" id="tagPick" hidden></div></div>
+    <label class="pswitch" id="paperRow" hidden><input type="checkbox" id="f-paper"><span>📄 Auf den Papierplaner</span></label>
     <div class="field" id="parentRow" hidden><span>Gehört zu</span><button class="pp-btn" type="button" id="parentBtn" aria-expanded="false" aria-controls="parentPick"><span class="pp-txt" id="parentTxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><input type="hidden" id="f-parent"><div class="ppick" id="parentPick" role="tree" aria-label="Gehört zu auswählen" hidden></div></div>
     <div class="tlink" id="terminRow" hidden><span id="terminTxt"></span><button class="plain-btn" type="button" id="terminOff">Lösen</button></div>
     <div class="field note-field">
@@ -2572,6 +2581,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  var ICON_BLEI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3.5l4.5 4.5L9 19.5l-6 1.5 1.5-6z"/><path d="M4.5 15l4.5 4.5"/><path d="M13.5 6l4.5 4.5"/><path d="M3.6 18.6l1.8 1.8" stroke-width="3"/></svg>';
  var ICON_MARKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3.5l6 6-7.5 7.5-6-6z"/><path d="M7 11l-1.5 5.5 2 2L13 17"/><path d="M3 21.5h9" stroke-width="3" opacity=".45"/></svg>';
  var ICON_ERASE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 4.3l4.5 4.5a1.6 1.6 0 0 1 0 2.3L11 19.8H6.6l-2.3-2.3a1.6 1.6 0 0 1 0-2.3l8.6-8.6"/><path d="M12.9 6.6l2.3-2.3"/><path d="M9 10.5l4.5 4.5"/><path d="M11 19.8h9"/></svg>';
+ var ICON_LASSO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-dasharray="3.2 2.6" d="M12 3.8c4.7 0 8 2.3 8 5.2s-3.3 5.2-8 5.2-8-2.3-8-5.2 3.3-5.2 8-5.2z"/><path d="M7.6 13.4c-1.3 1.5-1.1 3.3.4 3.9 1.4.5 1.7 2.1.4 3.4"/></svg>';
  var ICON_UNDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
  var ICON_REDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>';
  var ICON_IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>';
@@ -2734,6 +2744,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  } catch (e) {}
  try {
   if (localStorage.getItem("planer.tasks") === "off") S.showTasks = false;
+ } catch (e) {}
+ try {
+  if (localStorage.getItem("planer.paper") === "1") S.paper = true;
  } catch (e) {}
  function isTask(i) {
   return i.kind === "aufgabe" || i.kind === "habit";
@@ -3693,6 +3706,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    noteOv: ov.note !== undefined,
    done: !!(sr.done && sr.done[ds]),
    order: sr.order || 0,
+   paper: !!sr.paper,
    missed: isDaily(sr) && ds < today() && !(sr.done && sr.done[ds]),
    overdue: nextOnly(sr) && !(sr.done && sr.done[ds]) && (nextDue(sr) || ds) < ds ? nextDue(sr) : null
   };
@@ -3745,10 +3759,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   page.classList.toggle("is-week", wk);
   page.classList.toggle("is-month", mo);
   document.documentElement.classList.toggle("v-day", v === "day");
-  $("#timeline").hidden = v !== "day";
+  var pv = v === "day" && !!S.paper;
+  $("#timeline").hidden = v !== "day" || pv;
+  $("#paper").hidden = !pv;
+  if (!pv) PP.view = null;
   $("#week").hidden = !wk;
   $("#month").hidden = !mo;
-  $("#vDay").setAttribute("aria-pressed", v === "day" ? "true" : "false");
+  $("#vDay").setAttribute("aria-pressed", v === "day" && !pv ? "true" : "false");
+  $("#vPaper").setAttribute("aria-pressed", pv ? "true" : "false");
   $("#vWeek").setAttribute("aria-pressed", wk ? "true" : "false");
   $("#vMonth").setAttribute("aria-pressed", mo ? "true" : "false");
   $("#tally").disabled = mo;
@@ -3764,6 +3782,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    closePanel();
    $("#tray").hidden = true;
    if (wk) renderWeek(); else renderMonth();
+  } else if (pv) {
+   S.geo = null;
+   $("#tray").hidden = true;
+   renderPaper();
   } else {
    renderTimeline(vis(list));
    renderTray(vis(list));
@@ -6661,6 +6683,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   $("#untilRow").hidden = k !== "hinweis";
   $("#amountRow").hidden = k !== "ausgabe";
   $("#repeatRow").hidden = k !== "ausgabe";
+  $("#paperRow").hidden = k !== "aufgabe";
   renderTagPick();
   $("#when").classList.toggle("allday", k === "hinweis" || k === "ausgabe");
   if (k === "fahrt" && !S.editing && !$("#f-title").value.trim() && !$("#f-emoji").value.trim()) {
@@ -6879,6 +6902,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    est: f.est,
    start: f.start,
    end: f.end,
+   paper: !!f.paper,
    rule: rule,
    anchor: date,
    from: date,
@@ -7267,6 +7291,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   $("#f-est").value = it && it.est ? it.est : "";
   $("#f-until").value = it && it.until ? it.until : "";
   $("#f-tags").value = it && it.tags ? it.tags.join(", ") : "";
+  $("#f-paper").checked = !!(it && it.paper);
   if (!it && preset && preset.tags && preset.tags.length) $("#f-tags").value = preset.tags.join(", ");
   S.formOcc = occ;
   S.formTermin = it ? it.kind === "notiz" && !occ ? it.termin || null : null : preset && preset.termin || null;
@@ -7374,6 +7399,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    note: $("#f-note").value.trim(),
    attachments: (S.att || []).slice()
   };
+  if (k === "aufgabe") out.paper = $("#f-paper").checked;
   if (parent !== undefined) out.parent = parent;
   if (k === "notiz") out.termin = S.formTermin || null;
   return out;
@@ -7480,6 +7506,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
      est: f.est,
      start: f.start,
      end: f.end,
+     paper: !!f.paper,
      rule: rule,
      anchor: f.date,
      due: f.date,
@@ -7521,6 +7548,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     emoji: f.emoji,
     tags: f.tags,
     est: f.est,
+    paper: !!f.paper,
     updatedAt: now
    };
    if (f.kind === "aufgabe" || f.kind === "habit" || f.kind === "termin") upd.kind = f.kind;
@@ -7557,6 +7585,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
       until: null,
       tags: f.tags,
       note: f.note,
+      paper: !!f.paper,
       order: nextOrder(f.date),
       done: false,
       createdAt: now,
@@ -13373,7 +13402,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     e.el.src = URL.createObjectURL(b);
    });
   }).catch(function() {}).then(function() {
-   if (INK) inkDraw();
+   if (INK) inkDraw(); else if (ppShown()) renderPaper();
   });
   INK_IMG[id] = e;
   return e.p;
@@ -14178,6 +14207,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   INK.scroll = null;
   INK.sel = null;
   INK.drag = null;
+  INK.lsel = null;
+  INK.lasso = null;
+  INK.ldrag = null;
   inkImgsReady(INK.pages[INK.pi].imgs);
   $("#inkMore").hidden = !!INK.page;
   renderInkTools();
@@ -14378,7 +14410,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   ctx.fillStyle = paperCol;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.setTransform(f, 0, 0, f, 0, 0);
-  if (bg) {
+  if (typeof bg === "function") bg(ctx); else if (bg) {
    ctx.imageSmoothingEnabled = true;
    try {
     ctx.imageSmoothingQuality = "high";
@@ -14461,8 +14493,11 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  function inkDraw() {
   if (!INK) return;
   var ctx = $("#inkCv").getContext("2d");
-  inkPaint(ctx, INK.dpr * INK.k, INK.w, INK.h, INK.strokes, INK.lines, inkPr(INK.pages[INK.pi]), INK.imgs, INK.pdf ? pdfBg(INK.pi) : null, INK.pdf ? "" : INK.pages[INK.pi].tone);
+  inkPaint(ctx, INK.dpr * INK.k, INK.w, INK.h, INK.strokes, INK.lines, inkPr(INK.pages[INK.pi]), INK.imgs, INK.pdf ? pdfBg(INK.pi) : INK.paper ? function(g) {
+   ppTpl(g, INK.paper.ds, INK.w, INK.h, null);
+  } : null, INK.pdf ? "" : INK.pages[INK.pi].tone);
   if (INKP.tool === "img" && INK.sel != null && INK.imgs[INK.sel]) inkSelDraw(ctx, INK.imgs[INK.sel]);
+  if (INKP.tool === "lasso" && (INK.lsel || INK.lasso)) inkLassoDraw(ctx);
  }
  function inkPt(e) {
   var r = $("#inkCv").getBoundingClientRect();
@@ -14514,7 +14549,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   } else if (a.a === "add") {
    var k = INK.strokes.lastIndexOf(a.s);
    if (k >= 0) INK.strokes.splice(k, 1);
-  } else for (var j = a.list.length - 1; j >= 0; j--) INK.strokes.splice(Math.min(a.list[j].i, INK.strokes.length), 0, a.list[j].s);
+  } else if (a.a === "move") inkLassoSet(a, a.b); else for (var j = a.list.length - 1; j >= 0; j--) INK.strokes.splice(Math.min(a.list[j].i, INK.strokes.length), 0, a.list[j].s);
   INK.redo.push(a);
   INK.changed = true;
   inkDraw();
@@ -14526,7 +14561,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (a.a === "img") {
    INK.imgs = inkImgsClone(a.after);
    INK.sel = null;
-  } else if (a.a === "add") INK.strokes.push(a.s); else a.list.forEach(function(x) {
+  } else if (a.a === "add") INK.strokes.push(a.s); else if (a.a === "move") inkLassoSet(a, a.f); else a.list.forEach(function(x) {
    var k = INK.strokes.indexOf(x.s);
    if (k >= 0) INK.strokes.splice(k, 1);
   });
@@ -14661,6 +14696,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   bar.replaceChildren();
   pager.replaceChildren();
   if (!INK || INK.wait) return;
+  if (INKP.tool !== "lasso") {
+   INK.lsel = null;
+   INK.lasso = null;
+  }
   var mk = function(cls, label, html, pressed, fn, dis) {
    var b = el("button", cls || null);
    b.type = "button";
@@ -14707,6 +14746,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   g3.append(mk("", "Radierer", ICON_ERASE, INKP.tool === "erase", function() {
    INKP.tool = INKP.tool === "erase" ? "pen" : "erase";
    renderInkTools();
+  }), mk("ink-lasso", "Lasso: Schrift, Bilder und Sticker einkreisen und verschieben", ICON_LASSO, INKP.tool === "lasso", function() {
+   INKP.tool = INKP.tool === "lasso" ? "pen" : "lasso";
+   INK.lsel = null;
+   INK.lasso = null;
+   INK.sel = null;
+   inkDraw();
+   renderInkTools();
+   if (INKP.tool === "lasso") inkMsg("Einen Kreis um Schrift, Bilder oder Sticker ziehen, dann die Auswahl verschieben.");
   }), mk("", "Rückgängig", ICON_UNDO, null, inkUndo, !INK.undo.length), mk("", "Wiederholen", ICON_REDO, null, inkRedo, !INK.redo.length));
   if (!INK.pdf) g3.append(mk("", "Bilder: einfügen, verschieben, zuschneiden", ICON_IMG, INKP.tool === "img", function() {
    if (INKP.tool === "img") {
@@ -14729,9 +14776,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   inkLongPress(lb, function() {
    inkPaperMenu(lb);
   });
-  if (INK.pdf) g4.append(mk("", "Lupe: " + String(INK.pdf.zoom).replace(".", ",") + "× (tippen = größer)", ICON_ZOOM, INK.pdf.zoom > 1, pdfZoom)); else g4.append(lb);
+  if (INK.pdf) g4.append(mk("", "Lupe: " + String(INK.pdf.zoom).replace(".", ",") + "× (tippen = größer)", ICON_ZOOM, INK.pdf.zoom > 1, pdfZoom)); else if (!INK.paper) g4.append(lb);
   var wqs = !INK.pdf && !INK.qp ? wqList() : [];
-  if (!INK.pdf && !INK.pages[INK.pi].talk && (inkPrompts().length || INK.prompt || wqs.length)) g4.append(inkPromptBtn(mk("", INK.qp ? INK.prompt ? "Frage ausblenden" : "Frage einblenden" : (INK.prompt ? "Impuls wechseln oder entfernen" : "Impuls von Claude auf die Seite") + (wqs.length ? " (lange drücken: alle Impulse)" : ""), ICON_PROMPT, !!INK.prompt, function(ev) {
+  if (!INK.pdf && !INK.paper && !INK.pages[INK.pi].talk && (inkPrompts().length || INK.prompt || wqs.length)) g4.append(inkPromptBtn(mk("", INK.qp ? INK.prompt ? "Frage ausblenden" : "Frage einblenden" : (INK.prompt ? "Impuls wechseln oder entfernen" : "Impuls von Claude auf die Seite") + (wqs.length ? " (lange drücken: alle Impulse)" : ""), ICON_PROMPT, !!INK.prompt, function(ev) {
    var btn = ev && ev.currentTarget;
    if (btn && btn._long) {
     btn._long = false;
@@ -14759,7 +14806,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   }));
   var n = INK.pages.length, pg = el("span", "ink-pg", INK.pi + 1 + "/" + n);
   pg.setAttribute("aria-label", "Seite " + (INK.pi + 1) + " von " + n);
-  g5.append(mk("", "Vorige Seite", ICON_PREV, null, function() {
+  if (INK.paper) g5.append(el("span", "ink-pg", INK.paper.label)); else g5.append(mk("", "Vorige Seite", ICON_PREV, null, function() {
    inkShow(INK.pi - 1);
   }, INK.pi === 0), pg, mk("", "Nächste Seite", ICON_NEXT, null, function() {
    inkShow(INK.pi + 1);
@@ -14802,6 +14849,38 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     }
    }
    if (INK.pid != null) return;
+   if (INKP.tool === "lasso") {
+    if (e.pointerType === "touch" && palm(e)) return;
+    var lp = inkPt(e), lbx = INK.lsel && inkLassoBox(INK.lsel);
+    if (lbx && lp[0] >= lbx.x0 && lp[0] <= lbx.x1 && lp[1] >= lbx.y0 && lp[1] <= lbx.y1) {
+     INK.pid = e.pointerId;
+     try {
+      cv.setPointerCapture(e.pointerId);
+     } catch (x) {}
+     INK.ldrag = {
+      p0: lp,
+      dx: 0,
+      dy: 0,
+      o: null
+     };
+     return;
+    }
+    if (e.pointerType !== "touch" || INKP.finger) {
+     INK.lsel = null;
+     INK.pid = e.pointerId;
+     try {
+      cv.setPointerCapture(e.pointerId);
+     } catch (x) {}
+     INK.lasso = [ r1(lp[0]), r1(lp[1]) ];
+     inkDraw();
+     inkSnap();
+     return;
+    }
+    if (INK.lsel) {
+     INK.lsel = null;
+     inkDraw();
+    }
+   }
    if (INKP.tool === "img") {
     if (e.pointerType === "touch" && palm(e)) return;
     var pq = inkPt(e), so = INK.sel != null ? INK.imgs[INK.sel] : null, hd = so ? inkImgHandle(so, pq) : null, hi = -1;
@@ -14915,6 +14994,18 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     if (hz) sc.scrollLeft = INK.scroll.left - dx;
     return;
    }
+   if (INK.ldrag) {
+    inkLassoMove(inkPt(e));
+    return;
+   }
+   if (INK.lasso) {
+    var lq = inkPt(e), ll = INK.lasso, ln = ll.length;
+    if ((lq[0] - ll[ln - 2]) * (lq[0] - ll[ln - 2]) + (lq[1] - ll[ln - 1]) * (lq[1] - ll[ln - 1]) > 4 / (INK.k * INK.k)) {
+     ll.push(r1(lq[0]), r1(lq[1]));
+     inkLassoLive();
+    }
+    return;
+   }
    if (INK.drag) {
     inkImgDrag(inkPt(e));
     return;
@@ -14946,6 +15037,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    if (e.pointerType === "pen") INK.lastPen = Date.now();
    if (e.pointerId !== INK.pid) return;
    INK.pid = null;
+   if (INK.ldrag) {
+    inkLassoDrop();
+    return;
+   }
+   if (INK.lasso) {
+    inkLassoEnd();
+    return;
+   }
    if (INK.drag) {
     inkImgDragEnd();
     return;
@@ -15051,6 +15150,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    }
    if (INK.pdf) {
     pdfInkSave(INK);
+    return;
+   }
+   if (INK.paper) {
+    paperInkSave(INK);
     return;
    }
    var st = INK;
@@ -15238,6 +15341,842 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    } : null);
   });
  }
+ /* Lasso (seit 06.12.2026, Vanessas Wunsch für den Papierplaner): Schrift, Bilder und Sticker einkreisen und zusammen verschieben,
+    z. B. wenn ein Termin verschoben wurde. Gilt für alle Handschrift-Seiten. */
+ function inkInPoly(poly, x, y) {
+  var inside = false, n = poly.length;
+  for (var i = 0, j = n - 2; i < n; j = i, i += 2) {
+   var xi = poly[i], yi = poly[i + 1], xj = poly[j], yj = poly[j + 1];
+   if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi || 1e-9) + xi) inside = !inside;
+  }
+  return inside;
+ }
+ function inkLassoEnd() {
+  var poly = INK.lasso;
+  INK.lasso = null;
+  if (!poly || poly.length < 8) {
+   inkDraw();
+   return;
+  }
+  var ss = INK.strokes.filter(function(s) {
+   var n = 0, t = 0;
+   for (var j = 0; j + 1 < s.p.length; j += 2) {
+    t++;
+    if (inkInPoly(poly, s.p[j], s.p[j + 1])) n++;
+   }
+   return t > 0 && n / t >= .6;
+  });
+  var ii = [];
+  INK.imgs.forEach(function(im, i) {
+   var c = inkImgC(im);
+   if (inkInPoly(poly, c[0], c[1])) ii.push(i);
+  });
+  INK.lsel = ss.length || ii.length ? {
+   s: ss,
+   im: ii
+  } : null;
+  inkDraw();
+  if (!INK.lsel) {
+   inkMsg("Nichts eingekreist. Zieh den Kreis ganz um Schrift, Bilder oder Sticker.");
+   return;
+  }
+  var parts = [];
+  if (ss.length) parts.push(ss.length === 1 ? "1 Strich" : ss.length + " Striche");
+  if (ii.length) parts.push(ii.length === 1 ? "1 Bild" : ii.length + " Bilder");
+  inkMsg(parts.join(" und ") + " ausgewählt. Ziehen = verschieben, daneben tippen = aufheben.");
+ }
+ function inkLassoBox(sel) {
+  var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  var add = function(x, y, r) {
+   if (x - r < x0) x0 = x - r;
+   if (x + r > x1) x1 = x + r;
+   if (y - r < y0) y0 = y - r;
+   if (y + r > y1) y1 = y + r;
+  };
+  sel.s.forEach(function(s) {
+   for (var j = 0; j + 1 < s.p.length; j += 2) add(s.p[j], s.p[j + 1], s.s / 2);
+  });
+  sel.im.forEach(function(i) {
+   var im = INK.imgs[i];
+   if (!im) return;
+   var c = inkImgC(im), a = (im.r || 0) * Math.PI / 180;
+   [ [ im.x, im.y ], [ im.x + im.w, im.y ], [ im.x, im.y + im.h ], [ im.x + im.w, im.y + im.h ] ].forEach(function(q) {
+    var p = inkRotP(q, c, a);
+    add(p[0], p[1], 0);
+   });
+  });
+  if (x0 === Infinity) return null;
+  var pad = 7 / (INK.k || 1);
+  return {
+   x0: x0 - pad,
+   y0: y0 - pad,
+   x1: x1 + pad,
+   y1: y1 + pad
+  };
+ }
+ function inkLassoSet(a, st) {
+  a.s.forEach(function(s, k) {
+   if (st.s[k]) s.p = st.s[k].slice();
+  });
+  a.im.forEach(function(i, k) {
+   var im = INK.imgs[i], o = st.im[k];
+   if (im && o) {
+    im.x = o[0];
+    im.y = o[1];
+   }
+  });
+ }
+ function inkLassoMove(pt) {
+  var d = INK.ldrag, sel = INK.lsel;
+  if (!d || !sel) return;
+  if (!d.o) d.o = {
+   s: sel.s.map(function(s) {
+    return s.p.slice();
+   }),
+   im: sel.im.map(function(i) {
+    var im = INK.imgs[i];
+    return im ? [ im.x, im.y ] : null;
+   })
+  };
+  d.dx = pt[0] - d.p0[0];
+  d.dy = pt[1] - d.p0[1];
+  sel.s.forEach(function(s, k) {
+   var o = d.o.s[k];
+   for (var j = 0; j + 1 < o.length; j += 2) {
+    s.p[j] = r1(o[j] + d.dx);
+    s.p[j + 1] = r1(o[j + 1] + d.dy);
+   }
+  });
+  sel.im.forEach(function(i, k) {
+   var im = INK.imgs[i], o = d.o.im[k];
+   if (im && o) {
+    im.x = r1(o[0] + d.dx);
+    im.y = r1(o[1] + d.dy);
+   }
+  });
+  if (!d.raf) d.raf = requestAnimationFrame(function() {
+   d.raf = 0;
+   if (INK) inkDraw();
+  });
+ }
+ function inkLassoDrop() {
+  var d = INK.ldrag, sel = INK.lsel;
+  INK.ldrag = null;
+  if (d && d.raf) cancelAnimationFrame(d.raf);
+  if (d && d.o && sel && (Math.abs(d.dx) > .05 || Math.abs(d.dy) > .05)) {
+   INK.undo.push({
+    a: "move",
+    s: sel.s.slice(),
+    im: sel.im.slice(),
+    b: d.o,
+    f: {
+     s: sel.s.map(function(s) {
+      return s.p.slice();
+     }),
+     im: sel.im.map(function(i) {
+      var im = INK.imgs[i];
+      return im ? [ im.x, im.y ] : null;
+     })
+    }
+   });
+   INK.redo = [];
+   INK.changed = true;
+  }
+  inkDraw();
+  renderInkTools();
+ }
+ function inkLassoPath(ctx, p) {
+  if (!p || p.length < 4) return;
+  ctx.save();
+  ctx.strokeStyle = "#5B7BC4";
+  ctx.lineWidth = 1.6 / INK.k;
+  ctx.setLineDash([ 6 / INK.k, 5 / INK.k ]);
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(p[0], p[1]);
+  for (var j = 2; j + 1 < p.length; j += 2) ctx.lineTo(p[j], p[j + 1]);
+  ctx.stroke();
+  ctx.restore();
+ }
+ function inkLassoLive() {
+  var cv = $("#inkCv"), ctx = cv.getContext("2d"), f = INK.dpr * INK.k;
+  if (INK.snap) {
+   ctx.setTransform(1, 0, 0, 1, 0, 0);
+   ctx.drawImage(INK.snap, 0, 0);
+  }
+  ctx.setTransform(f, 0, 0, f, 0, 0);
+  inkLassoPath(ctx, INK.lasso);
+ }
+ function inkLassoDraw(ctx) {
+  var f = INK.dpr * INK.k;
+  ctx.setTransform(f, 0, 0, f, 0, 0);
+  if (INK.lasso) inkLassoPath(ctx, INK.lasso);
+  var b = INK.lsel && inkLassoBox(INK.lsel);
+  if (!b) return;
+  ctx.save();
+  ctx.fillStyle = "rgba(91, 123, 196, 0.08)";
+  ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  ctx.strokeStyle = "#5B7BC4";
+  ctx.lineWidth = 1.5 / INK.k;
+  ctx.setLineDash([ 6 / INK.k, 4 / INK.k ]);
+  ctx.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  ctx.restore();
+ }
+ /* Papierplaner (seit 06.12.2026, Vanessas Wunsch „so ähnlich wie Penbook“): Tagesseite auf Creme-Papier mit Zeitleiste 6–24 Uhr,
+    Terminen in Tag-Farben, Fahrten als Strich, Aktivitäten (Gassi …) am Rand, Schlaf aus Oura, To-dos mit „Auf den Papierplaner“
+    (Feld paper) und Habits als Symbole zum Abhaken. Vorgedruckt in Reenie Beanie, nach rechts geneigt (ihre Wahl).
+    Darauf schreibt sie mit dem Handschrift-Werkzeug (Stifte, Bilder, Sticker, Lasso).
+    Gespeichert in days/<Datum>.paper = { ink: JSON-Anhang wie bei der Handschrift, png: Bild der ganzen Seite mit Vordruck, w, h, at }. */
+ var PP = {
+  ink: "#2B3A67",
+  muted: "#8A7FA8",
+  line: "#DCCDB2",
+  lab: "#A89B85",
+  hand: '"Reenie Beanie", "Bradley Hand", "Segoe Print", cursive',
+  emo: '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif',
+  slant: -.21,
+  h0: 6,
+  h1: 24,
+  data: {},
+  hits: [],
+  view: null,
+  size: null,
+  fonts: false,
+  fontP: null
+ };
+ function ppFonts() {
+  if (PP.fonts) return Promise.resolve();
+  if (!PP.fontP) {
+   var ld = document.fonts && document.fonts.load ? function(f) {
+    return document.fonts.load(f, "Aaäß").catch(function() {});
+   } : function() {
+    return Promise.resolve();
+   };
+   PP.fontP = Promise.race([ Promise.all([ ld('20px "Reenie Beanie"'), ld("400 16px Lora"), ld("italic 400 16px Lora") ]), new Promise(function(ok) {
+    setTimeout(ok, 4e3);
+   }) ]).then(function() {
+    PP.fonts = true;
+    if (INK && INK.paper) inkDraw(); else if (ppShown()) renderPaper();
+   });
+  }
+  return PP.fontP;
+ }
+ function ppShown() {
+  return S.view === "day" && !!S.paper && !!PP.view;
+ }
+ function ppDoc(ds) {
+  var p = plainObj(S.days.get(ds)).paper;
+  return p && typeof p.ink === "string" ? p : null;
+ }
+ function ppLoad(doc, retry) {
+  if (!doc) return null;
+  var c = PP.data[doc.ink];
+  if (c && c.err && retry) c = null;
+  if (c) return c.d;
+  c = PP.data[doc.ink] = {
+   d: null,
+   imgs: null,
+   err: false
+  };
+  blobGet(doc.ink).then(function(r) {
+   if (!r.ok) throw new Error("http");
+   return r.json();
+  }).then(function(d) {
+   if (!d || !(d.w > 0) || !(d.h > 0) || !Array.isArray(d.strokes)) throw new Error("data");
+   c.d = d;
+   c.imgs = inkImgsFrom(d.imgs);
+   return inkImgsReady(c.imgs);
+  }).catch(function() {
+   c.err = true;
+  }).then(function() {
+   if (ppShown()) renderPaper();
+  });
+  return null;
+ }
+ function ppLastSize() {
+  if (PP.size) return PP.size;
+  var best = null;
+  S.days.forEach(function(v, k) {
+   var p = v && v.paper;
+   if (p && p.w > 0 && p.h > 0 && (!best || k > best.k)) best = {
+    k: k,
+    w: p.w,
+    h: p.h
+   };
+  });
+  if (best) PP.size = {
+   w: best.w,
+   h: best.h
+  };
+  return PP.size;
+ }
+ function ppSize() {
+  return ppLastSize() || {
+   w: Math.max(340, Math.min(820, window.innerWidth - 20)),
+   h: Math.max(520, Math.min(1100, window.innerHeight - 130))
+  };
+ }
+ function ppRgba(hex, a) {
+  var m = /^#([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  if (!m) return "rgba(108, 86, 80, " + a + ")";
+  var n = parseInt(m[1], 16);
+  return "rgba(" + (n >> 16) + ", " + (n >> 8 & 255) + ", " + (n & 255) + ", " + a + ")";
+ }
+ function ppHex(c) {
+  return /^#[0-9a-f]{6}$/i.test(String(c || "").trim()) ? String(c).trim() : "#6C5650";
+ }
+ function ppFit(ctx, t, maxW) {
+  t = String(t);
+  if (!(maxW > 0) || ctx.measureText(t).width <= maxW) return t;
+  while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+  return t.replace(/\s+$/, "") + "…";
+ }
+ function ppWrap(ctx, t, maxW, maxL) {
+  var words = String(t).split(/\s+/).filter(Boolean), lines = [], cur = "";
+  words.forEach(function(w) {
+   var nx = cur ? cur + " " + w : w;
+   if (!cur || ctx.measureText(nx).width <= maxW) cur = nx; else {
+    lines.push(cur);
+    cur = w;
+   }
+  });
+  if (cur) lines.push(cur);
+  if (!lines.length) lines.push("");
+  if (lines.length > maxL) {
+   var rest = lines.slice(maxL - 1).join(" ");
+   lines = lines.slice(0, maxL - 1);
+   lines.push(ppFit(ctx, rest, maxW));
+  }
+  return lines.map(function(l) {
+   return ppFit(ctx, l, maxW);
+  });
+ }
+ function ppHandFont(sz) {
+  return Math.round(sz * 10) / 10 + "px " + PP.hand;
+ }
+ function ppHand(ctx, t, x, y, sz, col, maxW, center) {
+  ctx.save();
+  ctx.font = ppHandFont(sz);
+  ctx.fillStyle = col || PP.ink;
+  ctx.textBaseline = "alphabetic";
+  t = ppFit(ctx, t, maxW);
+  if (center) x -= ctx.measureText(t).width / 2;
+  ctx.translate(x, y);
+  ctx.transform(1, 0, PP.slant, 1, 0, 0);
+  ctx.fillText(t, 0, 0);
+  ctx.restore();
+ }
+ function ppSerif(ctx, t, x, y, sz, col, italic, align, maxW) {
+  ctx.save();
+  ctx.font = (italic ? "italic " : "") + "400 " + Math.round(sz * 10) / 10 + "px Lora, Georgia, serif";
+  ctx.fillStyle = col || PP.ink;
+  ctx.textAlign = align || "left";
+  ctx.textBaseline = "alphabetic";
+  t = ppFit(ctx, t, maxW);
+  ctx.fillText(t, x, y);
+  var w = ctx.measureText(t).width;
+  ctx.restore();
+  return w;
+ }
+ function ppEmoji(ctx, t, x, y, sz) {
+  ctx.save();
+  ctx.font = Math.round(sz * 10) / 10 + "px " + PP.emo;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(t, x, y);
+  ctx.restore();
+ }
+ function ppTick(ctx, x, y, b, s) {
+  ctx.save();
+  ctx.strokeStyle = PP.ink;
+  ctx.lineWidth = 1.9 * s;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(x + b * .15, y + b * .5);
+  ctx.quadraticCurveTo(x + b * .3, y + b * .7, x + b * .42, y + b * .95);
+  ctx.quadraticCurveTo(x + b * .7, y + b * .25, x + b * 1.15, y - b * .25);
+  ctx.stroke();
+  ctx.restore();
+ }
+ function ppNight(ds) {
+  var prev = plainObj(S.days.get(addDays(ds, -1))), cur = plainObj(S.days.get(ds)), o = ouraOf(ds), out = [];
+  if (typeof prev.bed === "string" && prev.bed) out.push("🌙 " + prev.bed);
+  if (typeof cur.wake === "string" && cur.wake) out.push("☀️ " + cur.wake);
+  var t = out.join(" – ");
+  if (isNum(o.sleepMin)) t += (t ? " · " : "") + fmtHM(o.sleepMin) + " Schlaf";
+  return t;
+ }
+ function ppSort(a, b) {
+  var sa = a.start ? toMin(a.start) : 9999, sb = b.start ? toMin(b.start) : 9999;
+  return sa - sb || (a.order || 0) - (b.order || 0) || String(a.title || "").localeCompare(String(b.title || ""), "de");
+ }
+ function ppTpl(ctx, ds, w, h, hits) {
+  var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(16 * s), d = parseYmd(ds), list = S.loaded ? itemsFor(ds) : [];
+  var hit = function(o) {
+   if (hits) hits.push(o);
+  };
+  var y = m + 19 * s, wx = wxOf(ds), right = w - m;
+  if (wx) {
+   var tw = ppSerif(ctx, deg(wx.max), right, y, 16 * s, PP.ink, false, "right"), ic = wxIcon(wx.sym, false);
+   if (ic) ppEmoji(ctx, ic, right - tw - 12 * s, y - 5.5 * s, 16 * s);
+   right -= tw + 28 * s;
+  }
+  ppSerif(ctx, WD[d.getDay()] + ", " + d.getDate() + ". " + MON[d.getMonth()], m, y, 22 * s, PP.ink, false, "left", right - m);
+  var sub = list.filter(function(i) {
+   return i.kind === "hinweis" || i.kind === "termin" && !i.start;
+  }).map(label).filter(Boolean);
+  if (sub.length) {
+   y += 17 * s;
+   ppSerif(ctx, sub.join(" · "), m, y, 12.5 * s, PP.muted, true, "left", w - 2 * m);
+  }
+  var nt = ppNight(ds);
+  if (nt) {
+   y += 16 * s;
+   ppSerif(ctx, nt, m, y, 11.5 * s, "#6E6A8A", false, "left", w - 2 * m);
+  }
+  var y0 = y + 14 * s, y1 = h - m, inner = w - 2 * m;
+  var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap;
+  ppTimeline(ctx, ds, list, m, y0, tlW, y1 - y0, s, hit);
+  ppRight(ctx, ds, list, xR, y0, w - m - xR, y1 - y0, s, hit);
+ }
+ function ppTimeline(ctx, ds, list, x, y, w, h, s, hit) {
+  var hp = h / (PP.h1 - PP.h0), lw = 15 * s, aw = 17 * s, bx = x + lw + 6 * s, bw = w - lw - 6 * s - aw - 3 * s;
+  var lo = PP.h0 * 60, hi = PP.h1 * 60;
+  var Y = function(min) {
+   return y + (Math.max(lo, Math.min(hi, min)) - lo) / 60 * hp;
+  };
+  var fr = frameOf(ds);
+  if (fr.wake != null && fr.wake > lo) {
+   ctx.fillStyle = "rgba(43, 58, 103, 0.06)";
+   ctx.fillRect(x, y, w, Y(fr.wake) - y);
+  }
+  ctx.save();
+  ctx.strokeStyle = PP.line;
+  ctx.lineWidth = .7;
+  ctx.beginPath();
+  for (var hh = PP.h0; hh <= PP.h1; hh++) {
+   var yy = Math.round(y + (hh - PP.h0) * hp) + .5;
+   ctx.moveTo(x, yy);
+   ctx.lineTo(x + w, yy);
+  }
+  ctx.stroke();
+  ctx.restore();
+  for (var hl = PP.h0; hl < PP.h1; hl++) ppSerif(ctx, String(hl), x, y + (hl - PP.h0) * hp + Math.min(10 * s, hp * .62), 9.5 * s, PP.lab);
+  if (fr.wake != null && fr.wake >= lo && fr.wake < hi) {
+   var wy = Y(fr.wake);
+   ctx.save();
+   ctx.strokeStyle = "#E0B25A";
+   ctx.lineWidth = 1.3 * s;
+   ctx.beginPath();
+   ctx.moveTo(x, wy);
+   ctx.lineTo(x + w, wy);
+   ctx.stroke();
+   ctx.restore();
+  }
+  if (fr.bed != null && fr.bed > lo && fr.bed < hi) {
+   var by = Y(fr.bed);
+   ctx.save();
+   ctx.strokeStyle = PP.muted;
+   ctx.lineWidth = 1.2 * s;
+   ctx.setLineDash([ 4 * s, 3 * s ]);
+   ctx.beginPath();
+   ctx.moveTo(x, by);
+   ctx.lineTo(x + w, by);
+   ctx.stroke();
+   ctx.restore();
+   ppEmoji(ctx, "🌙", x + w - aw / 2, by + 8 * s, 10 * s);
+  }
+  list.filter(function(i) {
+   return i.kind === "fahrt" && i.start;
+  }).forEach(function(i) {
+   var a = toMin(i.start), ya = Y(a), yb = Y(a + (duration(i) || 15));
+   if (yb - ya < 1.5) return;
+   ctx.fillStyle = "rgba(70, 70, 70, 0.42)";
+   ctx.fillRect(bx - 5 * s, ya, 3 * s, Math.max(2, yb - ya - 1));
+  });
+  var minh = Math.max(9 * s, hp * .5);
+  layout(list.filter(function(i) {
+   return i.kind === "termin" && i.start;
+  }), hp, minh, hp).forEach(function(b) {
+   if (b.s >= hi) return;
+   var n = b.cl.cols.length, cw = bw / n, xa = bx + b.col * cw, ww = b.span * cw - 2 * s;
+   var ya = Y(b.s), hh = Math.max(minh, Y(b.s + b.dur) - ya - 1);
+   if (ya + hh > y + h) hh = Math.max(4, y + h - ya);
+   var col = ppHex(tagColor(b.i.tags));
+   ctx.save();
+   ctx.fillStyle = ppRgba(col, .2);
+   ctx.fillRect(xa, ya, ww, hh);
+   ctx.fillStyle = col;
+   ctx.fillRect(xa, ya, 3 * s, hh);
+   ctx.beginPath();
+   ctx.rect(xa, ya, ww, hh);
+   ctx.clip();
+   var fs = Math.min(17 * s, Math.max(11.5 * s, hh * 1.05));
+   ctx.font = ppHandFont(fs);
+   var lh = fs * .82, ml = Math.max(1, Math.floor((hh - 2 * s) / lh)), txt = (b.i.start || fmtMin(b.s)) + " " + (label(b.i) || "Termin");
+   var lines = ppWrap(ctx, txt, ww - 9 * s, ml);
+   lines.forEach(function(l, k) {
+    ppHand(ctx, l, xa + 7 * s, ya + Math.min(fs * .78, hh - 2 * s) + k * lh, fs, PP.ink);
+   });
+   ctx.restore();
+   hit({
+    x: xa,
+    y: ya,
+    w: ww,
+    h: hh,
+    open: b.i.id
+   });
+  });
+  list.filter(function(i) {
+   return (i.kind === "aktivitaet" || i.kind === "notiz") && i.start && !i.termin;
+  }).sort(ppSort).forEach(function(i) {
+   var a = toMin(i.start);
+   if (a >= hi) return;
+   var ax = x + w - aw, ya = Y(a), hh = Math.max(11 * s, Y(a + duration(i)) - ya - 1), col = ppHex(tagColor(i.tags));
+   ctx.fillStyle = ppRgba(col, .24);
+   ctx.fillRect(ax, ya, aw, hh);
+   ctx.fillStyle = col;
+   ctx.fillRect(ax, ya, 2 * s, hh);
+   var em = i.emoji || (i.kind === "notiz" ? "📝" : "");
+   if (em) ppEmoji(ctx, em, ax + aw / 2 + s, ya + Math.min(hh, 14 * s) / 2 + .5 * s, Math.min(11 * s, hh * .9));
+   hit({
+    x: ax - 2 * s,
+    y: ya,
+    w: aw + 4 * s,
+    h: hh,
+    open: i.id
+   });
+  });
+ }
+ function ppRight(ctx, ds, list, x, y, w, h, s, hit) {
+  var cy = y + 2 * s, todos = list.filter(function(i) {
+   return i.kind === "aufgabe" && i.paper;
+  }).sort(ppSort);
+  if (ds === today()) {
+   lateList().forEach(function(i) {
+    if (i.paper) todos.push(i);
+   });
+   S.items.forEach(function(i) {
+    if (i.kind === "aufgabe" && i.paper && i.done && i.date && i.date < ds && i.doneAt && ymd(new Date(i.doneAt)) === ds) todos.push(i);
+   });
+  }
+  if (todos.length) {
+   ppSerif(ctx, "Aufgaben", x, cy + 11 * s, 13 * s, PP.muted, true);
+   cy += 21 * s;
+   var fs = 18 * s, lh = 15.5 * s, bs = 11 * s, lim = y + h * .62;
+   todos.forEach(function(t) {
+    if (cy > lim) return;
+    var txt = (t.start ? t.start + " " : "") + (label(t) || "Aufgabe") + (t.date && t.date < ds ? " (seit " + shortDate(t.date) + ")" : "");
+    ctx.save();
+    ctx.font = ppHandFont(fs);
+    var lines = ppWrap(ctx, txt, w - bs - 9 * s, 2);
+    ctx.restore();
+    var rowH = Math.max(bs + 7 * s, lines.length * lh + 6 * s), by = cy + 3 * s;
+    ctx.save();
+    ctx.strokeStyle = PP.ink;
+    ctx.lineWidth = 1.1;
+    ctx.strokeRect(x + .5, by + .5, bs, bs);
+    ctx.restore();
+    if (t.done) ppTick(ctx, x, by, bs, s);
+    var tc = t.done ? "#8E95AE" : PP.ink;
+    lines.forEach(function(l, k) {
+     var ly = cy + (k + 1) * lh - .5 * s;
+     ppHand(ctx, l, x + bs + 8 * s, ly, fs, tc);
+     if (t.done) {
+      ctx.save();
+      ctx.font = ppHandFont(fs);
+      var lw2 = ctx.measureText(l).width;
+      ctx.strokeStyle = "rgba(43, 58, 103, 0.55)";
+      ctx.lineWidth = 1.1 * s;
+      ctx.beginPath();
+      ctx.moveTo(x + bs + 6 * s, ly - fs * .18);
+      ctx.lineTo(x + bs + 10 * s + lw2, ly - fs * .24);
+      ctx.stroke();
+      ctx.restore();
+     }
+    });
+    hit({
+     x: x - 5 * s,
+     y: cy,
+     w: w + 5 * s,
+     h: rowH,
+     toggle: t.id
+    });
+    cy += rowH + 2 * s;
+   });
+   cy += 10 * s;
+  }
+  var habs = list.filter(function(i) {
+   return i.kind === "habit";
+  }).sort(ppSort);
+  if (!habs.length) return;
+  ppSerif(ctx, "Habits", x, cy + 11 * s, 13 * s, PP.muted, true);
+  cy += 22 * s;
+  var cw = 60 * s, rh = 54 * s, per = Math.max(1, Math.floor((w + 4 * s) / cw)), r = 14.5 * s;
+  habs.forEach(function(hb, k) {
+   var cx = x + k % per * cw + cw / 2 - 4 * s, cyy = cy + Math.floor(k / per) * rh + r;
+   if (cyy + r + 14 * s > y + h) return;
+   ctx.save();
+   if (hb.done) {
+    ctx.fillStyle = "#E3DCF2";
+    ctx.beginPath();
+    ctx.arc(cx, cyy, r, 0, 2 * Math.PI);
+    ctx.fill();
+   } else {
+    ctx.strokeStyle = "rgba(43, 58, 103, 0.42)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([ 3 * s, 2.5 * s ]);
+    ctx.beginPath();
+    ctx.arc(cx, cyy, r, 0, 2 * Math.PI);
+    ctx.stroke();
+   }
+   ctx.restore();
+   ctx.save();
+   ctx.globalAlpha = hb.done ? 1 : .5;
+   if (hb.emoji) ppEmoji(ctx, hb.emoji, cx, cyy + s, 15 * s); else {
+    ctx.font = "500 " + Math.round(10.5 * s * 10) / 10 + "px Lora, Georgia, serif";
+    ctx.fillStyle = PP.ink;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(hb.title || "?").replace(/\s+/g, "").slice(0, 3), cx, cyy + s);
+   }
+   ctx.restore();
+   if (hb.title) ppHand(ctx, hb.title, cx + 2 * s, cyy + r + 13 * s, 13 * s, hb.done ? PP.ink : "#6E7391", cw - 2 * s, true);
+   hit({
+    x: cx - cw / 2,
+    y: cyy - r - 3 * s,
+    w: cw,
+    h: rh,
+    toggle: hb.id
+   });
+  });
+ }
+ function renderPaper() {
+  var sec = $("#paper"), cv = $("#paperCv"), hint = $("#paperHint");
+  if (!S.loaded) {
+   PP.view = null;
+   hint.textContent = "Lade deinen Tag …";
+   return;
+  }
+  ppFonts();
+  var ds = S.date, doc = ppDoc(ds), data = ppLoad(doc), c = doc ? PP.data[doc.ink] : null;
+  var sz = data ? {
+   w: data.w,
+   h: data.h
+  } : doc && doc.w > 0 && doc.h > 0 ? {
+   w: doc.w,
+   h: doc.h
+  } : ppSize();
+  var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 8), k = Math.min(1.4, avail / sz.w);
+  var cw = Math.round(sz.w * k), ch = Math.round(sz.h * k), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  if (cw * ch * dpr * dpr > 14e6) dpr = Math.sqrt(14e6 / (cw * ch));
+  cv.style.width = cw + "px";
+  cv.style.height = ch + "px";
+  var W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+  if (cv.width !== W) cv.width = W;
+  if (cv.height !== H) cv.height = H;
+  PP.view = {
+   ds: ds,
+   k: k,
+   w: sz.w,
+   h: sz.h
+  };
+  var hits = [], strokes = data ? data.strokes.filter(function(st) {
+   return st && Array.isArray(st.p) && st.p.length >= 2;
+  }) : [];
+  inkPaint(cv.getContext("2d"), dpr * k, sz.w, sz.h, strokes, false, "", data && c.imgs || null, function(g) {
+   ppTpl(g, ds, sz.w, sz.h, hits);
+  }, "creme");
+  PP.hits = hits;
+  hint.textContent = c && c.err ? "Deine Seite ließ sich nicht laden. Tippe aufs Papier, um es nochmal zu versuchen." : doc && !data ? "Lädt deine Seite …" : doc ? "" : "Mit dem Stift aufs Papier tippen (oder eine freie Stelle antippen) = schreiben. Kästchen und Habit-Symbole antippen = abhaken.";
+ }
+ function openPaperInk(ds) {
+  if (INK || !S.db) return;
+  var doc = ppDoc(ds), c = doc ? PP.data[doc.ink] : null;
+  if (doc && !(c && c.d)) {
+   ppLoad(doc, true);
+   toast("Lädt deine Seite … tippe gleich nochmal.");
+   return;
+  }
+  ppFonts();
+  var d = c && c.d;
+  openInk(d ? [ {
+   data: d,
+   att: doc
+  } ] : null, 0, null, null);
+  var p = INK.pages[0];
+  if (!d) {
+   var last = ppLastSize(), av = inkAvail();
+   p.w = last ? last.w : av.w;
+   p.h = last ? last.h : av.h;
+  }
+  p.page = true;
+  p.lines = false;
+  p.tone = "creme";
+  p.prompt = "";
+  p.talk = "";
+  INK.paper = {
+   ds: ds,
+   label: "Papier · " + shortDate(ds)
+  };
+  if (INKP.tool === "lasso") INKP.tool = "pen";
+  inkShow(0);
+  inkMsg(d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.");
+ }
+ function paperInkSave(st) {
+  if (!S.assets || !S.db) {
+   inkMsg("Speichern geht gerade nicht. Lade die Seite neu.", true);
+   return;
+  }
+  var p = st.pages[0], ds = st.paper.ds;
+  st.busy = true;
+  $("#inkDone").disabled = true;
+  inkMsg("Speichert die Seite …");
+  var data = {
+   v: 1,
+   w: p.w,
+   h: Math.ceil(p.h),
+   page: true,
+   lines: false,
+   tone: "creme",
+   paper: ds,
+   imgs: p.imgs && p.imgs.length ? inkImgsClone(p.imgs) : undefined,
+   strokes: p.strokes.map(function(x) {
+    var o = {
+     c: x.c,
+     s: x.s,
+     p: x.p
+    };
+    if (x.t) o.t = x.t;
+    return o;
+   })
+  };
+  inkImgsReady(p.imgs).then(function() {
+   return ppFonts();
+  }).then(function() {
+   var w = data.w, h = data.h, f = Math.min(2.5, 1600 / w);
+   if (w * h * f * f > 14e6) f = Math.sqrt(14e6 / (w * h));
+   var cv = document.createElement("canvas");
+   cv.width = Math.round(w * f);
+   cv.height = Math.round(h * f);
+   inkPaint(cv.getContext("2d"), f, w, h, p.strokes, false, "", p.imgs, function(g) {
+    ppTpl(g, ds, w, h, null);
+   }, "creme");
+   return new Promise(function(ok, no) {
+    cv.toBlob(function(b) {
+     if (b) ok(b); else no(new Error("png"));
+    }, "image/png");
+   });
+  }).then(function(png) {
+   try {
+    png = new File([ png ], "Papierplaner.png", {
+     type: "image/png"
+    });
+   } catch (e) {}
+   return S.assets.upload(png).then(function(r1) {
+    var js = new Blob([ JSON.stringify(data) ], {
+     type: "application/json"
+    });
+    try {
+     js = new File([ js ], "Papierplaner.json", {
+      type: "application/json"
+     });
+    } catch (e) {}
+    return S.assets.upload(js, {
+     type: "application/json"
+    }).then(function(r2) {
+     return {
+      png: r1.id,
+      ink: r2.id
+     };
+    });
+   });
+  }).then(function(ids) {
+   var now = isoNow(), pd = {
+    ink: ids.ink,
+    png: ids.png,
+    w: data.w,
+    h: data.h,
+    at: now
+   }, ref = S.db.doc("days/" + ds);
+   PP.data[ids.ink] = {
+    d: data,
+    imgs: inkImgsFrom(data.imgs),
+    err: false
+   };
+   PP.size = {
+    w: data.w,
+    h: data.h
+   };
+   return S.days.get(ds) ? ref.update({
+    paper: pd,
+    updatedAt: now
+   }) : ref.set({
+    date: ds,
+    paper: pd,
+    updatedAt: now
+   });
+  }).then(function() {
+   if (INK !== st) return;
+   closeInk();
+   render();
+  }).catch(function(err) {
+   if (INK !== st) return;
+   st.busy = false;
+   $("#inkDone").disabled = false;
+   inkMsg(err && err.code === "quota_or_state" ? "Der Speicher für Anhänge ist voll. Sag Claude Bescheid." : "Speichern hat nicht geklappt" + (err && err.code ? " (" + err.code + ")" : "") + ". Versuch es nochmal.", true);
+  });
+ }
+ (function() {
+  var cv = $("#paperCv"), st = null;
+  var pt = function(e) {
+   var r = cv.getBoundingClientRect(), k = PP.view ? PP.view.k : 1;
+   return [ (e.clientX - r.left) / k, (e.clientY - r.top) / k ];
+  };
+  cv.addEventListener("pointerdown", function(e) {
+   if (!PP.view || INK) return;
+   if (e.pointerType === "pen") {
+    e.preventDefault();
+    openPaperInk(PP.view.ds);
+    return;
+   }
+   st = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    t: Date.now()
+   };
+  });
+  cv.addEventListener("pointercancel", function() {
+   st = null;
+  });
+  cv.addEventListener("pointerup", function(e) {
+   var s0 = st;
+   st = null;
+   if (!s0 || s0.id !== e.pointerId || !PP.view || INK) return;
+   if (Math.abs(e.clientX - s0.x) > 8 || Math.abs(e.clientY - s0.y) > 8 || Date.now() - s0.t > 700) return;
+   var p = pt(e), h = null;
+   for (var i = PP.hits.length - 1; i >= 0; i--) {
+    var o = PP.hits[i];
+    if (p[0] >= o.x && p[0] <= o.x + o.w && p[1] >= o.y && p[1] <= o.y + o.h) {
+     h = o;
+     break;
+    }
+   }
+   if (h && h.toggle) toggle(h.toggle); else if (h && h.open) openSheet(h.open); else openPaperInk(PP.view.ds);
+  });
+  cv.addEventListener("contextmenu", function(e) {
+   e.preventDefault();
+  });
+  var rt = null;
+  window.addEventListener("resize", function() {
+   clearTimeout(rt);
+   rt = setTimeout(function() {
+    if (ppShown() && !INK) renderPaper();
+   }, 200);
+  });
+ })();
  /* PDF markieren (seit 27.11.2026, Vanessas Wunsch): PDF-Seiten als Papier unter der Handschrift-Fläche, alle Stiftarten.
     Gespeichert wird am PDF-Anhang: marks = JSON mit den Strichen je Seite (und markiertem Text), mpng = je markierter Seite ein Bild. */
  var PDFJS = null, PDF_ZOOM = [ 1, 1.5, 2 ];
@@ -15907,8 +16846,18 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   } else if (!$("#panel").hidden) closePanel();
  });
  $("#tally").addEventListener("click", toggleTasks);
+ function paperMode(on) {
+  S.paper = !!on;
+  try {
+   localStorage.setItem("planer.paper", on ? "1" : "0");
+  } catch (e) {}
+  setView("day");
+ }
  $("#vDay").addEventListener("click", function() {
-  if (S.view !== "day") setView("day");
+  if (S.view !== "day" || S.paper) paperMode(false);
+ });
+ $("#vPaper").addEventListener("click", function() {
+  if (S.view !== "day" || !S.paper) paperMode(true);
  });
  $("#vWeek").addEventListener("click", function() {
   if (S.view !== "week") setView("week");
@@ -16004,7 +16953,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  })();
  function swipeNav(dir) {
   if (S.view === "month") goMonth(shiftMonth(monthRange(S.date).first, dir)); else if (S.view === "week") goWeek(addDays(weekStart(S.date), 7 * dir)); else go(addDays(S.date, dir));
-  var sec = $(S.view === "month" ? "#month" : S.view === "week" ? "#week" : "#timeline");
+  var sec = $(S.view === "month" ? "#month" : S.view === "week" ? "#week" : S.paper ? "#paper" : "#timeline");
   if (!sec) return;
   sec.classList.remove("swipe-in-l", "swipe-in-r");
   void sec.offsetWidth;
