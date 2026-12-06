@@ -3559,7 +3559,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    done: !!(sr.done && sr.done[ds]),
    order: sr.order || 0,
    paper: !!sr.paper,
-   nopaper: !!sr.nopaper,
+   nopaper: !!(sr.offp && sr.offp[ds]),
    psym: sr.psym || "",
    pname: sr.pname || "",
    missed: isDaily(sr) && ds < today() && !(sr.done && sr.done[ds]),
@@ -6758,7 +6758,6 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    est: f.est,
    start: f.start,
    end: f.end,
-   nopaper: !!f.nopaper,
    psym: f.psym || "",
    pname: f.pname || "",
    rule: rule,
@@ -7149,7 +7148,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   $("#f-est").value = it && it.est ? it.est : "";
   $("#f-until").value = it && it.until ? it.until : "";
   $("#f-tags").value = it && it.tags ? it.tags.join(", ") : "";
-  $("#f-paper").checked = !(it && it.nopaper);
+  S.formOff0 = !!(it && ppOff(it, S.date));
+  $("#f-paper").checked = !S.formOff0;
   $("#f-psym").value = it && it.psym || "";
   $("#f-pname").value = it && it.pname || "";
   if (!it && preset && preset.tags && preset.tags.length) $("#f-tags").value = preset.tags.join(", ");
@@ -7259,7 +7259,6 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    note: $("#f-note").value.trim(),
    attachments: (S.att || []).slice()
   };
-  if (k === "aufgabe" || k === "habit") out.nopaper = !$("#f-paper").checked;
   if (k === "habit") {
    out.psym = $("#f-psym").value.trim();
    out.pname = $("#f-pname").value.trim();
@@ -7370,7 +7369,6 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
      est: f.est,
      start: f.start,
      end: f.end,
-     nopaper: !!f.nopaper,
      psym: f.psym || "",
      pname: f.pname || "",
      rule: rule,
@@ -7414,7 +7412,6 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     emoji: f.emoji,
     tags: f.tags,
     est: f.est,
-    nopaper: !!f.nopaper,
     psym: f.psym || "",
     pname: f.pname || "",
     updatedAt: now
@@ -7453,7 +7450,6 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
       until: null,
       tags: f.tags,
       note: f.note,
-      nopaper: !!f.nopaper,
       psym: f.psym || "",
       pname: f.pname || "",
       order: nextOrder(f.date),
@@ -7486,7 +7482,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    }));
   }
   var night = !!(f.start && f.end && toMin(f.end) < toMin(f.start));
+  var offNew = f.kind === "aufgabe" || f.kind === "habit" ? !$("#f-paper").checked : null, off0 = !!S.formOff0, offKey = S.date;
   p.then(function() {
+   if (offNew !== null && offNew !== off0 && (created || eid)) ppSetOff(created || eid, offKey, offNew).catch(function() {});
    closeSheet();
    if (msg) toast(msg); else if (night) toast((label(f) || "Eintrag") + " geht über Mitternacht bis " + fmtMin(toMin(f.end)) + " am nächsten Tag."); else if (f.kind === "ausgabe" && rep && !(it && it.isOcc)) toast("Als Abo angelegt – kommt " + (rep === "yearly" ? "jedes Jahr" : "jeden Monat") + " automatisch."); else if (f.date && f.date !== S.date && f.kind !== "hinweis" && $("#browse").hidden) toast("Gespeichert für " + shortDate(f.date) + ".");
    if (created && after) after(created);
@@ -15948,14 +15946,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  }
  function ppTodos(ds, list) {
   var todos = list.filter(function(i) {
-   return i.kind === "aufgabe" && !i.nopaper;
+   return i.kind === "aufgabe" && !ppOff(i, ds);
   }).sort(ppSort);
   if (ds === today()) {
    lateList().forEach(function(i) {
-    if (!i.nopaper) todos.push(i);
+    if (!ppOff(i, ds)) todos.push(i);
    });
    S.items.forEach(function(i) {
-    if (i.kind === "aufgabe" && !i.nopaper && i.done && i.date && i.date < ds && i.doneAt && ymd(new Date(i.doneAt)) === ds) todos.push(i);
+    if (i.kind === "aufgabe" && !ppOff(i, ds) && i.done && i.date && i.date < ds && i.doneAt && ymd(new Date(i.doneAt)) === ds) todos.push(i);
    });
   }
   return todos;
@@ -16034,7 +16032,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    cy += 10 * s;
   }
   var habs = list.filter(function(i) {
-   return i.kind === "habit" && !i.nopaper;
+   return i.kind === "habit" && !ppOff(i, ds);
   }).sort(ppSort), free = habs.filter(function(hb) {
    return !(marks && marks[hb.id]);
   });
@@ -16146,7 +16144,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    if (ok(m)) ppTodo(ctx, t, ds, m[0], m[1], Math.min(rw, right - m[0]), s, hit);
   });
   list.forEach(function(i) {
-   var m = i.kind === "habit" && !i.nopaper && marks[i.id];
+   var m = i.kind === "habit" && !ppOff(i, ds) && marks[i.id];
    if (ok(m)) ppSym(ctx, i, m[0], m[1], s, hit);
   });
  }
@@ -16175,16 +16173,23 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (t && it.date && it.date !== ds) u.date = ds;
   return S.db.doc("items/" + id).update(u);
  }
- /* Vom Papier nehmen (06.12.2026, ihr Wunsch: erst alles auf dem Papier, dann abwählen): nopaper = true; bei Serien für alle Male.
-    Zurück aufs Papier über den Haken „Auf den Papierplaner“ im Formular. */
- function ppOffPaper(id) {
-  var it = getEntry(id);
-  if (!it || !S.db) return Promise.resolve();
+ /* Vom Papier nehmen (06.12.2026): jeden Tag steht erst alles auf dem Papier, abgewählt wird nur für den Tag (ihr Wunsch:
+    „Jeden Tag frisch alles da und ich wähle ab“). offp = { <Datum>: true } am Eintrag bzw. an der Serie; null nimmt es zurück. */
+ function ppOff(i, ds) {
+  return i && i.isOcc ? !!i.nopaper : !!(i && i.offp && i.offp[ds]);
+ }
+ function ppSetOff(id, ds, off) {
+  if (!S.db || !id) return Promise.resolve();
   var u = {
-   nopaper: true,
+   offp: {},
    updatedAt: isoNow()
   };
-  return it.isOcc ? S.db.doc("series/" + it.sid).update(u) : S.db.doc("items/" + id).update(u);
+  u.offp[ds] = off ? true : null;
+  if (String(id).indexOf("s:") === 0) {
+   var at = id.lastIndexOf("@");
+   return S.db.doc("series/" + id.slice(2, at)).update(u);
+  }
+  return S.db.doc("items/" + id).update(u);
  }
  function ppTimeDialog(id, ds, after) {
   var it = getEntry(id);
@@ -16232,12 +16237,12 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
   row.append(bs);
   box.append(row);
-  var off = el("button", "btn pp-off", "📄 Vom Papier nehmen");
+  var off = el("button", "btn pp-off", "📄 Heute vom Papier nehmen");
   off.type = "button";
   off.addEventListener("click", function() {
    close();
-   ppOffPaper(id).then(function() {
-    toast((label(it) || "Eintrag") + " steht jetzt nur noch in der Tagesansicht" + (it.isOcc ? " (alle Male)" : "") + ". Zurück aufs Papier: im Eintrag den Haken setzen.");
+   ppSetOff(id, ds, true).then(function() {
+    toast((label(it) || "Eintrag") + " steht heute nur in der Tagesansicht. Zurück aufs Papier: im Eintrag den Haken setzen.");
     if (after) after();
    }).catch(function(e) {
     toast(errText(e));
