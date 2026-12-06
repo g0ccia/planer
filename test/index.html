@@ -14772,7 +14772,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
       p0: sp,
       c0: [ sh.ax, sh.ay ],
       before: JSON.parse(JSON.stringify(pm)),
-      moved: false
+      moved: false,
+      t0: Date.now()
      };
      var md = INK.mdrag;
      md.lp = setTimeout(function() {
@@ -14894,6 +14895,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     return;
    }
    var kd = inkKind(), ks = INKP.set[kd.k];
+   INK.curT0 = Date.now();
    INK.cur = {
     c: ks.color,
     s: ks.size,
@@ -15042,6 +15044,21 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    var s = INK.cur;
    INK.cur = null;
    if (!s) return;
+   if (INK.paper && INK.paper.hits && Date.now() - (INK.curT0 || 0) < 400) {
+    var tx0 = Infinity, tx1 = -Infinity, ty0 = Infinity, ty1 = -Infinity;
+    for (var tj = 0; tj + 1 < s.p.length; tj += 2) {
+     tx0 = Math.min(tx0, s.p[tj]);
+     tx1 = Math.max(tx1, s.p[tj]);
+     ty0 = Math.min(ty0, s.p[tj + 1]);
+     ty1 = Math.max(ty1, s.p[tj + 1]);
+    }
+    var th = tx1 - tx0 < 4 / INK.k && ty1 - ty0 < 4 / INK.k ? ppHitAt([ s.p[0], s.p[1] ], INK.paper.hits) : null;
+    if (th && th.toggle) {
+     inkDraw();
+     ppInkToggle(th.toggle);
+     return;
+    }
+   }
    if (s.p.length === 2) s.p.push(s.p[0], s.p[1]);
    INK.strokes.push(s);
    INK.undo.push({
@@ -15397,6 +15414,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (d && d.raf) cancelAnimationFrame(d.raf);
   if (!d || !d.moved) {
    inkDraw();
+   if (d && Date.now() - d.t0 < 550) ppInkToggle(d.id);
    return;
   }
   var lay = INK.paper && INK.paper.lay;
@@ -16216,9 +16234,18 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    } catch (e) {}
   }, 60);
  }
- function ppHitAt(p) {
-  for (var i = PP.hits.length - 1; i >= 0; i--) {
-   var o = PP.hits[i];
+ function ppInkToggle(id) {
+  toggle(id);
+  [ 250, 900 ].forEach(function(ms) {
+   setTimeout(function() {
+    if (INK && INK.paper) inkDraw();
+   }, ms);
+  });
+ }
+ function ppHitAt(p, list) {
+  list = list || PP.hits;
+  for (var i = list.length - 1; i >= 0; i--) {
+   var o = list[i];
    if (p[0] >= o.x && p[0] <= o.x + o.w && p[1] >= o.y && p[1] <= o.y + o.h) return o;
   }
   return null;
@@ -16294,7 +16321,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   };
   if (INKP.tool === "lasso") INKP.tool = "pen";
   inkShow(0);
-  inkMsg((d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.") + " Aufgaben und Habit-Symbole ziehst du mit dem Finger, wohin du willst; lange drücken = Uhrzeit.");
+  inkMsg((d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.") + " Antippen hakt ab, mit dem Finger ziehen verschiebt, lange drücken = Uhrzeit.");
  }
  function paperInkSave(st) {
   if (!S.assets || !S.db) {
@@ -16409,7 +16436,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   };
   cv.addEventListener("pointerdown", function(e) {
    if (!PP.view || INK) return;
-   if (e.pointerType === "pen") {
+   if (e.pointerType === "pen" && !ppHitAt(pt(e))) {
     e.preventDefault();
     openPaperInk(PP.view.ds);
     return;
