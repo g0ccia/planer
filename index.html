@@ -1956,6 +1956,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pp-time-t { margin: 0; font: 400 15px/1.35 var(--f-serif); }
 .pp-time input { font-size: 20px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); color: var(--fg); }
 .pp-time-b { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.pp-time .pp-off { align-self: stretch; margin-top: 4px; border-top: 1px solid var(--line); padding-top: 12px; border-radius: 0; background: transparent; color: var(--fg-soft); }
 .pswitch { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13.5px; color: var(--fg-soft); cursor: pointer; }
 .pswitch input { width: 18px; height: 18px; margin: 0; accent-color: var(--red); }
 </style>
@@ -3713,6 +3714,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    done: !!(sr.done && sr.done[ds]),
    order: sr.order || 0,
    paper: !!sr.paper,
+   nopaper: !!sr.nopaper,
    psym: sr.psym || "",
    pname: sr.pname || "",
    missed: isDaily(sr) && ds < today() && !(sr.done && sr.done[ds]),
@@ -6911,7 +6913,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    est: f.est,
    start: f.start,
    end: f.end,
-   paper: !!f.paper,
+   nopaper: !!f.nopaper,
    psym: f.psym || "",
    pname: f.pname || "",
    rule: rule,
@@ -7302,7 +7304,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   $("#f-est").value = it && it.est ? it.est : "";
   $("#f-until").value = it && it.until ? it.until : "";
   $("#f-tags").value = it && it.tags ? it.tags.join(", ") : "";
-  $("#f-paper").checked = !!(it && it.paper);
+  $("#f-paper").checked = !(it && it.nopaper);
   $("#f-psym").value = it && it.psym || "";
   $("#f-pname").value = it && it.pname || "";
   if (!it && preset && preset.tags && preset.tags.length) $("#f-tags").value = preset.tags.join(", ");
@@ -7412,7 +7414,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    note: $("#f-note").value.trim(),
    attachments: (S.att || []).slice()
   };
-  if (k === "aufgabe" || k === "habit") out.paper = $("#f-paper").checked;
+  if (k === "aufgabe" || k === "habit") out.nopaper = !$("#f-paper").checked;
   if (k === "habit") {
    out.psym = $("#f-psym").value.trim();
    out.pname = $("#f-pname").value.trim();
@@ -7523,7 +7525,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
      est: f.est,
      start: f.start,
      end: f.end,
-     paper: !!f.paper,
+     nopaper: !!f.nopaper,
      psym: f.psym || "",
      pname: f.pname || "",
      rule: rule,
@@ -7567,7 +7569,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     emoji: f.emoji,
     tags: f.tags,
     est: f.est,
-    paper: !!f.paper,
+    nopaper: !!f.nopaper,
     psym: f.psym || "",
     pname: f.pname || "",
     updatedAt: now
@@ -7606,7 +7608,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
       until: null,
       tags: f.tags,
       note: f.note,
-      paper: !!f.paper,
+      nopaper: !!f.nopaper,
       psym: f.psym || "",
       pname: f.pname || "",
       order: nextOrder(f.date),
@@ -16101,14 +16103,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  }
  function ppTodos(ds, list) {
   var todos = list.filter(function(i) {
-   return i.kind === "aufgabe" && i.paper;
+   return i.kind === "aufgabe" && !i.nopaper;
   }).sort(ppSort);
   if (ds === today()) {
    lateList().forEach(function(i) {
-    if (i.paper) todos.push(i);
+    if (!i.nopaper) todos.push(i);
    });
    S.items.forEach(function(i) {
-    if (i.kind === "aufgabe" && i.paper && i.done && i.date && i.date < ds && i.doneAt && ymd(new Date(i.doneAt)) === ds) todos.push(i);
+    if (i.kind === "aufgabe" && !i.nopaper && i.done && i.date && i.date < ds && i.doneAt && ymd(new Date(i.doneAt)) === ds) todos.push(i);
    });
   }
   return todos;
@@ -16187,7 +16189,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    cy += 10 * s;
   }
   var habs = list.filter(function(i) {
-   return i.kind === "habit" && i.paper;
+   return i.kind === "habit" && !i.nopaper;
   }).sort(ppSort), free = habs.filter(function(hb) {
    return !(marks && marks[hb.id]);
   });
@@ -16299,7 +16301,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    if (ok(m)) ppTodo(ctx, t, ds, m[0], m[1], Math.min(rw, right - m[0]), s, hit);
   });
   list.forEach(function(i) {
-   var m = i.kind === "habit" && marks[i.id];
+   var m = i.kind === "habit" && !i.nopaper && marks[i.id];
    if (ok(m)) ppSym(ctx, i, m[0], m[1], s, hit);
   });
  }
@@ -16328,6 +16330,17 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (t && it.date && it.date !== ds) u.date = ds;
   return S.db.doc("items/" + id).update(u);
  }
+ /* Vom Papier nehmen (06.12.2026, ihr Wunsch: erst alles auf dem Papier, dann abwählen): nopaper = true; bei Serien für alle Male.
+    Zurück aufs Papier über den Haken „Auf den Papierplaner“ im Formular. */
+ function ppOffPaper(id) {
+  var it = getEntry(id);
+  if (!it || !S.db) return Promise.resolve();
+  var u = {
+   nopaper: true,
+   updatedAt: isoNow()
+  };
+  return it.isOcc ? S.db.doc("series/" + it.sid).update(u) : S.db.doc("items/" + id).update(u);
+ }
  function ppTimeDialog(id, ds, after) {
   var it = getEntry(id);
   if (!it) return;
@@ -16337,7 +16350,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   bg.id = "ppTime";
   bg.setAttribute("role", "dialog");
   bg.setAttribute("aria-label", "Uhrzeit wählen");
-  box.append(el("p", "pp-time-t", "Uhrzeit für " + (label(it) || "den Eintrag")));
+  box.append(el("p", "pp-time-t", (label(it) || "Eintrag") + " – Uhrzeit"));
   var inp = el("input");
   inp.type = "time";
   inp.step = 300;
@@ -16374,6 +16387,18 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
   row.append(bs);
   box.append(row);
+  var off = el("button", "btn pp-off", "📄 Vom Papier nehmen");
+  off.type = "button";
+  off.addEventListener("click", function() {
+   close();
+   ppOffPaper(id).then(function() {
+    toast((label(it) || "Eintrag") + " steht jetzt nur noch in der Tagesansicht" + (it.isOcc ? " (alle Male)" : "") + ". Zurück aufs Papier: im Eintrag den Haken setzen.");
+    if (after) after();
+   }).catch(function(e) {
+    toast(errText(e));
+   });
+  });
+  box.append(off);
   bg.append(box);
   bg.addEventListener("click", function(e) {
    if (e.target === bg) close();
@@ -16442,7 +16467,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    ppTpl(g, ds, sz.w, sz.h, hits, data && data.marks);
   }, "creme");
   PP.hits = hits;
-  hint.textContent = c && c.err ? "Deine Seite ließ sich nicht laden. Tippe aufs Papier, um es nochmal zu versuchen." : doc && !data ? "Lädt deine Seite …" : doc ? "" : "Mit dem Stift aufs Papier tippen (oder eine freie Stelle antippen) = schreiben. Kästchen und Habit-Symbole antippen = abhaken, lange drücken = Uhrzeit.";
+  hint.textContent = c && c.err ? "Deine Seite ließ sich nicht laden. Tippe aufs Papier, um es nochmal zu versuchen." : doc && !data ? "Lädt deine Seite …" : doc ? "" : "Mit dem Stift aufs Papier tippen (oder eine freie Stelle antippen) = schreiben. Kästchen und Habit-Symbole antippen = abhaken, lange drücken = Uhrzeit oder vom Papier nehmen.";
  }
  function openPaperInk(ds) {
   if (INK || !S.db) return;
@@ -16476,7 +16501,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   };
   if (INKP.tool === "lasso") INKP.tool = "pen";
   inkShow(0);
-  inkMsg((d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.") + " Antippen hakt ab, mit dem Finger ziehen verschiebt, lange drücken = Uhrzeit.");
+  inkMsg((d ? "Weiterschreiben – „Fertig“ speichert die Seite." : "Schreib, male oder klebe Sticker und Fotos auf die Seite. „Fertig“ speichert sie.") + " Antippen hakt ab, mit dem Finger ziehen verschiebt, lange drücken = Uhrzeit oder vom Papier nehmen.");
  }
  function paperInkSave(st) {
   if (!S.assets || !S.db) {
