@@ -13409,6 +13409,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   return !!(p.strokes.length || p.imgs && p.imgs.length);
  }
  function inkImgLoad(id) {
+  if (typeof id === "string" && id.indexOf("washi:") === 0) return Promise.resolve();
   if (INK_IMG[id]) return INK_IMG[id].p;
   var e = {
    el: new Image,
@@ -13453,6 +13454,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
  }
  function inkImgDraw1(ctx, im) {
+  if (inkIsWashi(im)) return inkWashiDraw(ctx, im);
   var c = INK_IMG[im.id], cr = im.c || [ 0, 0, 1, 1 ];
   if (c && c.ok && c.el.naturalWidth) {
    var nw = c.el.naturalWidth, nh = c.el.naturalHeight;
@@ -13550,6 +13552,12 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (!d.h) {
    im.x = r1(o.x + dx);
    im.y = r1(o.y + dy);
+  } else if (inkIsWashi(im)) {
+   var nw2 = d.h[0] === 1 ? o.w : Math.max(12, d.h[0] === 0 ? o.w - dx : o.w + dx), nh2 = d.h[1] === 1 ? o.h : Math.max(6, d.h[1] === 0 ? o.h - dy : o.h + dy);
+   im.w = r1(nw2);
+   im.h = r1(nh2);
+   im.x = r1(d.h[0] === 0 ? o.x + o.w - nw2 : o.x);
+   im.y = r1(d.h[1] === 0 ? o.y + o.h - nh2 : o.y);
   } else if (d.h[0] !== 1 && d.h[1] !== 1) {
    var a = o.h / o.w, ox = d.h[0] === 0 ? o.x + o.w : o.x, oy = d.h[1] === 0 ? o.y + o.h : o.y;
    var wx = d.h[0] === 0 ? o.w - dx : o.w + dx, wy = (d.h[1] === 0 ? o.h - dy : o.h + dy) / a;
@@ -13727,6 +13735,380 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
  }
  var INK_STK_TAB = null;
+ /* Washi-Tapes (06.12.2026, ihr Wunsch „bei denen ich die Höhe und Breite einstellen kann“): gezeichnete Klebebänder als Bild
+    mit id "washi:<Muster>" – laufen durch die ganze Bild-Technik (verschieben, drehen, Lasso, Rückgängig, Speichern).
+    Ecken und Seiten ändern Länge und Breite frei; das Muster wiederholt sich (Maß = Höhe), statt sich zu verzerren. */
+ function inkIsWashi(im) {
+  return !!im && typeof im.id === "string" && im.id.indexOf("washi:") === 0;
+ }
+ function wRand(seed) {
+  var s = seed >>> 0 || 1;
+  return function() {
+   s = s * 1664525 + 1013904223 >>> 0;
+   return s / 4294967296;
+  };
+ }
+ function wEach(x, w, h, gap, fn) {
+  var s = gap * h, i = 0;
+  for (var xx = x + s / 2; xx < x + w + s; xx += s, i++) fn(xx, i);
+ }
+ function wDiag(g, x, y, w, h, col, sw, gap) {
+  g.save();
+  g.strokeStyle = col;
+  g.lineWidth = sw * h;
+  g.beginPath();
+  for (var t = x - h; t < x + w + h; t += gap * h) {
+   g.moveTo(t, y + h + 2);
+   g.lineTo(t + h + 4, y - 2);
+  }
+  g.stroke();
+  g.restore();
+ }
+ function wDots(g, x, y, w, h, col, r, gap) {
+  var s = gap * h, row = 0;
+  g.save();
+  g.fillStyle = col;
+  for (var yy = y + s / 2; yy < y + h + s / 2; yy += s * .87, row++) for (var xx = x + (row % 2 ? s / 2 : 0); xx < x + w + s; xx += s) {
+   g.beginPath();
+   g.arc(xx, yy, r * h, 0, 6.2832);
+   g.fill();
+  }
+  g.restore();
+ }
+ function wVichy(g, x, y, w, h, col, a, sq) {
+  var s = sq * h;
+  g.save();
+  g.fillStyle = col;
+  g.globalAlpha *= a;
+  for (var xx = x; xx < x + w; xx += 2 * s) g.fillRect(xx, y - 1, s, h + 2);
+  for (var yy = y; yy < y + h; yy += 2 * s) g.fillRect(x - 1, yy, w + 2, s);
+  g.restore();
+ }
+ function wLinesH(g, x, y, w, h, col, sw, gap) {
+  g.save();
+  g.strokeStyle = col;
+  g.lineWidth = sw * h;
+  g.beginPath();
+  for (var yy = y + gap * h / 2; yy < y + h; yy += gap * h) {
+   g.moveTo(x - 2, yy);
+   g.lineTo(x + w + 2, yy);
+  }
+  g.stroke();
+  g.restore();
+ }
+ function wGrid(g, x, y, w, h, col, a, gap) {
+  var s = gap * h;
+  g.save();
+  g.strokeStyle = col;
+  g.globalAlpha *= a;
+  g.lineWidth = .03 * h;
+  g.beginPath();
+  for (var xx = x + s / 2; xx < x + w; xx += s) {
+   g.moveTo(xx, y);
+   g.lineTo(xx, y + h);
+  }
+  for (var yy = y + s / 2; yy < y + h; yy += s) {
+   g.moveTo(x, yy);
+   g.lineTo(x + w, yy);
+  }
+  g.stroke();
+  g.restore();
+ }
+ function wZig(g, x, y, w, h, col, sw) {
+  g.save();
+  g.strokeStyle = col;
+  g.lineWidth = sw * h;
+  [ .32, .68 ].forEach(function(f) {
+   var p = .5 * h, a = .12 * h, i = 0;
+   g.beginPath();
+   for (var xx = x - p; xx < x + w + p; xx += p / 2, i++) {
+    var yy = y + f * h + (i % 2 ? -a : a);
+    if (!i) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+   }
+   g.stroke();
+  });
+  g.restore();
+ }
+ function wHeart(g, cx, cy, s) {
+  g.beginPath();
+  g.moveTo(cx, cy + s * .38);
+  g.bezierCurveTo(cx - s * .62, cy - s * .02, cx - s * .32, cy - s * .58, cx, cy - s * .2);
+  g.bezierCurveTo(cx + s * .32, cy - s * .58, cx + s * .62, cy - s * .02, cx, cy + s * .38);
+  g.fill();
+ }
+ function wStar(g, cx, cy, r) {
+  g.beginPath();
+  for (var i = 0; i < 10; i++) {
+   var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r;
+   g.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a));
+  }
+  g.closePath();
+  g.fill();
+ }
+ function wFlake(g, cx, cy, r) {
+  g.beginPath();
+  for (var i = 0; i < 3; i++) {
+   var a = i * Math.PI / 3 + Math.PI / 6;
+   g.moveTo(cx - r * Math.cos(a), cy - r * Math.sin(a));
+   g.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+  }
+  g.stroke();
+ }
+ function wLeaf(g, cx, cy, s, ang) {
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(ang);
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(s * .5, -s * .36, s, 0);
+  g.quadraticCurveTo(s * .5, s * .36, 0, 0);
+  g.fill();
+  g.restore();
+ }
+ function wSpeck(g, x, y, w, h, cols, n, rmax, seed) {
+  g.save();
+  for (var tx = 0; tx * h < w + h; tx++) {
+   var rnd = wRand(seed * 131 + tx * 977 + 7);
+   for (var i = 0; i < n; i++) {
+    var r = (.25 + rnd() * .75) * rmax * h, px = x + (tx + rnd()) * h, py = y + rnd() * h;
+    g.fillStyle = cols[Math.floor(rnd() * cols.length)];
+    g.beginPath();
+    g.ellipse(px, py, r, r * (.55 + rnd() * .45), rnd() * 3, 0, 6.2832);
+    g.fill();
+   }
+  }
+  g.restore();
+ }
+ function wArcs(g, x, y, w, h, cols) {
+  g.save();
+  g.lineWidth = .085 * h;
+  wEach(x, w, h, 1.05, function(cx) {
+   cols.forEach(function(c, k) {
+    g.strokeStyle = c;
+    g.beginPath();
+    g.arc(cx, y + h * .86, h * (.52 - k * .13), Math.PI, 2 * Math.PI);
+    g.stroke();
+   });
+  });
+  g.restore();
+ }
+ function wBands(g, x, y, w, h, cols) {
+  var n = cols.length;
+  cols.forEach(function(c, k) {
+   g.fillStyle = c;
+   g.fillRect(x - 2, y + h * k / n, w + 4, h / n + .6);
+  });
+ }
+ var WASHI = [ {
+  k: "streifen-rose",
+  n: "Rosé gestreift",
+  b: "#E8C2BE",
+  d: function(g, x, y, w, h) {
+   wDiag(g, x, y, w, h, "#FFF4EE", .13, .42);
+  }
+ }, {
+  k: "punkte-lavendel",
+  n: "Lavendel mit Punkten",
+  b: "#D7CCEA",
+  d: function(g, x, y, w, h) {
+   wDots(g, x, y, w, h, "#FFFDFA", .075, .36);
+  }
+ }, {
+  k: "vichy-salbei",
+  n: "Salbei kariert",
+  b: "#E1E9D9",
+  d: function(g, x, y, w, h) {
+   wVichy(g, x, y, w, h, "#8FAE84", .42, .25);
+  }
+ }, {
+  k: "tinte-nadelstreifen",
+  n: "Tintenblau Nadelstreifen",
+  b: "#34457A",
+  d: function(g, x, y, w, h) {
+   wLinesH(g, x, y, w, h, "rgba(246, 237, 219, 0.75)", .03, .2);
+  }
+ }, {
+  k: "punkte-orange",
+  n: "Orange mit Punkten",
+  b: "#F0A367",
+  d: function(g, x, y, w, h) {
+   wDots(g, x, y, w, h, "#FFF3E4", .1, .42);
+  }
+ }, {
+  k: "streifen-orange-rot",
+  n: "Orange und Dunkelrot",
+  b: "#E8742A",
+  d: function(g, x, y, w, h) {
+   wDiag(g, x, y, w, h, "#9B2A24", .12, .36);
+  }
+ }, {
+  k: "zickzack-senf",
+  n: "Senf Zickzack",
+  b: "#E6C672",
+  d: function(g, x, y, w, h) {
+   wZig(g, x, y, w, h, "#FFFBF0", .08);
+  }
+ }, {
+  k: "gitter-creme",
+  n: "Creme Gitter",
+  b: "#F3E6CC",
+  d: function(g, x, y, w, h) {
+   wGrid(g, x, y, w, h, "#2B3A67", .28, .25);
+  }
+ }, {
+  k: "herzen-dunkelrot",
+  n: "Dunkelrot mit Herzen",
+  b: "#8E2E2E",
+  d: function(g, x, y, w, h) {
+   g.save();
+   g.fillStyle = "#F2BFC4";
+   wEach(x, w, h, .62, function(cx, i) {
+    wHeart(g, cx, y + h * (i % 2 ? .62 : .4), h * .3);
+   });
+   g.restore();
+  }
+ }, {
+  k: "sterne-nacht",
+  n: "Nachtblau mit Sternen",
+  b: "#22305A",
+  d: function(g, x, y, w, h) {
+   g.save();
+   g.fillStyle = "#E8C46A";
+   wEach(x, w, h, .55, function(cx, i) {
+    wStar(g, cx, y + h * (i % 2 ? .66 : .36), h * .13);
+   });
+   g.fillStyle = "rgba(246, 237, 219, 0.7)";
+   wEach(x + h * .27, w, h, .55, function(cx, i) {
+    g.beginPath();
+    g.arc(cx, y + h * (i % 2 ? .3 : .72), h * .025, 0, 6.2832);
+    g.fill();
+   });
+   g.restore();
+  }
+ }, {
+  k: "schnee-eisblau",
+  n: "Eisblau mit Schneeflocken",
+  b: "#CFE1EF",
+  d: function(g, x, y, w, h) {
+   g.save();
+   g.strokeStyle = "#FFFFFF";
+   g.lineWidth = h * .035;
+   g.lineCap = "round";
+   wEach(x, w, h, .58, function(cx, i) {
+    wFlake(g, cx, y + h * (i % 2 ? .64 : .38), h * (i % 3 ? .12 : .16));
+   });
+   g.restore();
+  }
+ }, {
+  k: "blaetter-salbei",
+  n: "Salbei mit Blättern",
+  b: "#CBD9C2",
+  d: function(g, x, y, w, h) {
+   g.save();
+   g.strokeStyle = "#6E8F63";
+   g.lineWidth = h * .025;
+   g.beginPath();
+   g.moveTo(x - 2, y + h / 2);
+   g.lineTo(x + w + 2, y + h / 2);
+   g.stroke();
+   g.fillStyle = "#6E8F63";
+   wEach(x, w, h, .34, function(cx, i) {
+    wLeaf(g, cx, y + h / 2, h * .32, i % 2 ? .75 : -.75);
+   });
+   g.restore();
+  }
+ }, {
+  k: "kraftpapier",
+  n: "Kraftpapier",
+  b: "#C9A47C",
+  d: function(g, x, y, w, h) {
+   wSpeck(g, x, y, w, h, [ "rgba(90, 60, 30, 0.35)", "rgba(255, 240, 215, 0.4)" ], 26, .035, 3);
+  }
+ }, {
+  k: "boho-terrakotta",
+  n: "Terrakotta Boho-Bögen",
+  b: "#D99A7F",
+  d: function(g, x, y, w, h) {
+   wArcs(g, x, y, w, h, [ "#F6EDDB", "#E6C672", "#F6EDDB" ]);
+  }
+ }, {
+  k: "vichy-rot",
+  n: "Rot kariert",
+  b: "#F7EEE6",
+  d: function(g, x, y, w, h) {
+   wVichy(g, x, y, w, h, "#C0392B", .5, .22);
+  }
+ }, {
+  k: "bunt-gestreift",
+  n: "Pastell gestreift",
+  b: "#F6EDDB",
+  d: function(g, x, y, w, h) {
+   wBands(g, x, y, w, h, [ "#EBC0C0", "#D7CCEA", "#CFE0C6", "#F6EDDB" ]);
+  }
+ }, {
+  k: "terrazzo",
+  n: "Terrazzo",
+  b: "#F3EBDD",
+  d: function(g, x, y, w, h) {
+   wSpeck(g, x, y, w, h, [ "#D98B6A", "#9FB894", "#E3C46F", "#2B3A67", "#E8C2BE" ], 9, .085, 11);
+  }
+ } ];
+ var WASHI_BY = {};
+ WASHI.forEach(function(t) {
+  WASHI_BY[t.k] = t;
+ });
+ function washiPath(g, x, y, w, h, seed) {
+  var n = Math.max(4, Math.round(h / 4)), amp = Math.min(w * .08, h * .13);
+  var jag = function(i, side) {
+   var v = Math.sin((i + 1) * 12.9898 + seed * 78.233 + side * 3.1) * 43758.5453;
+   v -= Math.floor(v);
+   return (i % 2 ? .55 : .08) * amp + v * .4 * amp;
+  };
+  g.beginPath();
+  g.moveTo(x + jag(0, 0), y);
+  g.lineTo(x + w - jag(0, 1), y);
+  for (var i = 1; i <= n; i++) g.lineTo(x + w - jag(i, 1), y + h * i / n);
+  g.lineTo(x + jag(n, 0), y + h);
+  for (var j = n - 1; j >= 1; j--) g.lineTo(x + jag(j, 0), y + h * j / n);
+  g.closePath();
+ }
+ function inkWashiDraw(ctx, im) {
+  var key = im.id.slice(6), t = WASHI_BY[key] || WASHI[0], seed = 0;
+  for (var i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) % 1021;
+  ctx.save();
+  washiPath(ctx, im.x, im.y, im.w, im.h, seed);
+  ctx.clip();
+  ctx.globalAlpha = .9;
+  ctx.fillStyle = t.b;
+  ctx.fillRect(im.x - 2, im.y - 2, im.w + 4, im.h + 4);
+  t.d(ctx, im.x, im.y, im.w, im.h);
+  ctx.restore();
+ }
+ function inkInsertWashi(t) {
+  if (!INK) return;
+  var page = INK.pages[INK.pi], pw = page.w, ph = page.h || pw * 1.3;
+  var w = Math.round(pw * .42), h = Math.round(Math.max(16, Math.min(32, pw * .045)));
+  var before = inkImgsClone(page.imgs);
+  page.imgs.push({
+   id: "washi:" + t.k,
+   x: r1((pw - w) / 2),
+   y: r1(Math.max(0, (ph - h) / 2)),
+   w: w,
+   h: h
+  });
+  page.undo.push({
+   a: "img",
+   before: before,
+   after: inkImgsClone(page.imgs)
+  });
+  page.redo = [];
+  page.changed = true;
+  INKP.tool = "img";
+  INK.sel = page.imgs.length - 1;
+  inkDraw();
+  renderInkTools();
+  inkMsg("Washi: ziehen = verschieben, Ecken und Seiten = Länge und Breite, Kreis = drehen.");
+ }
  function inkStkRecent() {
   try {
    var r = JSON.parse(localStorage.getItem("planer.stk") || "[]");
@@ -13756,7 +14138,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (p) p.remove();
  }
  function inkStkOpen() {
-  if (!INK || !S.stickers || !S.stickers.length) return;
+  if (!INK) return;
   inkStkClose();
   var p = el("div", "ink-stk");
   p.id = "inkStk";
@@ -13770,7 +14152,12 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    id: "_recent",
    name: "Zuletzt",
    items: recent
-  } ] : []).concat(S.stickers);
+  } ] : []).concat([ {
+   id: "_washi",
+   name: "Washi",
+   washi: true,
+   items: []
+  } ]).concat(S.stickers || []);
   if (!sets.some(function(s) {
    return s.id === INK_STK_TAB;
   })) INK_STK_TAB = sets[0].id;
@@ -13783,6 +14170,35 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    })[0];
    grid.replaceChildren();
    grid.scrollTop = 0;
+   if (set && set.washi) {
+    WASHI.forEach(function(t) {
+     var wb = el("button"), wc = document.createElement("canvas"), wg;
+     wb.type = "button";
+     wb.setAttribute("aria-label", "Washi einfügen: " + t.n);
+     wb.title = t.n;
+     wc.width = 200;
+     wc.height = 200;
+     wc.style.width = "100%";
+     wc.style.height = "100%";
+     wg = wc.getContext("2d");
+     wg.translate(100, 100);
+     wg.rotate(-.2);
+     inkWashiDraw(wg, {
+      id: "washi:" + t.k,
+      x: -92,
+      y: -22,
+      w: 184,
+      h: 44
+     });
+     wb.append(wc);
+     wb.addEventListener("click", function() {
+      inkStkClose();
+      inkInsertWashi(t);
+     });
+     grid.append(wb);
+    });
+    return;
+   }
    (set ? set.items : []).forEach(function(it) {
     var b = el("button");
     b.type = "button";
@@ -13885,14 +14301,21 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   del.type = "button";
   del.disabled = INK.sel == null;
   del.addEventListener("click", inkImgRemove);
+  var wsh = el("button", null, "Washi");
+  wsh.type = "button";
+  wsh.addEventListener("click", function() {
+   INK_STK_TAB = "_washi";
+   inkStkOpen();
+  });
   if (S.stickers && S.stickers.length) {
    var stk = el("button", null, "Sticker");
    stk.type = "button";
    stk.addEventListener("click", function() {
+    if (INK_STK_TAB === "_washi") INK_STK_TAB = null;
     inkStkOpen();
    });
-   b.append(add, stk, del);
-  } else b.append(add, del);
+   b.append(add, stk, wsh, del);
+  } else b.append(add, wsh, del);
   if (!old) $("#ink").append(b);
  }
  /* Papier-Gespräch (seit 04.12.2026, Vanessas Wunsch „auf Papier chatten“): Claudes Antwort steht als Kasten oben auf der Seite,
