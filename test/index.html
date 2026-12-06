@@ -13362,6 +13362,11 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   ctx.restore();
  }
  /* Im Bild-Modus liegen Bilder, Sticker und Washi oben: Griff des ausgewählten oder ein Bild unter dem Finger gewinnt vor Papier-Symbolen. */
+ /* Eine eingekreiste Auswahl gewinnt vor den Papier-Symbolen darunter: in den Rahmen tippen und ziehen verschiebt immer die Auswahl. */
+ function inkInLsel(pt) {
+  var b = INK.lsel && inkLassoBox(INK.lsel);
+  return !!b && pt[0] >= b.x0 && pt[0] <= b.x1 && pt[1] >= b.y0 && pt[1] <= b.y1;
+ }
  function inkImgUnder(pt) {
   var so = INK.sel != null ? INK.imgs[INK.sel] : null;
   if (so && inkImgHandle(so, pt)) return true;
@@ -15196,7 +15201,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     }
    }
    if (INK.pid != null) return;
-   if (INK.paper && INK.paper.hits && (INKP.tool === "img" || INKP.tool === "lasso" || e.pointerType === "touch" && !INKP.finger) && !(e.pointerType === "touch" && palm(e)) && !(INKP.tool === "img" && inkImgUnder(inkPt(e)))) {
+   if (INK.paper && INK.paper.hits && (INKP.tool === "img" || INKP.tool === "lasso" || e.pointerType === "touch" && !INKP.finger) && !(e.pointerType === "touch" && palm(e)) && !(INKP.tool === "img" && inkImgUnder(inkPt(e))) && !inkInLsel(inkPt(e))) {
     var sp = inkPt(e), sh = null;
     for (var q2 = INK.paper.hits.length - 1; q2 >= 0; q2--) {
      var hq = INK.paper.hits[q2];
@@ -15215,6 +15220,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
      INK.mdrag = {
       id: sh.toggle,
       p0: sp,
+      text: INKP.tool === "lasso" && sh.gx != null && sp[0] > sh.gx,
       c0: [ sh.ax, sh.ay ],
       before: JSON.parse(JSON.stringify(pm)),
       moved: false,
@@ -15844,6 +15850,18 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   if (!d || !pm) return;
   var dx = pt[0] - d.p0[0], dy = pt[1] - d.p0[1];
   if (!d.moved && dx * dx + dy * dy < 16 / (INK.k * INK.k)) return;
+  if (d.text) {
+   /* Im Lasso-Modus verschiebt nur der Griff (Kästchen und Symbol) die Aufgabe; wer auf dem Text losläuft, kreist ein (06.12.2026, 22:22). */
+   clearTimeout(d.lp);
+   INK.mdrag = null;
+   INK.lsel = null;
+   INK.lasso = [ r1(d.p0[0]), r1(d.p0[1]) ];
+   inkDraw();
+   inkSnap();
+   INK.lasso.push(r1(pt[0]), r1(pt[1]));
+   inkLassoLive();
+   return;
+  }
   d.moved = true;
   clearTimeout(d.lp);
   pm[d.id] = [ r1(Math.max(0, Math.min(INK.w, d.c0[0] + dx))), r1(Math.max(0, Math.min(INK.h, d.c0[1] + dy))) ];
@@ -16462,7 +16480,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var txt = (t.start ? t.start + " " : "") + (label(t) || "Aufgabe") + (t.date && t.date < ds ? " (seit " + shortDate(t.date) + ")" : "");
   ctx.save();
   ctx.font = ppHandFont(fs);
-  var lines = ppWrap(ctx, txt, Math.max(40 * s, w - bs - 9 * s), 2);
+  var lines = ppWrap(ctx, txt, Math.max(40 * s, w - bs - 9 * s), 2), tw = 0;
+  lines.forEach(function(l) {
+   tw = Math.max(tw, ctx.measureText(l).width);
+  });
   ctx.restore();
   var rowH = Math.max(bs + 7 * s, lines.length * lh + 6 * s), by = y + 3 * s;
   ctx.save();
@@ -16492,11 +16513,13 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     ctx.restore();
    }
   });
+  /* Trefferfeld nur so breit wie die Schrift (06.12.2026, 22:22, ihre Meldung: „Die Felder zum Verschieben … sind zu lang“) */
   hit({
-   x: x - 5 * s,
+   x: x - 4 * s,
    y: y,
-   w: Math.max(w, 60 * s) + 5 * s,
+   w: bs + 8 * s + tw + 10 * s,
    h: rowH,
+   gx: x + bs + 8 * s + fs * 1.15,
    toggle: t.id,
    drag: true,
    ax: x,
