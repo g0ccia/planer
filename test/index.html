@@ -1682,6 +1682,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .ink-tools button:disabled, .ink-pager button:disabled { opacity: 0.3; cursor: default; }
 .ink-col i { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.12); }
 .ink-size i { display: block; border-radius: 50%; background: var(--fg-soft); }
+.ink-tools button.ink-size { width: 26px; }
 .ink-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px; touch-action: none; }
 .ink-scroll canvas {
   display: block; margin: 0 auto; border-radius: 6px; background: #FFFDFA;
@@ -13074,7 +13075,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
  });
  var INK_COL = [ [ "#2B1C18", "Tinte" ], [ "#2E5C9E", "Blau" ], [ "#C23B2E", "Rot" ], [ "#2C7A57", "Grün" ], [ "#DD6A1F", "Orange" ] ];
- var INK_SZ = [ [ 1.6, "fein", 4 ], [ 2.8, "mittel", 7 ], [ 5.5, "dick", 11 ] ];
+ /* „sehr fein“ seit 07.12.2026 (Vanessas Wunsch: „noch eine zusätzliche Strichstärke in noch feiner“) */
+ var INK_SZ = [ [ 1, "sehr fein", 2.5 ], [ 1.6, "fein", 4 ], [ 2.8, "mittel", 7 ], [ 5.5, "dick", 11 ] ];
  var INK_PAPER = "#FFFDFA", INK_RULE = "rgba(70, 45, 35, 0.14)", INK_GAP = 34;
  /* Creme-Papier (seit 04.12.2026, Vanessas Wunsch: „Ganz schön weiß gerade“): Seite tone = "creme" */
  var INK_CREAM = "#F6EDDB";
@@ -13763,6 +13765,46 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    g.fillRect(x - 2, y + h * k / n, w + 4, h / n + .6);
   });
  }
+
+ /* Weihnachts-Washi (seit 07.12.2026) */
+ function wFir(g, cx, base, s) {
+  g.beginPath();
+  g.moveTo(cx, base - s);
+  g.lineTo(cx + s * .34, base - s * .45);
+  g.lineTo(cx + s * .18, base - s * .45);
+  g.lineTo(cx + s * .44, base - s * .08);
+  g.lineTo(cx - s * .44, base - s * .08);
+  g.lineTo(cx - s * .18, base - s * .45);
+  g.lineTo(cx - s * .34, base - s * .45);
+  g.closePath();
+  g.fill();
+  g.fillRect(cx - s * .05, base - s * .1, s * .1, s * .14);
+ }
+ function wHolly(g, cx, cy, s, ang) {
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(ang);
+  g.beginPath();
+  g.moveTo(0, 0);
+  var n = 3;
+  for (var i = 1; i <= n; i++) g.quadraticCurveTo(s * (i - .5) / n, -s * .12, s * i / n, -s * (i < n ? .3 : 0));
+  for (var j = n - 1; j >= 0; j--) g.quadraticCurveTo(s * (j + .5) / n, s * .12, s * j / n, j ? s * .3 : 0);
+  g.closePath();
+  g.fill();
+  g.restore();
+ }
+ function wBauble(g, cx, cy, r, col) {
+  g.fillStyle = "#C99A3E";
+  g.fillRect(cx - r * .32, cy - r * 1.28, r * .64, r * .36);
+  g.fillStyle = col;
+  g.beginPath();
+  g.arc(cx, cy, r, 0, 6.2832);
+  g.fill();
+  g.fillStyle = "rgba(255, 255, 255, 0.35)";
+  g.beginPath();
+  g.arc(cx - r * .35, cy - r * .35, r * .22, 0, 6.2832);
+  g.fill();
+ }
  var WASHI = [ {
   k: "streifen-rose",
   n: "Rosé gestreift",
@@ -13915,6 +13957,161 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   b: "#F3EBDD",
   d: function(g, x, y, w, h) {
    wSpeck(g, x, y, w, h, [ "#D98B6A", "#9FB894", "#E3C46F", "#2B3A67", "#E8C2BE" ], 9, .085, 11);
+  }
+ }, {
+  k: "zuckerstange",
+  n: "Zuckerstange",
+  b: "#FBF4EC",
+  d: function(g, x, y, w, h) {
+   wDiag(g, x, y, w, h, "#C0392B", .15, .44);
+   wDiag(g, x + h * .2, y, w, h, "#4F7A5C", .045, .44);
+  }
+ }, {
+  k: "karo-weihnacht",
+  n: "Weihnachts-Karo",
+  b: "#9E2B2B",
+  d: function(g, x, y, w, h) {
+   wVichy(g, x, y, w, h, "#2F5446", .55, .34);
+   g.save();
+   g.strokeStyle = "rgba(230, 196, 106, 0.8)";
+   g.lineWidth = h * .025;
+   g.beginPath();
+   for (var xx = x + h * .17; xx < x + w; xx += h * .68) {
+    g.moveTo(xx, y);
+    g.lineTo(xx, y + h);
+   }
+   [ .17, .85 ].forEach(function(f) {
+    g.moveTo(x - 2, y + h * f);
+    g.lineTo(x + w + 2, y + h * f);
+   });
+   g.stroke();
+   g.restore();
+  }
+ }, {
+  k: "tannen-gruen",
+  n: "Tannengrün mit Bäumchen",
+  b: "#2F5446",
+  d: function(g, x, y, w, h) {
+   g.save();
+   wEach(x, w, h, .7, function(cx, i) {
+    g.fillStyle = i % 2 ? "#CFE0C6" : "#F6EDDB";
+    wFir(g, cx, y + h * .86, h * (i % 2 ? .58 : .7));
+   });
+   g.fillStyle = "#E6C46A";
+   wEach(x + h * .35, w, h, .7, function(cx, i) {
+    g.beginPath();
+    g.arc(cx, y + h * (i % 2 ? .3 : .62), h * .04, 0, 6.2832);
+    g.fill();
+   });
+   g.restore();
+  }
+ }, {
+  k: "sterne-gold",
+  n: "Goldsterne auf Tannengrün",
+  b: "#2E4A3C",
+  d: function(g, x, y, w, h) {
+   g.save();
+   g.fillStyle = "#E3B04B";
+   wEach(x, w, h, .5, function(cx, i) {
+    wStar(g, cx, y + h * (i % 2 ? .64 : .36), h * (i % 3 ? .11 : .16));
+   });
+   g.fillStyle = "rgba(246, 237, 219, 0.75)";
+   wEach(x + h * .25, w, h, .5, function(cx, i) {
+    g.beginPath();
+    g.arc(cx, y + h * (i % 2 ? .25 : .76), h * .025, 0, 6.2832);
+    g.fill();
+   });
+   g.restore();
+  }
+ }, {
+  k: "lebkuchen",
+  n: "Lebkuchen mit Zuckerguss",
+  b: "#B9814F",
+  d: function(g, x, y, w, h) {
+   wZig(g, x, y, w, h, "#FFF8EE", .07);
+   g.save();
+   g.fillStyle = "#FFF8EE";
+   wEach(x, w, h, .5, function(cx, i) {
+    g.beginPath();
+    g.arc(cx, y + h * .5, h * (i % 2 ? .035 : .05), 0, 6.2832);
+    g.fill();
+   });
+   g.restore();
+  }
+ }, {
+  k: "kugeln-creme",
+  n: "Kugeln auf Creme",
+  b: "#F6EDDB",
+  d: function(g, x, y, w, h) {
+   var cols = [ "#C8643C", "#9FB894", "#E3B04B", "#E6A9A2", "#3E5B4A" ];
+   g.save();
+   g.strokeStyle = "#7A4A2E";
+   g.lineWidth = h * .02;
+   g.beginPath();
+   g.moveTo(x - 2, y + h * .1);
+   g.lineTo(x + w + 2, y + h * .1);
+   wEach(x, w, h, .62, function(cx, i) {
+    g.moveTo(cx, y + h * .1);
+    g.lineTo(cx, y + h * (i % 2 ? .38 : .28));
+   });
+   g.stroke();
+   wEach(x, w, h, .62, function(cx, i) {
+    var r = h * (i % 2 ? .17 : .2);
+    wBauble(g, cx, y + h * (i % 2 ? .38 : .28) + r * 1.3, r, cols[i % cols.length]);
+   });
+   g.restore();
+  }
+ }, {
+  k: "stechpalme",
+  n: "Stechpalme",
+  b: "#F7F1E6",
+  d: function(g, x, y, w, h) {
+   g.save();
+   wEach(x, w, h, .9, function(cx, i) {
+    var cy = y + h * (i % 2 ? .58 : .45);
+    g.fillStyle = "#3F6B50";
+    wHolly(g, cx, cy, h * .34, -2.6);
+    wHolly(g, cx, cy, h * .34, -.5);
+    g.fillStyle = "#B0303A";
+    [ [ -.05, .02 ], [ .06, .05 ], [ 0, .12 ] ].forEach(function(o) {
+     g.beginPath();
+     g.arc(cx + o[0] * h, cy + o[1] * h, h * .06, 0, 6.2832);
+     g.fill();
+    });
+   });
+   g.restore();
+  }
+ }, {
+  k: "lichterkette",
+  n: "Lichterkette",
+  b: "#22305A",
+  d: function(g, x, y, w, h) {
+   var cols = [ "#F2C14E", "#E6A9A2", "#F08A4B", "#BFE0C0", "#F6EDDB" ], s = .55 * h;
+   g.save();
+   g.strokeStyle = "rgba(20, 28, 50, 0.9)";
+   g.lineWidth = h * .03;
+   g.beginPath();
+   for (var xx = x - s; xx < x + w + s; xx += s) {
+    g.moveTo(xx, y + h * .3);
+    g.quadraticCurveTo(xx + s / 2, y + h * .48, xx + s, y + h * .3);
+   }
+   g.stroke();
+   wEach(x, w, h, .55, function(cx, i) {
+    var cy = y + h * .45, c = cols[i % cols.length];
+    g.fillStyle = c;
+    g.globalAlpha = .25;
+    g.beginPath();
+    g.arc(cx, cy + h * .14, h * .2, 0, 6.2832);
+    g.fill();
+    g.globalAlpha = 1;
+    g.fillStyle = "#1A2240";
+    g.fillRect(cx - h * .04, cy - h * .06, h * .08, h * .08);
+    g.fillStyle = c;
+    g.beginPath();
+    g.ellipse(cx, cy + h * .13, h * .065, h * .11, 0, 0, 6.2832);
+    g.fill();
+   });
+   g.restore();
   }
  } ];
  var WASHI_BY = {};
@@ -14279,14 +14476,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   name: "Füller",
   icon: ICON_FUELLER,
   col: [ [ "#1E1A1C", "Schwarz" ], [ "#1F4FB5", "Königsblau" ], [ "#25324D", "Blauschwarz" ], [ "#7A1E2B", "Bordeaux" ], [ "#1D6B60", "Petrol" ] ],
-  sz: [ [ 2.4, "fein", 4 ], [ 3.6, "mittel", 7 ], [ 5.4, "breit", 11 ] ]
+  sz: [ [ 1.6, "sehr fein", 2.5 ], [ 2.4, "fein", 4 ], [ 3.6, "mittel", 7 ], [ 5.4, "breit", 11 ] ]
  }, {
   k: "blei",
   t: "b",
   name: "Bleistift",
   icon: ICON_BLEI,
   col: [ [ "#56524F", "Graphit" ], [ "#2E5C9E", "Blau" ], [ "#C23B2E", "Rot" ], [ "#2C7A57", "Grün" ], [ "#DD6A1F", "Orange" ] ],
-  sz: [ [ 1.4, "spitz", 3 ], [ 2.4, "mittel", 6 ], [ 4, "stumpf", 10 ] ]
+  sz: [ [ 0.9, "sehr spitz", 2 ], [ 1.4, "spitz", 3 ], [ 2.4, "mittel", 6 ], [ 4, "stumpf", 10 ] ]
  }, {
   k: "marker",
   t: "m",
@@ -14309,7 +14506,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  INK_KINDS.forEach(function(k) {
   INKP.set[k.k] = {
    color: k.col[0][0],
-   size: k.sz[1][0]
+   size: (k.sz.filter(function(z) {
+    return z[1] === "mittel";
+   })[0] || k.sz[1])[0]
   };
  });
  function inkKind() {
@@ -14429,7 +14628,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    }).map(function(s) {
     var o = {
      c: String(s.c || INK_COL[0][0]),
-     s: Number(s.s) || INK_SZ[1][0],
+     s: Number(s.s) || 2.8,
      p: s.p.slice()
     };
     if (s.t) o.t = String(s.t);
