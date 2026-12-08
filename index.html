@@ -1730,7 +1730,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 }
 .ink-imgbar button:disabled { opacity: 0.35; }
 #inkLasBar { width: max-content; max-width: calc(100vw - 16px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; border-radius: 22px; }
-@media (max-width: 460px) { .ink-imgbar { gap: 4px; } .ink-imgbar button { padding: 7px 9px 6px; letter-spacing: 0.03em; } }
+@media (max-width: 460px) { .ink-imgbar { gap: 3px; } .ink-imgbar button { padding: 7px 8px 6px; letter-spacing: 0.02em; } }
 .ink-paper {
   position: fixed; z-index: 70; width: 246px; box-sizing: border-box;
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px;
@@ -14505,6 +14505,35 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   }
   fi.click();
  }
+ /* Einsetzen (seit 08.12.2026, Vanessas Wunsch): Bild aus der Zwischenablage (Screenshot, Bild von einer Website) ohne Abspeichern.
+    Der paste-Event kommt auf dem iPhone ohne Tastatur nie an, deshalb ein Knopf mit navigator.clipboard.read(); Safari zeigt dazu „Einsetzen“. */
+ function inkPasteImage() {
+  if (!INK) return;
+  if (!(navigator.clipboard && navigator.clipboard.read)) {
+   inkMsg("Einsetzen geht in diesem Browser nicht. Speichere das Bild und nimm „+ Bild“.", true);
+   return;
+  }
+  var st = INK;
+  navigator.clipboard.read().then(function(items) {
+   var it = null, ty = null;
+   for (var i = 0; i < items.length && !it; i++) for (var j = 0; j < items[i].types.length; j++) if (/^image\//.test(items[i].types[j])) {
+    it = items[i];
+    ty = items[i].types[j];
+    break;
+   }
+   if (INK !== st) return;
+   if (!it) {
+    inkMsg("In der Zwischenablage ist kein Bild. Bild lange drücken → „Kopieren“, dann hier „Einsetzen“.", true);
+    return;
+   }
+   return it.getType(ty).then(function(bl) {
+    if (INK === st) inkInsertFile(bl);
+   });
+  }).catch(function(err) {
+   if (INK !== st) return;
+   if (err && err.name === "NotAllowedError") inkMsg("Nicht eingesetzt. Tippe nochmal und dann auf „Einsetzen“.", true); else inkMsg("Das Bild ließ sich nicht einsetzen. Versuch es nochmal.", true);
+  });
+ }
  function inkImgBar() {
   var old = $("#inkImgBar");
   if (!INK || INKP.tool !== "img") {
@@ -14518,6 +14547,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   var add = el("button", null, "+ Bild");
   add.type = "button";
   add.addEventListener("click", inkPickImage);
+  var pst = el("button", null, "Einsetzen");
+  pst.type = "button";
+  pst.addEventListener("click", inkPasteImage);
   var del = el("button", null, "Entfernen");
   del.type = "button";
   del.disabled = INK.sel == null;
@@ -14535,8 +14567,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
     if (INK_STK_TAB === "_washi") INK_STK_TAB = null;
     inkStkOpen();
    });
-   b.append(add, stk, wsh, del);
-  } else b.append(add, wsh, del);
+   b.append(add, pst, stk, wsh, del);
+  } else b.append(add, pst, wsh, del);
   if (!old) $("#ink").append(b);
  }
  /* Papier-Gespräch (seit 04.12.2026, Vanessas Wunsch „auf Papier chatten“): Claudes Antwort steht als Kasten oben auf der Seite,
