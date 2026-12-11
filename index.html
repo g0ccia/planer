@@ -1992,6 +1992,11 @@ html.pb .pkv canvas { border-radius: 0; box-shadow: none; }
 .pkv.is-zoom { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .pkv.is-zoom::-webkit-scrollbar { display: none; }
 html.pb .pkv canvas { touch-action: none; }
+.pk-turn { position: absolute; z-index: 15; pointer-events: none; perspective: 2400px; -webkit-perspective: 2400px; }
+.pk-leaf { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
+.pk-face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.pk-face.back { transform: rotateY(180deg); }
+.pk-shade { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(90deg, rgba(40, 25, 10, 0.32), rgba(40, 25, 10, 0.05) 55%, rgba(40, 25, 10, 0.22)); }
 .pk-cover { width: 30px; height: 30px; margin: 0 2px; padding: 0; border-radius: 50%; border: 2px solid #F1E6CF; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); touch-action: manipulation; }
 .pk-cover[aria-pressed="true"] { box-shadow: 0 0 0 2px #F1E6CF, 0 0 0 4px #2B3A67; }
 .pk-zoom { min-width: 40px; height: 34px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: #2B3A67; display: inline-flex; align-items: center; gap: 4px; font: 500 12.5px Lora, Georgia, serif; touch-action: manipulation; }
@@ -17859,6 +17864,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     20:17: keine Reiter (Umschalter oben mit „Jahr“), Tag/Wetter nicht doppelt (Seite ohne Titel), kein Hinweistext, zugeklappt einseitig, aufgeklappt zweiseitig.
     20:20: Woche wieder als Zeitraster wie die normale Wochenansicht, mit Platz zum Schreiben in den Termin-Blöcken.
     20:33/20:34: Habits und Aufgaben direkt verschieben (Schreiben an, mit dem Finger ziehen), weihnachtlicher Einband, Zoomen (zwei Finger oder Lupe).
+    20:56: Umblättern wie in einem Buch (ein Finger seitlich, die Seite dreht sich am Bund).
     20:47: „Es setzt beim Schreiben immer wieder aus“ → beim Schreiben kein Neuzeichnen und kein Speichern zwischendurch, Striche stückweise zeichnen;
            Zoom: zwei Finger zoomen und verschieben zugleich, ein Finger scrollt mit Schwung (auch seitlich, wenn gezoomt).
     Stift-Knopf unten rechts: antippen = Schreiben an/aus, lange drücken = Stifte, Farben, Stärke, Radierer, Papierton (nicht alles immer sichtbar – ihr Wunsch).
@@ -18807,7 +18813,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function renderPk() {
   var sec = $("#book");
   pkEnsure();
-  if (PK.pid != null) {
+  if (PK.pid != null && (PK.cur || PK.mdrag || PK.erased)) {
    PK.later = true;
    return;
   }
@@ -19146,6 +19152,108 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   r6.append(zb);
   tl.replaceChildren(r1, r2, r3, r4, r5, r6);
  }
+ /* Umblättern wie in einem Buch (11.12.2026, 20:56, ihr Wunsch nach der Umblätter-Animation der Bücher auf dem Duo).
+    Ein Finger seitlich wischen: Die Seite hebt sich und dreht sich am Bund, folgt dem Finger. Loslassen nach gut einem Drittel
+    (oder mit Schwung) = umblättern, sonst fällt sie zurück. Darunter liegt schon die neue Seite; aufgeklappt (Doppelseite)
+    dreht sich nur die halbe Seite, ihre Rückseite ist die neue linke bzw. rechte Hälfte. */
+ function pkNav(dir) {
+  if (S.view === "month" && PK.year) pkYear(dir); else if (S.view === "month") goMonth(shiftMonth(monthRange(S.date).first, dir)); else if (S.view === "week") goWeek(addDays(weekStart(S.date), 7 * dir)); else go(addDays(S.date, dir));
+ }
+ function pkCopy(src, sx, sw, cssW, cssH, cssX) {
+  /* Ausschnitt eines Canvas (in CSS-Punkten) als eigenes Canvas */
+  var f = src.width / (src.offsetWidth || 1), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(sw * f));
+  c.height = src.height;
+  c.getContext("2d").drawImage(src, Math.round(sx * f), 0, c.width, src.height, 0, 0, c.width, src.height);
+  c.style.cssText = "position:absolute;top:0;left:" + (cssX || 0) + "px;width:" + cssW + "px;height:" + cssH + "px";
+  return c;
+ }
+ function pkTurnStart(dir) {
+  if (!PK.parts.length || INK) return null;
+  var y0 = window.scrollY, x0 = window.scrollX, spread = PK.parts.length === 1 && PK.spread > 0;
+  var rects = PK.parts.map(function(pt) {
+   return pt.cv.getBoundingClientRect();
+  });
+  var L = Math.min.apply(null, rects.map(function(r) {
+   return r.left;
+  })), T = rects[0].top, R = Math.max.apply(null, rects.map(function(r) {
+   return r.right;
+  })), B = rects[rects.length - 1].bottom;
+  var ov = el("div", "pk-turn"), W = R - L, H = B - T;
+  ov.style.cssText = "left:" + (L + x0) + "px;top:" + (T + y0) + "px;width:" + W + "px;height:" + H + "px";
+  var leaf = el("div", "pk-leaf"), front = el("div", "pk-face"), back = el("div", "pk-face back"), sx = 0, lw = W;
+  if (spread) {
+   var cv0 = PK.parts[0].cv, cw0 = cv0.offsetWidth, spine = PK.spread * PK.k;
+   sx = spine;
+   /* stehende Hälfte der alten Doppelseite, bis das Blatt sie verdeckt */
+   var st = el("div", "pk-face pk-stat");
+   st.style.cssText = "left:" + (dir > 0 ? 0 : spine) + "px;width:" + (dir > 0 ? spine : cw0 - spine) + "px";
+   st.append(dir > 0 ? pkCopy(cv0, 0, spine, spine, H) : pkCopy(cv0, spine, cw0 - spine, cw0 - spine, H));
+   ov.append(st);
+   lw = dir > 0 ? cw0 - spine : spine;
+   leaf.style.cssText = "left:" + (dir > 0 ? spine : 0) + "px;width:" + lw + "px;transform-origin:" + (dir > 0 ? "left" : "right") + " center";
+   front.append(dir > 0 ? pkCopy(cv0, spine, cw0 - spine, cw0 - spine, H) : pkCopy(cv0, 0, spine, spine, H));
+  } else {
+   leaf.style.cssText = "left:0;width:" + W + "px;transform-origin:" + (dir > 0 ? "left" : "right") + " center";
+   PK.parts.forEach(function(pt, i) {
+    var r = rects[i], cp = pkCopy(pt.cv, 0, r.width, r.width, r.height, r.left - L);
+    cp.style.top = r.top - T + "px";
+    front.append(cp);
+   });
+  }
+  front.append(el("div", "pk-shade"));
+  back.append(el("div", "pk-shade"));
+  leaf.append(front, back);
+  ov.append(leaf);
+  document.body.append(ov);
+  var t = {
+   dir: dir,
+   ov: ov,
+   leaf: leaf,
+   lw: lw,
+   p: 0,
+   y0: y0,
+   spread: spread,
+   shF: front.lastChild,
+   shB: back.lastChild
+  };
+  /* neue Seite darunter */
+  pkNav(dir);
+  window.scrollTo(x0, y0);
+  if (spread && PK.parts.length === 1 && PK.spread > 0) {
+   var nc = PK.parts[0].cv, ncw = nc.offsetWidth, ns = PK.spread * PK.k;
+   back.insertBefore(dir > 0 ? pkCopy(nc, 0, ns, lw, H) : pkCopy(nc, ns, ncw - ns, lw, H), back.firstChild);
+  }
+  pkTurnMove(t, 0);
+  return t;
+ }
+ function pkTurnMove(t, dx) {
+  t.p = Math.max(0, Math.min(1, -t.dir * dx / (t.lw * .95)));
+  var a = (t.dir > 0 ? -180 : 180) * t.p;
+  t.leaf.style.transform = "rotateY(" + a.toFixed(2) + "deg)";
+  var lift = Math.sin(t.p * Math.PI);
+  t.shF.style.opacity = (t.p * .55).toFixed(3);
+  t.shB.style.opacity = ((1 - t.p) * .45).toFixed(3);
+  t.leaf.style.boxShadow = "0 0 " + Math.round(30 * lift) + "px rgba(0, 0, 0, " + (.35 * lift).toFixed(3) + ")";
+ }
+ function pkTurnEnd(t, vx, cancel) {
+  var done = !cancel && (t.p > .33 || -t.dir * vx > .35);
+  var ms = Math.round(120 + 280 * (done ? 1 - t.p : t.p));
+  t.leaf.style.transition = "transform " + ms + "ms cubic-bezier(.25, .7, .3, 1), box-shadow " + ms + "ms";
+  t.shF.style.transition = t.shB.style.transition = "opacity " + ms + "ms";
+  requestAnimationFrame(function() {
+   pkTurnMove(t, done ? -t.dir * t.lw * .95 : 0);
+   t.leaf.style.boxShadow = "none";
+  });
+  setTimeout(function() {
+   if (!done) {
+    var y = window.scrollY;
+    pkNav(-t.dir);
+    window.scrollTo(0, y);
+   }
+   t.ov.remove();
+  }, ms + 40);
+ }
  /* Zoomen (20:34, ihr Wunsch: „damit ich gezielter und kleiner wo hinschreiben kann“): 1–3-fach, mit zwei Fingern oder der Lupe.
     Die Stelle unter den Fingern bzw. die Bildschirmmitte bleibt stehen. Seitlich verschieben: Finger (beim Schreiben) bzw. normal wischen. */
  function pkPartAt(x, y) {
@@ -19325,7 +19433,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (!pp) return;
    var rr = pp.cv.getBoundingClientRect(), er = PK.el.getBoundingClientRect();
    if (PK.tap) clearTimeout(PK.tap.lp);
-   if (PK.scroll) clearTimeout(PK.scroll.lp);
+   if (PK.scroll) {
+    clearTimeout(PK.scroll.lp);
+    if (PK.scroll.turn) pkTurnEnd(PK.scroll.turn, 0, true);
+   }
    if (PK.mdrag) {
     clearTimeout(PK.mdrag.lp);
     PK.cache[PK.key].marks = PK.mdrag.before;
@@ -19495,9 +19606,19 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    }
    if (PK.scroll) {
     var sc = PK.scroll, dx = e.clientX - sc.x0, dy = e.clientY - sc.y0, now = performance.now(), dt = now - sc.lt;
-    if (!sc.moved && (Math.abs(dx) > 7 || Math.abs(dy) > 7)) {
+    if (!sc.moved && (Math.abs(dx) > 9 || Math.abs(dy) > 9)) {
      sc.moved = true;
      clearTimeout(sc.lp);
+     /* Seitlich (und nicht gezoomt) = umblättern */
+     if (PK.zoom <= 1.01 && Math.abs(dx) > 1.5 * Math.abs(dy)) sc.turn = pkTurnStart(dx < 0 ? 1 : -1);
+    }
+    if (sc.turn) {
+     pkTurnMove(sc.turn, dx);
+     if (dt > 0) sc.vx = .6 * sc.vx + .4 * (e.clientX - sc.lx) / dt;
+     sc.lt = now;
+     sc.lx = e.clientX;
+     sc.ly = e.clientY;
+     return;
     }
     if (sc.moved) {
      window.scrollTo(0, sc.top - dy);
@@ -19586,7 +19707,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     var sc = PK.scroll;
     PK.scroll = null;
     clearTimeout(sc.lp);
-    if (!sc.done && e.type === "pointerup" && !sc.moved && Date.now() - sc.t < 450) pkTapAt(pt(e)); else if (sc.moved && e.type === "pointerup" && performance.now() - sc.lt < 90) fling(sc.vx, sc.vy);
+    if (sc.turn) pkTurnEnd(sc.turn, performance.now() - sc.lt < 90 ? sc.vx : 0, e.type !== "pointerup"); else if (!sc.done && e.type === "pointerup" && !sc.moved && Date.now() - sc.t < 450) pkTapAt(pt(e)); else if (sc.moved && e.type === "pointerup" && performance.now() - sc.lt < 90) fling(sc.vx, sc.vy);
    } else if (PK.erased) {
     var er = PK.erased;
     PK.erased = null;
@@ -20396,7 +20517,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    var t = e.touches[0];
    if (t.touchType === "stylus") return;
    if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
-   if (e.target && e.target.closest && e.target.closest(".daybar, #tray, .viewsw, .dash-otd, input, textarea, select, [contenteditable], .pk-fab, .pk-ub, .pk-tools, .pkv.is-writing, .pkv.is-zoom")) return;
+   if (e.target && e.target.closest && e.target.closest(".daybar, #tray, .viewsw, .dash-otd, input, textarea, select, [contenteditable], .pk-fab, .pk-ub, .pk-tools, .pkv")) return;
    sw = {
     x: t.clientX,
     y: t.clientY,
