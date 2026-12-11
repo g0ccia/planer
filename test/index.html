@@ -2007,7 +2007,7 @@ html.pb .pkv canvas { touch-action: none; }
 .pk-gut[hidden] { display: none; }
 html.pb .page.pk-hc { position: absolute !important; display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; min-height: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 html.pb #book { margin-top: -10px; }
-html.pb .pkv { padding-top: 0; }
+html.pb .pkv { padding-top: 0; touch-action: none; }
 .pk-strip { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
 .pk-sh { position: absolute; inset: 0; pointer-events: none; }
 .pk-cast { position: absolute; top: 0; height: 100%; pointer-events: none; opacity: 0; background: linear-gradient(90deg, rgba(30, 18, 8, 0.6), rgba(30, 18, 8, 0.22) 35%, rgba(30, 18, 8, 0)); }
@@ -19994,6 +19994,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var box = PK.el;
   var partOf = function(e) {
    for (var i = 0; i < PK.parts.length; i++) if (PK.parts[i].cv === e.target) return PK.parts[i];
+   /* Rand neben der Seite (seit die Tagesseite kleiner dargestellt wird): dort scrollt, zoomt und blättert der Finger auch */
+   if (e.target === box && e.pointerType === "touch") return pkPartAt(e.clientX, e.clientY);
    return null;
   };
   var pt = function(e, part) {
@@ -20105,6 +20107,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     if (ids.length >= 2) {
      /* Zwei Finger fast gleichzeitig und kein Stift im Spiel = zoomen; sonst eher der Handballen → nichts tun */
      if (ids.length === 2 && !PK.cur && !PK.erased && Date.now() - PK.lastPen > 600 && Math.abs(PK.tp[ids[1]][2] - PK.tp[ids[0]][2]) < 350) startPinch(ids);
+     return;
+    }
+    if (e.target === box) {
+     if (PK.pid == null) startScroll(e, part);
      return;
     }
    }
