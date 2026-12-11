@@ -1979,7 +1979,7 @@ html.pb .pkv canvas { border-radius: 0; box-shadow: none; }
 .pkv.is-stack canvas + canvas { margin-top: 18px; }
 .pkv.is-zoom { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .pkv.is-zoom::-webkit-scrollbar { display: none; }
-.pkv.is-zoom:not(.is-writing) canvas { touch-action: pan-x pan-y; }
+html.pb .pkv canvas { touch-action: none; }
 .pk-cover { width: 30px; height: 30px; margin: 0 2px; padding: 0; border-radius: 50%; border: 2px solid #F1E6CF; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); touch-action: manipulation; }
 .pk-cover[aria-pressed="true"] { box-shadow: 0 0 0 2px #F1E6CF, 0 0 0 4px #2B3A67; }
 .pk-zoom { min-width: 40px; height: 34px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: #2B3A67; display: inline-flex; align-items: center; gap: 4px; font: 500 12.5px Lora, Georgia, serif; touch-action: manipulation; }
@@ -17704,6 +17704,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     20:17: keine Reiter (Umschalter oben mit „Jahr“), Tag/Wetter nicht doppelt (Seite ohne Titel), kein Hinweistext, zugeklappt einseitig, aufgeklappt zweiseitig.
     20:20: Woche wieder als Zeitraster wie die normale Wochenansicht, mit Platz zum Schreiben in den Termin-Blöcken.
     20:33/20:34: Habits und Aufgaben direkt verschieben (Schreiben an, mit dem Finger ziehen), weihnachtlicher Einband, Zoomen (zwei Finger oder Lupe).
+    20:47: „Es setzt beim Schreiben immer wieder aus“ → beim Schreiben kein Neuzeichnen und kein Speichern zwischendurch, Striche stückweise zeichnen;
+           Zoom: zwei Finger zoomen und verschieben zugleich, ein Finger scrollt mit Schwung (auch seitlich, wenn gezoomt).
     Stift-Knopf unten rechts: antippen = Schreiben an/aus, lange drücken = Stifte, Farben, Stärke, Radierer, Papierton (nicht alles immer sichtbar – ihr Wunsch).
     Woche/Monat/Jahr: pkal/w-<Montag> | m-<JJJJ-MM> | y-<JJJJ> = { v, kind, key, w, h, strokes, at }.
     Tag: dieselbe Seite wie die Papier-Tagesseite (days/<Datum>.paper, JSON + PNG als Anhang), also auch im Editor und für Claude lesbar. */
@@ -17983,9 +17985,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (PK.dirtyKey && PK.dirtyKey !== PK.key) pkSave(true);
   PK.dirtyKey = PK.key;
   clearTimeout(PK.saveT);
+  var day = PK.key.charAt(0) === "d";
   PK.saveT = setTimeout(function() {
    pkSave(true);
-  }, PK.key.charAt(0) === "d" ? 2500 : 1500);
+  }, PK.writing ? day ? 15e3 : 5e3 : day ? 2e3 : 1500);
  }
  function pkRetry(key, ms) {
   if (!PK.dirtyKey) PK.dirtyKey = key;
@@ -18574,6 +18577,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkDraw() {
   var c = PK.cache[PK.key];
   if (!c || !PK.tpl) return;
+  PK.cDrawn = c;
   PK.parts.forEach(function(pt) {
    var ctx = pt.cv.getContext("2d"), f = PK.f;
    ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -18589,6 +18593,29 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
  }
 
+ function pkCtx(pt) {
+  var ctx = pt.cv.getContext("2d");
+  ctx.setTransform(PK.f, 0, 0, PK.f, -pt.x0 * PK.f, 0);
+  return ctx;
+ }
+ /* Was im Vordruck steckt – ändert sich nichts, wird er nicht neu gezeichnet (Neuzeichnen beim Schreiben ließ es „aussetzen“) */
+ function pkSig(key, c) {
+  var kd = key.charAt(0), arg = key.slice(2), days = [], i;
+  if (kd === "y") return "y" + Math.random();
+  if (kd === "d") days = [ arg ]; else if (kd === "w") for (i = 0; i < 7; i++) days.push(addDays(arg, i)); else {
+   var f = arg + "-01", st = weekStart(f), n = Math.ceil((pkDays(st, monthRange(f).last) + 1) / 7) * 7;
+   for (i = 0; i < n; i++) days.push(addDays(st, i));
+  }
+  try {
+   var td = today(), live = kd !== "m" && days.indexOf(td) >= 0 ? Math.floor(nowMin()) : "";
+   return td + "|" + live + "|" + JSON.stringify(days.map(function(ds) {
+    var dd = S.days.get(ds) || {}, list = S.loaded ? itemsFor(ds) : [];
+    return [ list, dd.wake, dd.bed, dd.bedNextDay, wxOf(ds), kd === "d" ? [ ppTodos(ds, list), (S.days.get(addDays(ds, -1)) || {}).bed, ouraOf(ds).sleepMin ] : 0 ];
+   })) + "|" + JSON.stringify(c.marks || 0);
+  } catch (e) {
+   return String(Math.random());
+  }
+ }
  function pkSnapTake(pt) {
   var sn = PK.snap || (PK.snap = document.createElement("canvas"));
   if (sn.width !== pt.cv.width) sn.width = pt.cv.width;
@@ -18666,23 +18693,38 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    });
   }
   PK.parts.length = ranges.length;
+  var resized = false;
   var cvs = PK.parts.map(function(pt, i) {
+   if (pt.x0 !== ranges[i][0] || pt.x1 !== ranges[i][1]) resized = true;
    pt.x0 = ranges[i][0];
    pt.x1 = ranges[i][1];
    var cw = Math.round((pt.x1 - pt.x0) * k), ch = Math.round(c.h * k), Wd = Math.round((pt.x1 - pt.x0) * PK.f), Hd = Math.round(c.h * PK.f);
    pt.cv.style.width = cw + "px";
    pt.cv.style.height = ch + "px";
-   if (pt.cv.width !== Wd) pt.cv.width = Wd;
-   if (pt.cv.height !== Hd) pt.cv.height = Hd;
+   if (pt.cv.width !== Wd) {
+    pt.cv.width = Wd;
+    resized = true;
+   }
+   if (pt.cv.height !== Hd) {
+    pt.cv.height = Hd;
+    resized = true;
+   }
    return pt.cv;
   });
   if (PK.el.childNodes.length !== cvs.length || cvs.some(function(cv, i) {
    return PK.el.childNodes[i] !== cv;
-  })) PK.el.replaceChildren.apply(PK.el, cvs);
+  })) {
+   PK.el.replaceChildren.apply(PK.el, cvs);
+   resized = true;
+  }
   PK.el.classList.toggle("is-stack", stack);
   PK.el.classList.toggle("is-zoom", PK.zoom > 1.01);
-  pkTplBuild(c);
-  pkDraw();
+  var sig = pkSig(key, c) + "|" + PK.f + "|" + PK.spread + "|" + c.w + "x" + c.h + "|" + INK_CREAM + "|" + PAP.fonts;
+  if (sig !== PK.sig || resized || !PK.tpl) {
+   pkTplBuild(c);
+   PK.sig = sig;
+   pkDraw();
+  } else if (c !== PK.cDrawn) pkDraw();
   PK.el.classList.toggle("is-writing", PK.writing);
   if (key.charAt(0) === "y") {
    $("#dt").textContent = "Jahresübersicht";
@@ -18710,6 +18752,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.mdrag = null;
   PK.pinch = null;
   PK.tp = {};
+  cancelAnimationFrame(PK.fling);
+  if (PK.el) PK.el.style.transform = "";
   if (PK.dirtyKey) pkSave(true);
  }
  function pkGo(h) {
@@ -18826,7 +18870,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  /* ---------- Stift-Knopf, Werkzeuge, Reiter ---------- */
  function pkWrite(on) {
   PK.writing = !!on;
-  if (!on) pkToolsClose();
+  if (!on) {
+   pkToolsClose();
+   if (PK.dirtyKey) pkSave(true);
+  }
   if (PK.el) PK.el.classList.toggle("is-writing", PK.writing);
   pkFabSync();
  }
@@ -18840,7 +18887,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var kd = inkKind(), er = PK.tool === "erase";
   PK.fab.classList.toggle("on", PK.writing);
   PK.fab.setAttribute("aria-pressed", PK.writing ? "true" : "false");
-  PK.fab.innerHTML = (er ? ICON_ERASE : kd.icon) + (er ? "" : '<span class="pk-dot" style="background:' + INKP.set[kd.k].color + '"></span>');
+  var fh = (er ? ICON_ERASE : kd.icon) + (er ? "" : '<span class="pk-dot" style="background:' + INKP.set[kd.k].color + '"></span>');
+  if (PK.fabHtml !== fh) PK.fab.innerHTML = PK.fabHtml = fh;
  }
  function pkTabsSync() {}
 
@@ -19043,6 +19091,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   document.addEventListener("visibilitychange", function() {
    if (document.hidden && PK.dirtyKey) pkSave(true);
   });
+  [ "gesturestart", "gesturechange" ].forEach(function(t) {
+   document.addEventListener(t, function(e) {
+    if (pkShown()) e.preventDefault();
+   }, {
+    passive: false
+   });
+  });
   var box = PK.el;
   var partOf = function(e) {
    for (var i = 0; i < PK.parts.length; i++) if (PK.parts[i].cv === e.target) return PK.parts[i];
@@ -19070,55 +19125,99 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     }
    }, 550);
   };
+  /* Seiten haben im Buch touch-action: none – Finger, Stift und zwei Finger laufen alle hier durch (20:47, ihre Meldung: Zoom „komisch“, Schreiben „setzt aus“).
+     Ein Finger: scrollen mit Schwung (gezoomt auch seitlich), tippen, lange drücken. Zwei Finger: zoomen und verschieben zugleich. Stift: schreiben (bei Schreiben an) bzw. tippen. */
+  var fling = function(vx, vy) {
+   cancelAnimationFrame(PK.fling);
+   if (Math.abs(vx) + Math.abs(vy) < .15) return;
+   var last = performance.now();
+   var step = function(now) {
+    var dt = Math.min(40, now - last);
+    last = now;
+    window.scrollBy(0, -vy * dt);
+    if (PK.zoom > 1.01) PK.el.scrollLeft -= vx * dt;
+    var fr = Math.pow(.995, dt);
+    vx *= fr;
+    vy *= fr;
+    if (Math.abs(vx) + Math.abs(vy) > .03) PK.fling = requestAnimationFrame(step);
+   };
+   PK.fling = requestAnimationFrame(step);
+  };
+  var startScroll = function(e, part) {
+   PK.pid = e.pointerId;
+   PK.cp = part;
+   PK.scroll = {
+    x0: e.clientX,
+    y0: e.clientY,
+    top: window.scrollY,
+    left: PK.el.scrollLeft,
+    t: Date.now(),
+    p: pt(e, part),
+    moved: false,
+    lt: performance.now(),
+    lx: e.clientX,
+    ly: e.clientY,
+    vx: 0,
+    vy: 0
+   };
+   longTap(PK.scroll);
+   try {
+    part.cv.setPointerCapture(e.pointerId);
+   } catch (x) {}
+  };
+  var startPinch = function(ids) {
+   var a0 = PK.tp[ids[0]], b0 = PK.tp[ids[1]], mx = (a0[0] + b0[0]) / 2, my = (a0[1] + b0[1]) / 2, pp = pkPartAt(mx, my);
+   if (!pp) return;
+   var rr = pp.cv.getBoundingClientRect(), er = PK.el.getBoundingClientRect();
+   if (PK.tap) clearTimeout(PK.tap.lp);
+   if (PK.scroll) clearTimeout(PK.scroll.lp);
+   if (PK.mdrag) {
+    clearTimeout(PK.mdrag.lp);
+    PK.cache[PK.key].marks = PK.mdrag.before;
+    pkTplBuild(PK.cache[PK.key]);
+    pkDraw();
+   }
+   PK.tap = PK.scroll = PK.mdrag = null;
+   PK.pid = null;
+   PK.pinch = {
+    ids: [ ids[0], ids[1] ],
+    d0: Math.max(10, Math.hypot(a0[0] - b0[0], a0[1] - b0[1])),
+    z0: PK.zoom,
+    z: PK.zoom,
+    m0: [ mx, my ],
+    m: [ mx, my ],
+    pi: PK.parts.indexOf(pp),
+    F: [ (mx - rr.left) / PK.k + pp.x0, (my - rr.top) / PK.k ]
+   };
+   PK.el.style.transformOrigin = mx - er.left + "px " + (my - er.top) + "px";
+  };
   box.addEventListener("pointerdown", function(e) {
    var part = partOf(e);
    if (!pkShown() || !part) return;
+   e.preventDefault();
+   cancelAnimationFrame(PK.fling);
    if (PK.swallow === e.pointerId) {
     PK.swallow = null;
-    e.preventDefault();
     return;
    }
-   if (e.pointerType === "touch" && !palm(e)) {
-    PK.tp[e.pointerId] = [ e.clientX, e.clientY ];
+   if (e.pointerType === "pen") PK.lastPen = Date.now();
+   if (e.pointerType === "touch") {
+    if (palm(e)) return;
+    PK.tp[e.pointerId] = [ e.clientX, e.clientY, Date.now() ];
+    if (PK.pinch) return;
     var ids = Object.keys(PK.tp);
-    if (ids.length === 2 && !PK.pinch) {
-     /* Zwei Finger: zoomen. Angefangene Dinge des ersten Fingers verwerfen. */
-     e.preventDefault();
-     var a0 = PK.tp[ids[0]], b0 = PK.tp[ids[1]], mx = (a0[0] + b0[0]) / 2, my = (a0[1] + b0[1]) / 2, pp = pkPartAt(mx, my), rr = pp.cv.getBoundingClientRect();
-     if (PK.tap) clearTimeout(PK.tap.lp);
-     if (PK.scroll) clearTimeout(PK.scroll.lp);
-     if (PK.mdrag) {
-      clearTimeout(PK.mdrag.lp);
-      PK.cache[PK.key].marks = PK.mdrag.before;
-     }
-     PK.tap = PK.scroll = PK.mdrag = PK.erased = null;
-     if (PK.cur) {
-      PK.cur = null;
-      pkDraw();
-     }
-     PK.pid = null;
-     PK.pinch = {
-      d0: Math.max(10, Math.hypot(a0[0] - b0[0], a0[1] - b0[1])),
-      z0: PK.zoom,
-      z: PK.zoom,
-      mx: mx,
-      my: my,
-      pi: PK.parts.indexOf(pp),
-      F: [ (mx - rr.left) / PK.k + pp.x0, (my - rr.top) / PK.k ]
-     };
-     PK.parts.forEach(function(pt) {
-      var r3 = pt.cv.getBoundingClientRect();
-      pt.cv.style.transformOrigin = mx - r3.left + "px " + (my - r3.top) + "px";
-     });
-     return;
-    }
-    if (PK.pinch) {
-     e.preventDefault();
+    if (ids.length >= 2) {
+     /* Zwei Finger fast gleichzeitig und kein Stift im Spiel = zoomen; sonst eher der Handballen → nichts tun */
+     if (ids.length === 2 && !PK.cur && !PK.erased && Date.now() - PK.lastPen > 600 && Math.abs(PK.tp[ids[1]][2] - PK.tp[ids[0]][2]) < 350) startPinch(ids);
      return;
     }
    }
    if (!PK.writing) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.pointerType === "touch") {
+     if (PK.pid == null) startScroll(e, part);
+     return;
+    }
     PK.tap = {
      id: e.pointerId,
      x: e.clientX,
@@ -19130,10 +19229,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     longTap(PK.tap);
     return;
    }
-   e.preventDefault();
    var c = PK.cache[PK.key];
    if (e.pointerType === "pen") {
-    PK.lastPen = Date.now();
     if (INKP.finger && !INKP.fingerSet) {
      INKP.finger = false;
      inkPrefsSave();
@@ -19147,23 +19244,17 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    }
    if (PK.pid != null) return;
    PK.cp = part;
-   if (e.pointerType === "touch" && (!INKP.finger || palm(e))) {
-    if (palm(e)) return;
-    PK.pid = e.pointerId;
+   if (e.pointerType === "touch" && !INKP.finger) {
     var p0 = pt(e, part), dh = PK.key.charAt(0) === "d" ? pkDragHit(p0) : null;
-    if (dh) {
+    if (dh && c && !c.loading && !c.err) {
      /* Habit oder Aufgabe mit dem Finger ziehen = aufkleben; zurück in die rechte Spalte = wieder in der Liste (wie im Editor) */
-     var cc = PK.cache[PK.key];
-     if (!cc || cc.loading || cc.err) {
-      PK.pid = null;
-      return;
-     }
-     cc.marks = cc.marks || {};
+     PK.pid = e.pointerId;
+     c.marks = c.marks || {};
      var md = PK.mdrag = {
       id: dh.toggle,
       p0: p0,
       c0: [ dh.ax, dh.ay ],
-      before: JSON.parse(JSON.stringify(cc.marks)),
+      before: JSON.parse(JSON.stringify(c.marks)),
       moved: false,
       t0: Date.now()
      };
@@ -19178,19 +19269,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      } catch (x) {}
      return;
     }
-    PK.scroll = {
-     x0: e.clientX,
-     y0: e.clientY,
-     top: window.scrollY,
-     t: Date.now(),
-     p: pt(e, part),
-     left: PK.el.scrollLeft,
-     moved: false
-    };
-    longTap(PK.scroll);
-    try {
-     part.cv.setPointerCapture(e.pointerId);
-    } catch (x) {}
+    startScroll(e, part);
     return;
    }
    if (!c || c.loading || c.err) {
@@ -19215,21 +19294,24 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    };
    if (kd.t) PK.cur.t = kd.t;
    PK.curT0 = Date.now();
-   pkSnapTake(part);
-   pkLive(PK.cur, part);
+   /* Stift und Füller: nur das neue Stück zeichnen (schnell); Bleistift und Textmarker sind durchscheinend → Ausschnitt neu aufbauen */
+   PK.inc = !PK.cur.t || PK.cur.t === "f";
+   if (!PK.inc) {
+    pkSnapTake(part);
+    pkLive(PK.cur, part);
+   }
   });
   box.addEventListener("pointermove", function(e) {
    if (e.pointerType === "touch" && PK.tp[e.pointerId]) {
-    PK.tp[e.pointerId] = [ e.clientX, e.clientY ];
+    PK.tp[e.pointerId][0] = e.clientX;
+    PK.tp[e.pointerId][1] = e.clientY;
     if (PK.pinch) {
      e.preventDefault();
-     var ids = Object.keys(PK.tp);
-     if (ids.length >= 2) {
-      var a1 = PK.tp[ids[0]], b1 = PK.tp[ids[1]], pz = PK.pinch;
+     var pz = PK.pinch, a1 = PK.tp[pz.ids[0]], b1 = PK.tp[pz.ids[1]];
+     if (a1 && b1) {
       pz.z = Math.max(1, Math.min(3, pz.z0 * Math.hypot(a1[0] - b1[0], a1[1] - b1[1]) / pz.d0));
-      PK.parts.forEach(function(ptp) {
-       ptp.cv.style.transform = "scale(" + (pz.z / pz.z0).toFixed(3) + ")";
-      });
+      pz.m = [ (a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2 ];
+      PK.el.style.transform = "translate(" + Math.round(pz.m[0] - pz.m0[0]) + "px, " + Math.round(pz.m[1] - pz.m0[1]) + "px) scale(" + (pz.z / pz.z0).toFixed(3) + ")";
      }
      return;
     }
@@ -19257,15 +19339,22 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     return;
    }
    if (PK.scroll) {
-    var dx = e.clientX - PK.scroll.x0, dy = e.clientY - PK.scroll.y0;
-    if (Math.abs(dx) > 7 || Math.abs(dy) > 7) {
-     PK.scroll.moved = true;
-     clearTimeout(PK.scroll.lp);
+    var sc = PK.scroll, dx = e.clientX - sc.x0, dy = e.clientY - sc.y0, now = performance.now(), dt = now - sc.lt;
+    if (!sc.moved && (Math.abs(dx) > 7 || Math.abs(dy) > 7)) {
+     sc.moved = true;
+     clearTimeout(sc.lp);
     }
-    if (PK.scroll.moved) {
-     window.scrollTo(0, PK.scroll.top - dy);
-     if (PK.scroll.left != null) PK.el.scrollLeft = PK.scroll.left - dx;
+    if (sc.moved) {
+     window.scrollTo(0, sc.top - dy);
+     if (PK.zoom > 1.01) PK.el.scrollLeft = sc.left - dx;
+     if (dt > 0) {
+      sc.vx = .6 * sc.vx + .4 * (e.clientX - sc.lx) / dt;
+      sc.vy = .6 * sc.vy + .4 * (e.clientY - sc.ly) / dt;
+     }
     }
+    sc.lt = now;
+    sc.lx = e.clientX;
+    sc.ly = e.clientY;
     return;
    }
    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
@@ -19278,27 +19367,30 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    }
    if (!PK.cur) return;
    if (e.pointerType === "pen") PK.lastPen = Date.now();
-   var q = PK.cur.p, add = false;
+   var q = PK.cur.p, add = false, ictx = PK.inc ? pkCtx(PK.cp) : null;
    evs.forEach(function(ev) {
     var p = pt(ev), n = q.length, ddx = p[0] - q[n - 2], ddy = p[1] - q[n - 1];
     if (ddx * ddx + ddy * ddy < .36) return;
     q.push(r1(p[0]), r1(p[1]));
     add = true;
+    if (ictx) inkSeg(ictx, PK.cur);
    });
-   if (add) pkLive(PK.cur, PK.cp);
+   if (add && !ictx) pkLive(PK.cur, PK.cp);
   });
   var end = function(e) {
    if (e.pointerType === "touch" && PK.tp[e.pointerId]) {
     delete PK.tp[e.pointerId];
     if (PK.pinch) {
-     if (!PK.pinch.done) {
-      var pz = PK.pinch;
+     var pz = PK.pinch;
+     if (!pz.done) {
       pz.done = true;
-      pkPinchCancel();
-      pkZoomTo(pz.z, pz.mx, pz.my, pz.F, pz.pi);
+      PK.el.style.transform = "";
+      PK.el.style.transformOrigin = "";
+      pkZoomTo(pz.z, pz.m[0], pz.m[1], pz.F, pz.pi);
       pkToolsRender();
      }
      if (!Object.keys(PK.tp).length) PK.pinch = null;
+     PK.pid = null;
      return;
     }
    }
@@ -19306,7 +19398,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     var tp = PK.tap;
     PK.tap = null;
     clearTimeout(tp.lp);
-    if (!tp.done && e.type === "pointerup" && !PK.writing && Math.abs(e.clientX - tp.x) <= 9 && Math.abs(e.clientY - tp.y) <= 9 && Date.now() - tp.t < 700) pkTapAt(pt(e, tp.part));
+    if (!tp.done && e.type === "pointerup" && Math.abs(e.clientX - tp.x) <= 9 && Math.abs(e.clientY - tp.y) <= 9 && Date.now() - tp.t < 700) pkTapAt(pt(e, tp.part));
     return;
    }
    if (PK.pid !== e.pointerId) return;
@@ -19339,7 +19431,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     var sc = PK.scroll;
     PK.scroll = null;
     clearTimeout(sc.lp);
-    if (!sc.done && e.type === "pointerup" && !sc.moved && Date.now() - sc.t < 450) pkTapAt(pt(e));
+    if (!sc.done && e.type === "pointerup" && !sc.moved && Date.now() - sc.t < 450) pkTapAt(pt(e)); else if (sc.moved && e.type === "pointerup" && performance.now() - sc.lt < 90) fling(sc.vx, sc.vy);
    } else if (PK.erased) {
     var er = PK.erased;
     PK.erased = null;
@@ -19370,7 +19462,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     });
     PK.redo = [];
     pkDirty();
-    pkDraw();
+    /* Nur wo nötig neu zeichnen: Textmarker gehört unter die Schrift, ein Punkt ist noch nicht zu sehen */
+    if (s.t === "m") pkDraw(); else if (inkDot(s.p)) inkStroke(pkCtx(PK.cp), s);
    }
    if (PK.later) renderPk(); else pkFabSync();
    pkToolsRender();
@@ -19389,7 +19482,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   /* Strich bei der aktuellen Uhrzeit auf der heutigen Tagesseite */
   setInterval(function() {
-   if (pkShown() && PK.key === "d-" + today() && PK.pid == null && !document.hidden && !INK) renderPk();
+   if (pkShown() && (PK.key === "d-" + today() || PK.key === "w-" + weekStart(today())) && PK.pid == null && !PK.writing && !document.hidden && !INK) renderPk();
   }, 6e4);
  }
  function pkToggle(on) {
