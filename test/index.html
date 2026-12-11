@@ -1975,6 +1975,13 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-sw { width: 20px; height: 20px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, 0.18); }
 .pk-sw-c { border-radius: 50%; }
 .pk-img { margin-left: auto; }
+.pk-fold svg { width: 18px; height: 18px; flex: none; }
+.pk-subrow .pk-lb { height: 32px; padding: 0 11px; font-size: 12.5px; }
+.pk-lb[aria-pressed="true"] { background: rgba(43, 58, 103, 0.13); }
+.pk-lb:disabled { opacity: 0.4; }
+.pk-ibar { flex-wrap: wrap; justify-content: center; row-gap: 6px; width: min(420px, calc(100% - 24px)); }
+.pk-ibar .pk-lbl { flex: 1 1 100%; text-align: center; }
+.pk-stk { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; max-width: 680px; margin: 0 auto; height: min(56vh, 470px); }
 .pk-subrow { padding: 6px 4px 2px; border-top: 1px dashed rgba(110, 84, 50, 0.3); flex-wrap: wrap; row-gap: 6px; }
 .pk-lbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 22; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 8px 10px; border-radius: 14px; background: #F1E6CF; border: 1px solid rgba(110, 84, 50, 0.3); box-shadow: 0 6px 20px rgba(20, 20, 40, 0.3); color: #2B3A67; }
 .pk-lbar[hidden] { display: none; }
@@ -1995,6 +2002,9 @@ html.pb .pkv canvas { touch-action: none; }
 .pk-leaf { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
 .pk-face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .pk-face.back { transform: rotateY(180deg); }
+.pk-strip { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
+.pk-sh { position: absolute; inset: 0; pointer-events: none; }
+.pk-cast { position: absolute; top: 0; height: 100%; pointer-events: none; opacity: 0; background: linear-gradient(90deg, rgba(30, 18, 8, 0.6), rgba(30, 18, 8, 0.22) 35%, rgba(30, 18, 8, 0)); }
 .pk-shade { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(90deg, rgba(40, 25, 10, 0.32), rgba(40, 25, 10, 0.05) 55%, rgba(40, 25, 10, 0.22)); }
 .pk-cover { width: 30px; height: 30px; margin: 0 2px; padding: 0; border-radius: 50%; border: 2px solid #F1E6CF; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); touch-action: manipulation; }
 .pk-cover[aria-pressed="true"] { box-shadow: 0 0 0 2px #F1E6CF, 0 0 0 4px #2B3A67; }
@@ -13305,8 +13315,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function inkImgLocal(im, pt) {
   return im.r ? inkRotP(pt, inkImgC(im), -im.r * Math.PI / 180) : pt;
  }
- function inkRotKnob(im) {
-  var k = INK.k, c = inkImgC(im), a = (im.r || 0) * Math.PI / 180, d = 30 / k;
+ function inkRotKnob(im, kk) {
+  var k = kk || INK.k, c = inkImgC(im), a = (im.r || 0) * Math.PI / 180, d = 30 / k;
   var top = inkRotP([ c[0], im.y - d ], c, a);
   if (top[1] >= 10 / k) return {
    p: top,
@@ -13399,8 +13409,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ctx.restore();
   }
  }
- function inkSelDraw(ctx, im) {
-  var k = INK.k, r = 6.5 / k, kn = inkRotKnob(im), ea = -.3 * Math.PI, er = 5 / k;
+ function inkSelDraw(ctx, im, kk) {
+  var k = kk || INK.k, r = 6.5 / k, kn = inkRotKnob(im, k), ea = -.3 * Math.PI, er = 5 / k;
   ctx.save();
   ctx.strokeStyle = "#E8742A";
   ctx.fillStyle = "#FFFDFA";
@@ -13463,11 +13473,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }
   return false;
  }
- function inkImgHandle(im, pt) {
-  var kn = inkRotKnob(im);
-  if (Math.hypot(pt[0] - kn.p[0], pt[1] - kn.p[1]) <= 18 / INK.k) return "rot";
+ function inkImgHandle(im, pt, kk) {
+  var k = kk || INK.k, kn = inkRotKnob(im, k);
+  if (Math.hypot(pt[0] - kn.p[0], pt[1] - kn.p[1]) <= 18 / k) return "rot";
   pt = inkImgLocal(im, pt);
-  var r = 16 / INK.k, xs = [ im.x, im.x + im.w / 2, im.x + im.w ], ys = [ im.y, im.y + im.h / 2, im.y + im.h ];
+  var r = 16 / k, xs = [ im.x, im.x + im.w / 2, im.x + im.w ], ys = [ im.y, im.y + im.h / 2, im.y + im.h ];
   for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) {
    if (i === 1 && j === 1) continue;
    if (Math.abs(pt[0] - xs[i]) <= r && Math.abs(pt[1] - ys[j]) <= r) return [ i, j ];
@@ -13477,6 +13487,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function inkImgDrag(pt) {
   var d = INK.drag, im = INK.imgs[INK.sel];
   if (!d || !im) return;
+  inkImgDragCore(d, im, pt);
+  inkDraw();
+ }
+ /* Ziehen an Bild, Ecke, Seitenmitte oder Drehkreis – genutzt vom Editor und vom Papierbuch */
+ function inkImgDragCore(d, im, pt) {
   var dx = pt[0] - d.p0[0], dy = pt[1] - d.p0[1], o = d.o, MIN = 24;
   if (Math.abs(dx) + Math.abs(dy) > 1) d.moved = true;
   var c0 = [ o.x + o.w / 2, o.y + o.h / 2 ], ra = (o.r || 0) * Math.PI / 180;
@@ -13488,7 +13503,6 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    deg = Math.round(deg * 10) / 10;
    if (deg <= -180) deg += 360;
    if (deg) im.r = deg; else delete im.r;
-   inkDraw();
    return;
   }
   if (d.h && ra) {
@@ -13548,7 +13562,6 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    im.x = r1(cw[0] - im.w / 2);
    im.y = r1(cw[1] - im.h / 2);
   }
-  inkDraw();
  }
  function inkImgDragEnd() {
   var d = INK.drag;
@@ -14279,10 +14292,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var p = $("#inkStk");
   if (p) p.remove();
  }
- function inkStkOpen() {
-  if (!INK) return;
+ function inkStkOpen(o) {
+  if (!o && !INK) return;
   inkStkClose();
-  var p = el("div", "ink-stk");
+  var p = el("div", o ? "ink-stk pk-stk" : "ink-stk");
   p.id = "inkStk";
   p.setAttribute("role", "dialog");
   p.setAttribute("aria-label", "Sticker");
@@ -14335,7 +14348,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      wb.append(wc);
      wb.addEventListener("click", function() {
       inkStkClose();
-      inkInsertWashi(t);
+      if (o) o.washi(t); else inkInsertWashi(t);
      });
      grid.append(wb);
     });
@@ -14353,7 +14366,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     b.append(im);
     b.addEventListener("click", function() {
      inkStkClose();
-     inkInsertSticker(it);
+     if (o) o.sticker(it); else inkInsertSticker(it);
     });
     grid.append(b);
    });
@@ -14370,7 +14383,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   head.append(tabs, x);
   p.append(head, grid);
-  $("#ink").append(p);
+  (o ? document.body : $("#ink")).append(p);
   show();
   var cur = tabs.querySelector('[aria-pressed="true"]');
   if (cur && cur.scrollIntoView) cur.scrollIntoView({
@@ -17728,6 +17741,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     Woche/Monat/Jahr: pkal/w-<Montag> | m-<JJJJ-MM> | y-<JJJJ> = { v, kind, key, w, h, strokes, at }.
     Tag: dieselbe Seite wie die Papier-Tagesseite (days/<Datum>.paper, JSON + PNG als Anhang), also auch im Editor und für Claude lesbar. */
  var PK = {
+  top: 0,
   on: false,
   tone: 2,
   year: false,
@@ -17917,15 +17931,17 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    w: doc.w,
    h: doc.h,
    strokes: doc.strokes.filter(pkValid),
+   imgs: inkImgsFrom(doc.imgs),
    at: doc.at || ""
   } : {
    w: 0,
    h: 0,
    strokes: [],
+   imgs: [],
    at: ""
   };
   /* Solange nichts drauf steht, passt sich die Größe an (wie die Papier-Tagesseite) */
-  if (!c.strokes.length && PK.dirtyKey !== key) {
+  if (!c.strokes.length && !(c.imgs && c.imgs.length) && PK.dirtyKey !== key) {
    var sz = pkSize();
    c.w = sz.w;
    c.h = sz.h;
@@ -17990,6 +18006,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     w: d.w,
     h: d.h,
     strokes: (d.strokes || []).filter(pkValid),
+    imgs: inkImgsFrom(d.imgs),
     at: d.at || ""
    };
    if (key === PK.key) {
@@ -18036,6 +18053,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    w: c.w,
    h: c.h,
    strokes: c.strokes.map(pkClean),
+   imgs: c.imgs && c.imgs.length ? inkImgsClone(c.imgs) : [],
    at: at,
    updatedAt: at
   }).catch(function() {
@@ -18557,6 +18575,27 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    stack: kd !== "m"
   };
  }
+ /* Tagesseite: Der leere Streifen oben (dort steht in der normalen Papier-Ansicht Datum und Wetter) wird im Buch abgeschnitten
+    (11.12.2026, 21:05, ihr Wunsch: „den freien Platz da bisschen kleiner machen, damit mehr von der Zeitleiste drauf passt“).
+    Die Seite selbst bleibt gleich, damit Geschriebenes in beiden Ansichten an derselben Stelle steht. Liegt dort schon etwas
+    (Striche, Bilder, verschobene Habits), bleibt so viel stehen, dass es sichtbar ist. */
+ function pkTop(key, c) {
+  if (key.charAt(0) !== "d" || !c) return 0;
+  var s = Math.max(.85, Math.min(1.3, c.w / 540)), t = Math.round(16 * s) + 13 * s;
+  (c.strokes || []).forEach(function(x) {
+   var p = x.p || [], r = (x.s || 2) / 2 + 4;
+   for (var j = 1; j < p.length; j += 2) if (p[j] - r < t) t = p[j] - r;
+  });
+  (c.imgs || []).forEach(function(im) {
+   if (isNum(im.y) && im.y - 4 < t) t = im.y - 4;
+  });
+  var mk = c.marks || {};
+  Object.keys(mk).forEach(function(id) {
+   var m = mk[id];
+   if (Array.isArray(m) && isNum(m[1]) && m[1] - 24 * s < t) t = m[1] - 24 * s;
+  });
+  return Math.max(0, Math.round(t));
+ }
  function pkTplBuild(c) {
   var t = PK.tpl || (PK.tpl = document.createElement("canvas")), W = Math.round(c.w * PK.f), H = Math.round(c.h * PK.f);
   if (t.width !== W) t.width = W;
@@ -18599,8 +18638,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.parts.forEach(function(pt) {
    var ctx = pt.cv.getContext("2d"), f = PK.f;
    ctx.setTransform(1, 0, 0, 1, 0, 0);
-   ctx.drawImage(PK.tpl, Math.round(pt.x0 * f), 0, pt.cv.width, pt.cv.height, 0, 0, pt.cv.width, pt.cv.height);
-   ctx.setTransform(f, 0, 0, f, -pt.x0 * f, 0);
+   ctx.drawImage(PK.tpl, Math.round(pt.x0 * f), Math.round(PK.top * f), pt.cv.width, pt.cv.height, 0, 0, pt.cv.width, pt.cv.height);
+   ctx.setTransform(f, 0, 0, f, -pt.x0 * f, -PK.top * f);
    if (c.imgs && c.imgs.length) inkImgsDraw(ctx, c.imgs);
    c.strokes.forEach(function(x) {
     if (x.t === "m") inkStroke(ctx, x);
@@ -18609,12 +18648,16 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     if (x.t !== "m") inkStroke(ctx, x);
    });
    if (PK.lsel) pkSelDraw(ctx);
+   if (PK.tool === "img" && PK.writing) {
+    var si = pkImgSel();
+    if (si) inkSelDraw(ctx, si, PK.k);
+   }
   });
  }
 
  function pkCtx(pt) {
   var ctx = pt.cv.getContext("2d");
-  ctx.setTransform(PK.f, 0, 0, PK.f, -pt.x0 * PK.f, 0);
+  ctx.setTransform(PK.f, 0, 0, PK.f, -pt.x0 * PK.f, -PK.top * PK.f);
   return ctx;
  }
  /* Was im Vordruck steckt – ändert sich nichts, wird er nicht neu gezeichnet (Neuzeichnen beim Schreiben ließ es „aussetzen“) */
@@ -18654,8 +18697,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (p[j + 1] < y0) y0 = p[j + 1];
    if (p[j + 1] > y1) y1 = p[j + 1];
   }
-  var pad = s.s / 2 + 3, bx = Math.max(0, Math.floor((x0 - ox - pad) * f)), by = Math.max(0, Math.floor((y0 - pad) * f));
-  var bw = Math.min(cv.width, Math.ceil((x1 - ox + pad) * f)) - bx, bh = Math.min(cv.height, Math.ceil((y1 + pad) * f)) - by;
+  var pad = s.s / 2 + 3, bx = Math.max(0, Math.floor((x0 - ox - pad) * f)), by = Math.max(0, Math.floor((y0 - PK.top - pad) * f));
+  var bw = Math.min(cv.width, Math.ceil((x1 - ox + pad) * f)) - bx, bh = Math.min(cv.height, Math.ceil((y1 - PK.top + pad) * f)) - by;
   if (bw <= 0 || bh <= 0 || !PK.snap) return;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -18663,7 +18706,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   ctx.rect(bx, by, bw, bh);
   ctx.clip();
   ctx.drawImage(PK.snap, bx, by, bw, bh, bx, by, bw, bh);
-  ctx.setTransform(f, 0, 0, f, -ox * f, 0);
+  ctx.setTransform(f, 0, 0, f, -ox * f, -PK.top * f);
   inkStroke(ctx, s);
   ctx.restore();
  }
@@ -18671,7 +18714,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function renderPk() {
   var sec = $("#book");
   pkEnsure();
-  if (PK.pid != null && (PK.cur || PK.mdrag || PK.erased || PK.lasso || PK.ldrag)) {
+  if (PK.pid != null && (PK.cur || PK.mdrag || PK.erased || PK.lasso || PK.ldrag || PK.idrag)) {
    PK.later = true;
    return;
   }
@@ -18686,6 +18729,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    PK.el && (PK.el.scrollLeft = 0);
    PK.lsel = null;
    pkLbarSync();
+   PK.isel = null;
+   PK.idrag = null;
   }
   var c = pkPage(key);
   if (c !== PK.c) {
@@ -18706,6 +18751,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.k = k;
   PK.f = dpr * k;
   PK.spread = stack ? 0 : sp.x;
+  PK.top = pkTop(key, c);
   while (PK.parts.length < ranges.length) {
    var cv = document.createElement("canvas");
    cv.setAttribute("aria-label", "Papierbuch-Seite");
@@ -18719,7 +18765,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (pt.x0 !== ranges[i][0] || pt.x1 !== ranges[i][1]) resized = true;
    pt.x0 = ranges[i][0];
    pt.x1 = ranges[i][1];
-   var cw = Math.round((pt.x1 - pt.x0) * k), ch = Math.round(c.h * k), Wd = Math.round((pt.x1 - pt.x0) * PK.f), Hd = Math.round(c.h * PK.f);
+   var cw = Math.round((pt.x1 - pt.x0) * k), ch = Math.round((c.h - PK.top) * k), Wd = Math.round((pt.x1 - pt.x0) * PK.f), Hd = Math.round((c.h - PK.top) * PK.f);
    pt.cv.style.width = cw + "px";
    pt.cv.style.height = ch + "px";
    if (pt.cv.width !== Wd) {
@@ -18777,6 +18823,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (PK.el) PK.el.style.transform = "";
   PK.lsel = PK.lasso = PK.ldrag = null;
   if (PK.lbar) PK.lbar.hidden = true;
+  PK.idrag = PK.isel = null;
+  if (PK.ibar) PK.ibar.hidden = true;
+  inkStkClose();
   if (PK.dirtyKey) pkSave(true);
  }
  function pkGo(h) {
@@ -18847,7 +18896,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var st = c.strokes;
   PK.lsel = null;
   pkLbarSync();
-  if (a.a === "marks") {
+  PK.isel = null;
+  if (a.a === "iadd") {
+   var ia = c.imgs ? c.imgs.indexOf(a.im) : -1;
+   if (ia >= 0) c.imgs.splice(ia, 1);
+  } else if (a.a === "img1") pkImgSet(a.im, a.b); else if (a.a === "marks") {
    c.marks = JSON.parse(JSON.stringify(a.b));
    pkTplBuild(c);
   } else if (a.a === "move") pkShift({
@@ -18866,6 +18919,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   pkDirty();
   pkDraw();
   pkFabSync();
+  pkIbarSync();
   pkToolsRender();
  }
 
@@ -18875,7 +18929,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var st = c.strokes;
   PK.lsel = null;
   pkLbarSync();
-  if (a.a === "marks") {
+  PK.isel = null;
+  if (a.a === "iadd") (c.imgs || (c.imgs = [])).push(a.im); else if (a.a === "img1") pkImgSet(a.im, a.f); else if (a.a === "marks") {
    c.marks = JSON.parse(JSON.stringify(a.f));
    pkTplBuild(c);
   } else if (a.a === "move") pkShift({
@@ -18897,6 +18952,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   pkDirty();
   pkDraw();
   pkFabSync();
+  pkIbarSync();
   pkToolsRender();
  }
 
@@ -18937,6 +18993,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }
   if (PK.el) PK.el.classList.toggle("is-writing", PK.writing);
   pkFabSync();
+  pkIbarSync();
  }
  function pkFabSync() {
   if (!PK.fab) return;
@@ -18945,10 +19002,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.ub.hidden = !show || !PK.writing;
   PK.ub.disabled = !PK.undo.length;
   if (!show) return;
-  var kd = inkKind(), er = PK.tool === "erase", la = PK.tool === "lasso";
+  var kd = inkKind(), er = PK.tool === "erase", la = PK.tool === "lasso", ig = PK.tool === "img";
   PK.fab.classList.toggle("on", PK.writing);
   PK.fab.setAttribute("aria-pressed", PK.writing ? "true" : "false");
-  var fh = (er ? ICON_ERASE : la ? ICON_LASSO : kd.icon) + (er || la ? "" : '<span class="pk-dot" style="background:' + INKP.set[kd.k].color + '"></span>');
+  var fh = (er ? ICON_ERASE : la ? ICON_LASSO : ig ? ICON_IMG : kd.icon) + (er || la || ig ? "" : '<span class="pk-dot" style="background:' + INKP.set[kd.k].color + '"></span>');
   if (PK.fabHtml !== fh) PK.fab.innerHTML = PK.fabHtml = fh;
  }
  function pkTabsSync() {}
@@ -18964,7 +19021,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkToolsRender() {
   var tl = PK.tools;
   if (!tl || tl.hidden) return;
-  var kd = inkKind(), set = INKP.set[kd.k], er = PK.tool === "erase", la = PK.tool === "lasso", pen = !er && !la;
+  var kd = inkKind(), set = INKP.set[kd.k], er = PK.tool === "erase", la = PK.tool === "lasso", im = PK.tool === "img", pen = !er && !la && !im;
   /* Knopf: Tippen = fn, lange drücken (0,45 s) = fnLong (falls da) */
   var btn = function(cls, html, label, on, fn, dis, fnLong) {
    var b = document.createElement("button"), lp = null, long = false;
@@ -19007,6 +19064,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    return function() {
     fn();
     if (PK.tool !== "lasso") pkLselClear();
+    if (PK.tool !== "img") {
+     PK.isel = null;
+     pkIbarSync();
+     pkDraw();
+    }
     inkPrefsSave();
     pkWrite(true);
     pkToolsRender();
@@ -19059,24 +19121,22 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    pkToolsRender();
   }));
   var lb = el("span", "pk-lbl");
-  lb.textContent = er ? "Radierer" : la ? "Lasso" : kd.name;
+  lb.textContent = er ? "Radierer" : la ? "Lasso" : im ? "Bild" : kd.name;
   r4.append(lb);
   rows.push(r1, r2, r3, r4);
   /* Papier und Einband zusammengeklappt (21:01, ihr Wunsch): antippen oder lange drücken = Auswahl aufklappen */
   var tog = function(k) {
    return function() {
-    PK.sub = PK.sub === k ? "" : k;
+    PK.fold = PK.fold === k ? "" : k;
     pkToolsRender();
    };
   };
-  var tb = btn("pk-fold", '<span class="pk-sw" style="background:' + (PB_TONES[PK.tone] || PB_TONES[2]).paper + '"></span>Papier', "Papierton – antippen oder lange drücken zum Wählen", PK.sub === "paper", tog("paper"), false, tog("paper"));
-  var cb = btn("pk-fold", '<span class="pk-sw pk-sw-c" style="background:' + pkCoverColor() + '"></span>Einband', "Einband – antippen oder lange drücken zum Wählen", PK.sub === "cover", tog("cover"), false, tog("cover"));
+  var tb = btn("pk-fold", '<span class="pk-sw" style="background:' + (PB_TONES[PK.tone] || PB_TONES[2]).paper + '"></span>Papier', "Papierton – antippen oder lange drücken zum Wählen", PK.fold === "paper", tog("paper"), false, tog("paper"));
+  var cb = btn("pk-fold", '<span class="pk-sw pk-sw-c" style="background:' + pkCoverColor() + '"></span>Einband', "Einband – antippen oder lange drücken zum Wählen", PK.fold === "cover", tog("cover"), false, tog("cover"));
   r5.append(tb, cb);
-  if (PK.key.charAt(0) === "d") r5.append(btn("pk-tb pk-img", ICON_IMG, "Bilder, Sticker und Washi (Editor der Tagesseite)", null, function() {
-   pkMore("img");
-  }));
+  r5.append(btn("pk-fold pk-img", ICON_IMG + "Bild", "Bilder, Sticker und Washi – antippen oder lange drücken", PK.fold === "img" || PK.tool === "img", tog("img"), false, tog("img")));
   rows.push(r5);
-  if (PK.sub === "paper") {
+  if (PK.fold === "paper") {
    var rp = el("div", "pk-row pk-subrow");
    [ 1, 2, 3 ].forEach(function(n) {
     rp.append(btn("pk-tone", "", PB_TONES[n].name, PK.tone === n, function() {
@@ -19087,7 +19147,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     rp.append(el("span", "pk-lbl pk-lbl0", PB_TONES[n].name));
    });
    rows.push(rp);
-  } else if (PK.sub === "cover") {
+  } else if (PK.fold === "cover") {
    var rc = el("div", "pk-row pk-subrow");
    Object.keys(PB_COVERS).forEach(function(kc) {
     rc.append(btn("pk-cover", "", PB_COVERS[kc].name, PK.cover === kc, function() {
@@ -19098,6 +19158,31 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     rc.append(el("span", "pk-lbl pk-lbl0", PB_COVERS[kc].name.replace(" (weihnachtlich)", "")));
    });
    rows.push(rc);
+  } else if (PK.fold === "img") {
+   var ri = el("div", "pk-row pk-subrow");
+   ri.append(btn("pk-lb", "+ Bild", "Bild aus Fotos oder Dateien einfügen", null, function() {
+    pkToolsClose();
+    pkImgPick();
+   }), btn("pk-lb", "Einsetzen", "Bild aus der Zwischenablage einsetzen", null, function() {
+    pkToolsClose();
+    pkImgPaste();
+   }));
+   if (S.stickers && S.stickers.length) ri.append(btn("pk-lb", "Sticker", "Sticker auswählen", null, function() {
+    pkStk();
+   }));
+   ri.append(btn("pk-lb", "Washi", "Washi auswählen", null, function() {
+    pkStk("_washi");
+   }), btn("pk-lb", "Bearbeiten", "Bilder, Sticker und Washi auf der Seite verschieben, größer machen, drehen", PK.tool === "img", function() {
+    PK.tool = "img";
+    PK.fold = "";
+    pkLselClear();
+    if (!PK.writing) pkWrite(true);
+    pkDraw();
+    pkIbarSync();
+    pkFabSync();
+    pkToolsRender();
+   }));
+   rows.push(ri);
   }
   tl.replaceChildren.apply(tl, rows);
  }
@@ -19221,6 +19306,275 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   pkFabSync();
   pkToolsRender();
  }
+ /* Bilder, Sticker und Washi direkt im Buch (11.12.2026, 21:09, ihr Wunsch: „dass ich da dann auch auf Sticker und Washi zugreifen kann
+    oder ein Bild einfügen kann und nicht nochmal ne extra Ansicht geöffnet wird“). Werkzeug „Bild“: antippen = auswählen, ziehen = verschieben,
+    Ecken = Größe, Seitenmitten = zuschneiden, Kreis = drehen (wie im Editor). Geht auf Tag, Woche, Monat und Jahr. */
+ function pkImgs() {
+  var c = PK.cache[PK.key];
+  if (!c) return null;
+  if (!c.imgs) c.imgs = [];
+  return c.imgs;
+ }
+ function pkImgAt(p) {
+  var a = pkImgs() || [];
+  for (var q = a.length - 1; q >= 0; q--) {
+   var im = a[q], l = inkImgLocal(im, p);
+   if (l[0] >= im.x && l[0] <= im.x + im.w && l[1] >= im.y && l[1] <= im.y + im.h) return q;
+  }
+  return -1;
+ }
+ function pkImgSel() {
+  var a = pkImgs();
+  return a && PK.isel != null && a[PK.isel] ? a[PK.isel] : null;
+ }
+ /* Mitte des sichtbaren Teils der Seite (in Seiten-Koordinaten) */
+ function pkViewCenter() {
+  var best = null, area = 0, vh = window.innerHeight, vw = window.innerWidth;
+  PK.parts.forEach(function(pt) {
+   var r = pt.cv.getBoundingClientRect(), x0 = Math.max(0, r.left), x1 = Math.min(vw, r.right), y0 = Math.max(0, r.top), y1 = Math.min(vh, r.bottom);
+   var a = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+   if (a > area) {
+    area = a;
+    best = [ ((x0 + x1) / 2 - r.left) / PK.k + pt.x0, ((y0 + y1) / 2 - r.top) / PK.k + PK.top ];
+   }
+  });
+  var c = PK.cache[PK.key];
+  return best || [ c ? c.w / 2 : 200, c ? c.h / 3 : 200 ];
+ }
+ function pkImgPut(id, w, h) {
+  var c = PK.cache[PK.key], m = pkViewCenter(), pw = c ? c.w : 600, ph = c ? c.h : 800;
+  return {
+   id: id,
+   x: r1(Math.max(0, Math.min(pw - w, m[0] - w / 2))),
+   y: r1(Math.max(PK.top, Math.min(ph - h, m[1] - h / 2))),
+   w: r1(w),
+   h: r1(h)
+  };
+ }
+ function pkImgBase() {
+  var c = PK.cache[PK.key], w = c ? c.w : 600;
+  return PK.spread ? Math.min(w / 2, 520) : Math.min(w, 600);
+ }
+ function pkImgAdd(im) {
+  var c = PK.cache[PK.key], a = pkImgs();
+  if (!a || !c || c.loading || c.err) {
+   toast("Lädt deine Seite … gleich geht’s.");
+   return;
+  }
+  inkImgLoad(im.id);
+  a.push(im);
+  PK.undo.push({
+   a: "iadd",
+   im: im
+  });
+  PK.redo = [];
+  PK.lsel = null;
+  pkLbarSync();
+  PK.tool = "img";
+  PK.isel = a.length - 1;
+  PK.fold = "";
+  if (!PK.writing) pkWrite(true);
+  pkDirty();
+  pkDraw();
+  pkIbarSync();
+  pkFabSync();
+  pkToolsRender();
+ }
+ function pkImgFile(file) {
+  if (!file || !/^image\//.test(file.type || "")) return;
+  if (!S.assets) {
+   toast("Bilder gehen gerade nicht. Lade die Seite neu.");
+   return;
+  }
+  var key = PK.key;
+  toast("Bild wird geladen …");
+  inkPrepImage(file).then(function(r) {
+   var up = r.blob, png = /png/.test(r.blob.type || "");
+   try {
+    up = new File([ r.blob ], png ? "Bild.png" : "Bild.jpg", {
+     type: r.blob.type || (png ? "image/png" : "image/jpeg")
+    });
+   } catch (e) {}
+   return S.assets.upload(up).then(function(res) {
+    var e = {
+     el: new Image,
+     ok: false
+    };
+    e.p = new Promise(function(ok) {
+     e.el.onload = function() {
+      e.ok = true;
+      ok();
+     };
+     e.el.onerror = function() {
+      ok();
+     };
+    }).then(function() {
+     if (pkShown() && PK.pid == null) pkDraw();
+    });
+    e.el.src = r.url;
+    INK_IMG[res.id] = e;
+    if (PK.key !== key || !pkShown()) return;
+    var a = r.h / r.w, w = Math.min(pkImgBase() * .55, r.w), h = w * a, mh = window.innerHeight / PK.k * .5;
+    if (h > mh) {
+     h = mh;
+     w = h / a;
+    }
+    pkImgAdd(pkImgPut(res.id, w, h));
+   });
+  }).catch(function() {
+   toast("Das Bild ließ sich nicht einfügen. Versuch es nochmal.");
+  });
+ }
+ function pkImgPick() {
+  var fi = $("#pkFile");
+  if (!fi) {
+   fi = document.createElement("input");
+   fi.type = "file";
+   fi.accept = "image/*";
+   fi.id = "pkFile";
+   fi.hidden = true;
+   fi.addEventListener("change", function() {
+    var f = fi.files && fi.files[0];
+    fi.value = "";
+    if (f) pkImgFile(f);
+   });
+   document.body.append(fi);
+  }
+  fi.click();
+ }
+ function pkImgPaste() {
+  if (!(navigator.clipboard && navigator.clipboard.read)) {
+   toast("Einsetzen geht in diesem Browser nicht. Speichere das Bild und nimm „+ Bild“.");
+   return;
+  }
+  navigator.clipboard.read().then(function(items) {
+   var it = null, ty = null;
+   for (var i = 0; i < items.length && !it; i++) for (var j = 0; j < items[i].types.length; j++) if (/^image\//.test(items[i].types[j])) {
+    it = items[i];
+    ty = items[i].types[j];
+    break;
+   }
+   if (!it) {
+    toast("In der Zwischenablage ist kein Bild. Bild lange drücken → „Kopieren“, dann hier „Einsetzen“.");
+    return;
+   }
+   return it.getType(ty).then(pkImgFile);
+  }).catch(function(err) {
+   toast(err && err.name === "NotAllowedError" ? "Nicht eingesetzt. Tippe nochmal und dann auf „Einsetzen“." : "Das Bild ließ sich nicht einsetzen. Versuch es nochmal.");
+  });
+ }
+ function pkSticker(it) {
+  var a = (it.h || 1) / (it.w || 1), w = pkImgBase() * .32, h = w * a, mh = window.innerHeight / PK.k * .4;
+  if (h > mh) {
+   h = mh;
+   w = h / a;
+  }
+  inkStkRemember(it);
+  pkImgAdd(pkImgPut(it.id, w, h));
+ }
+ function pkWashi(t) {
+  var b = pkImgBase();
+  pkImgAdd(pkImgPut("washi:" + t.k, Math.round(b * .4), Math.round(Math.max(16, Math.min(28, b * .045)))));
+ }
+ function pkStk(tab) {
+  if (tab === "_washi") INK_STK_TAB = "_washi"; else if (INK_STK_TAB === "_washi") INK_STK_TAB = null;
+  pkToolsClose();
+  inkStkOpen({
+   sticker: pkSticker,
+   washi: pkWashi
+  });
+ }
+ function pkImgRemove() {
+  var a = pkImgs(), im = pkImgSel();
+  if (!im) return;
+  var i = a.indexOf(im);
+  a.splice(i, 1);
+  PK.undo.push({
+   a: "erase",
+   list: [],
+   imgs: [ {
+    i: i,
+    im: im
+   } ]
+  });
+  PK.redo = [];
+  PK.isel = null;
+  pkDirty();
+  pkDraw();
+  pkIbarSync();
+  pkFabSync();
+  pkToolsRender();
+ }
+ function pkImgDone() {
+  PK.isel = null;
+  PK.tool = "pen";
+  pkDraw();
+  pkIbarSync();
+  pkFabSync();
+  pkToolsRender();
+ }
+ function pkIbarSync() {
+  if (!PK.ibar) return;
+  var on = PK.tool === "img" && PK.writing && pkShown();
+  PK.ibar.hidden = !on;
+  if (on) PK.ibar.querySelector(".danger").disabled = !pkImgSel();
+ }
+ /* Griff oder Bild unter dem Stift/Finger: Ziehen beginnen */
+ function pkImgGrab(p) {
+  var a = pkImgs(), im = pkImgSel(), h = im ? inkImgHandle(im, p, PK.k) : null;
+  /* Schmales Washi: die Mitte ziehen verschiebt (sonst würde man dort immer die Seitengriffe erwischen) */
+  if (Array.isArray(h) && (h[0] === 1 && im.h * PK.k < 48 || h[1] === 1 && im.w * PK.k < 48)) {
+   var lp = inkImgLocal(im, p);
+   if (lp[0] >= im.x && lp[0] <= im.x + im.w && lp[1] >= im.y && lp[1] <= im.y + im.h) h = null;
+  }
+  if (!h && !(im && pkImgAt(p) === PK.isel)) {
+   var q = pkImgAt(p);
+   if (q < 0) return false;
+   PK.isel = q;
+   im = a[q];
+   h = null;
+  }
+  PK.idrag = {
+   im: im,
+   h: h,
+   p0: p,
+   o: {
+    x: im.x,
+    y: im.y,
+    w: im.w,
+    h: im.h,
+    r: im.r || 0,
+    c: (im.c || [ 0, 0, 1, 1 ]).slice()
+   },
+   b: inkImgsClone([ im ])[0],
+   moved: false
+  };
+  pkIbarSync();
+  pkDraw();
+  return true;
+ }
+ function pkImgEnd() {
+  var d = PK.idrag;
+  PK.idrag = null;
+  if (d.raf) cancelAnimationFrame(d.raf);
+  if (d.moved) {
+   PK.undo.push({
+    a: "img1",
+    im: d.im,
+    b: d.b,
+    f: inkImgsClone([ d.im ])[0]
+   });
+   PK.redo = [];
+   pkDirty();
+  }
+  pkDraw();
+  pkIbarSync();
+ }
+ function pkImgSet(im, o) {
+  [ "x", "y", "w", "h", "c", "r" ].forEach(function(k) {
+   if (o[k] != null) im[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; else delete im[k];
+  });
+ }
  function pkLbarSync() {
   if (!PK.lbar) return;
   var on = !!PK.lsel && pkShown();
@@ -19241,7 +19595,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (!PK.snap) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(PK.snap, 0, 0);
-  ctx.setTransform(f, 0, 0, f, -ox * f, 0);
+  ctx.setTransform(f, 0, 0, f, -ox * f, -PK.top * f);
   ctx.save();
   ctx.strokeStyle = "#2F6FD0";
   ctx.lineWidth = 1.5 / PK.k;
@@ -19260,6 +19614,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkNav(dir) {
   if (S.view === "month" && PK.year) pkYear(dir); else if (S.view === "month") goMonth(shiftMonth(monthRange(S.date).first, dir)); else if (S.view === "week") goWeek(addDays(weekStart(S.date), 7 * dir)); else go(addDays(S.date, dir));
  }
+ /* Gewölbtes Umblättern (11.12.2026, 21:05, ihr Wunsch: „bisschen natürlicher … wie bei den Apps auf dem Duo bei Büchern“).
+    Das Blatt besteht aus schmalen Streifen, die sich nacheinander am Bund aufrichten: Die äußere Kante eilt voraus, das Papier wölbt sich
+    und bekommt Licht und Schatten, darunter fällt ein weicher Schatten auf die nächste Seite. Das Blatt folgt dem Finger; loslassen nach
+    gut einem Drittel (oder mit Schwung) blättert um. Zurück auf einer einzelnen Seite kommt die vorige Seite von links herübergeklappt.
+    Gezeichnet wird nur der sichtbare Ausschnitt. */
+ var PK_STRIPS = 24, PK_BEND = .55;
  function pkCopy(src, sx, sw, cssW, cssH, cssX) {
   /* Ausschnitt eines Canvas (in CSS-Punkten) als eigenes Canvas */
   var f = src.width / (src.offsetWidth || 1), c = document.createElement("canvas");
@@ -19269,7 +19629,41 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   c.style.cssText = "position:absolute;top:0;left:" + (cssX || 0) + "px;width:" + cssW + "px;height:" + cssH + "px";
   return c;
  }
- function pkTurnStart(dir) {
+ /* Ausschnitt (x0..x0+w im Overlay, ganze sichtbare Höhe) aus den Seiten-Canvases zusammensetzen */
+ function pkSlice(srcs, x0, w, H, bg) {
+  var f = Math.min(2, srcs.length ? srcs[0].f : 2), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.ceil(w * f));
+  c.height = Math.max(1, Math.round(H * f));
+  var g = c.getContext("2d");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, c.width, c.height);
+  srcs.forEach(function(s) {
+   var ix0 = Math.max(x0, s.x), ix1 = Math.min(x0 + w, s.x + s.w), iy0 = Math.max(0, s.y), iy1 = Math.min(H, s.y + s.h);
+   if (ix1 <= ix0 || iy1 <= iy0) return;
+   g.drawImage(s.cv, (ix0 - s.x) * s.f, (iy0 - s.y) * s.f, (ix1 - ix0) * s.f, (iy1 - iy0) * s.f, (ix0 - x0) * f, iy0 * f, (ix1 - ix0) * f, (iy1 - iy0) * f);
+  });
+  c.style.cssText = "position:absolute;top:0;left:0;width:100%;height:100%";
+  return c;
+ }
+ function pkSrcs(L, vT) {
+  return PK.parts.map(function(pt) {
+   var r = pt.cv.getBoundingClientRect();
+   return {
+    cv: pt.cv,
+    x: r.left - L,
+    y: r.top - vT,
+    w: r.width,
+    h: r.height,
+    f: pt.cv.width / (r.width || 1)
+   };
+  });
+ }
+ /* Winkel eines Punkts (Anteil u vom Bund aus) bei Fortschritt q: außen eilt voraus, innen folgt – so wölbt sich das Blatt */
+ function pkTh(u, q) {
+  var t = Math.max(0, Math.min(1, q * (1 + PK_BEND) - PK_BEND * (1 - u)));
+  return Math.PI * t * t * (3 - 2 * t);
+ }
+ function pkTurnStart(dir, fx0) {
   if (!PK.parts.length || INK) return null;
   var y0 = window.scrollY, x0 = window.scrollX, spread = PK.parts.length === 1 && PK.spread > 0;
   var rects = PK.parts.map(function(pt) {
@@ -19280,80 +19674,150 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   })), T = rects[0].top, R = Math.max.apply(null, rects.map(function(r) {
    return r.right;
   })), B = rects[rects.length - 1].bottom;
-  var ov = el("div", "pk-turn"), W = R - L, H = B - T;
-  ov.style.cssText = "left:" + (L + x0) + "px;top:" + (T + y0) + "px;width:" + W + "px;height:" + H + "px";
-  var leaf = el("div", "pk-leaf"), front = el("div", "pk-face"), back = el("div", "pk-face back"), sx = 0, lw = W;
+  var vT = Math.max(T, 0), vB = Math.min(B, window.innerHeight);
+  if (vB - vT < 60) {
+   vT = T;
+   vB = B;
+  }
+  var W = R - L, H = vB - vT, bg = INK_CREAM;
+  var ax, s, lw, mode;
   if (spread) {
-   var cv0 = PK.parts[0].cv, cw0 = cv0.offsetWidth, spine = PK.spread * PK.k;
-   sx = spine;
-   /* stehende Hälfte der alten Doppelseite, bis das Blatt sie verdeckt */
-   var st = el("div", "pk-face pk-stat");
-   st.style.cssText = "left:" + (dir > 0 ? 0 : spine) + "px;width:" + (dir > 0 ? spine : cw0 - spine) + "px";
-   st.append(dir > 0 ? pkCopy(cv0, 0, spine, spine, H) : pkCopy(cv0, spine, cw0 - spine, cw0 - spine, H));
-   ov.append(st);
-   lw = dir > 0 ? cw0 - spine : spine;
-   leaf.style.cssText = "left:" + (dir > 0 ? spine : 0) + "px;width:" + lw + "px;transform-origin:" + (dir > 0 ? "left" : "right") + " center";
-   front.append(dir > 0 ? pkCopy(cv0, spine, cw0 - spine, cw0 - spine, H) : pkCopy(cv0, 0, spine, spine, H));
+   ax = PK.spread * PK.k;
+   s = dir > 0 ? 1 : -1;
+   lw = dir > 0 ? W - ax : ax;
+   mode = "spread";
   } else {
-   leaf.style.cssText = "left:0;width:" + W + "px;transform-origin:" + (dir > 0 ? "left" : "right") + " center";
-   PK.parts.forEach(function(pt, i) {
-    var r = rects[i], cp = pkCopy(pt.cv, 0, r.width, r.width, r.height, r.left - L);
-    cp.style.top = r.top - T + "px";
-    front.append(cp);
+   ax = 0;
+   s = 1;
+   lw = W;
+   mode = dir > 0 ? "fwd" : "back";
+  }
+  var ov = el("div", "pk-turn");
+  ov.style.cssText = "left:" + (L + x0) + "px;top:" + (vT + y0) + "px;width:" + W + "px;height:" + H + "px;perspective:" + Math.round(Math.max(1400, 2.4 * lw)) + "px;perspective-origin:" + ax + "px 50%";
+  var old = pkSrcs(L, vT), n = PK_STRIPS, w = lw / n;
+  var leaf = el("div", "pk-leaf"), strips = [];
+  leaf.style.cssText = "left:0;top:0;width:" + W + "px;height:" + H + "px";
+  for (var i = 0; i < n; i++) {
+   var st = el("div", "pk-strip"), fr = el("div", "pk-face"), bk = el("div", "pk-face back"), u0 = i * w;
+   st.style.cssText = "width:" + (w + .8) + "px;left:" + (s > 0 ? ax : ax - w - .8) + "px;transform-origin:" + (s > 0 ? "0" : "100%") + " 50%";
+   fr.append(el("div", "pk-sh"));
+   bk.append(el("div", "pk-sh"));
+   st.append(fr, bk);
+   leaf.append(st);
+   strips.push({
+    el: st,
+    fr: fr,
+    bk: bk,
+    x0f: s > 0 ? ax + u0 : ax - u0 - w - .8,
+    x0b: s > 0 ? ax - u0 - w - .8 : ax + u0
    });
   }
-  front.append(el("div", "pk-shade"));
-  back.append(el("div", "pk-shade"));
-  leaf.append(front, back);
-  ov.append(leaf);
+  /* was unter dem Blatt liegen bleibt: aufgeklappt die andere alte Hälfte, einzeln zurück die alte Seite */
+  var stat = null;
+  if (mode === "spread") {
+   stat = el("div", "pk-face pk-stat");
+   var sx0 = s > 0 ? 0 : ax, sw = s > 0 ? ax : W - ax;
+   stat.style.cssText = "left:" + sx0 + "px;width:" + sw + "px";
+   stat.append(pkSlice(old, sx0, sw, H, bg));
+  } else if (mode === "back") {
+   stat = el("div", "pk-face pk-stat");
+   stat.style.cssText = "left:0;width:" + W + "px";
+   stat.append(pkSlice(old, 0, W, H, bg));
+  }
+  if (mode !== "back") strips.forEach(function(sp) {
+   sp.fr.insertBefore(pkSlice(old, sp.x0f, w + .8, H, bg), sp.fr.firstChild);
+  });
+  var shR = el("div", "pk-cast"), shL = el("div", "pk-cast l");
+  if (stat) ov.append(stat);
+  ov.append(shR, shL, leaf);
   document.body.append(ov);
-  var t = {
-   dir: dir,
-   ov: ov,
-   leaf: leaf,
-   lw: lw,
-   p: 0,
-   y0: y0,
-   spread: spread,
-   shF: front.lastChild,
-   shB: back.lastChild
-  };
   /* neue Seite darunter */
   pkNav(dir);
   window.scrollTo(x0, y0);
-  if (spread && PK.parts.length === 1 && PK.spread > 0) {
-   var nc = PK.parts[0].cv, ncw = nc.offsetWidth, ns = PK.spread * PK.k;
-   back.insertBefore(dir > 0 ? pkCopy(nc, 0, ns, lw, H) : pkCopy(nc, ns, ncw - ns, lw, H), back.firstChild);
-  }
-  pkTurnMove(t, 0);
+  var nw = pkSrcs(L, vT);
+  strips.forEach(function(sp) {
+   if (mode === "back") sp.fr.insertBefore(pkSlice(nw, sp.x0f, w + .8, H, bg), sp.fr.firstChild);
+   if (mode === "spread" && PK.parts.length === 1 && PK.spread > 0) sp.bk.insertBefore(pkSlice(nw, sp.x0b, w + .8, H, bg), sp.bk.firstChild);
+  });
+  var t = {
+   dir: dir,
+   ov: ov,
+   strips: strips,
+   s: s,
+   ax: ax,
+   lw: lw,
+   W: W,
+   mode: mode,
+   q: mode === "back" ? 1 : 0,
+   p: 0,
+   d: Math.max(1400, 2.4 * lw),
+   shR: shR,
+   shL: shL
+  };
+  pkTurnPose(t);
   return t;
  }
+ /* Blatt in Form bringen (q: 0 = liegt, 1 = umgeblättert) */
+ function pkTurnPose(t) {
+  var n = t.strips.length, w = t.lw / n, X = 0, Z = 0, q = t.q, ax = t.ax, s = t.s, d = t.d;
+  var xmin = Infinity, xmax = -Infinity, lift = 0;
+  var th0 = function(u) {
+   return pkTh(u, q);
+  };
+  var dark = function(th, back) {
+   var c = Math.cos(th);
+   return back ? .05 + .32 * Math.max(0, 1 + c) : .36 * Math.pow(Math.max(0, 1 - c), .85);
+  };
+  var proj = function(x, z) {
+   return ax + (x - ax) * d / Math.max(1, d - z);
+  };
+  for (var i = 0; i < n; i++) {
+   var sp = t.strips[i], th = th0((i + .5) / n), ta = th0(i / n), tb = th0((i + 1) / n);
+   var tf = s > 0 ? "translate3d(" + X.toFixed(2) + "px,0," + Z.toFixed(2) + "px) rotateY(" + (-th).toFixed(4) + "rad)" : "translate3d(" + (-X).toFixed(2) + "px,0," + Z.toFixed(2) + "px) rotateY(" + th.toFixed(4) + "rad)";
+   sp.el.style.transform = tf;
+   var fa = dark(ta, false), fb = dark(tb, false), ba = dark(ta, true), bb = dark(tb, true);
+   var dirF = s > 0 ? "90deg" : "270deg";
+   sp.fr.lastChild.style.background = "linear-gradient(" + dirF + ", rgba(35,22,10," + fa.toFixed(3) + "), rgba(35,22,10," + fb.toFixed(3) + "))";
+   sp.bk.lastChild.style.background = "linear-gradient(" + (s > 0 ? "270deg" : "90deg") + ", rgba(35,22,10," + ba.toFixed(3) + "), rgba(35,22,10," + bb.toFixed(3) + "))";
+   var px = proj(ax + s * X, Z);
+   if (px < xmin) xmin = px;
+   if (px > xmax) xmax = px;
+   X += Math.cos(th) * w;
+   Z += Math.sin(th) * w;
+   if (Z > lift) lift = Z;
+  }
+  var pe = proj(ax + s * X, Z);
+  xmin = Math.min(xmin, pe);
+  xmax = Math.max(xmax, pe);
+  var lf = Math.min(1, lift / (t.lw * .5)), cw = Math.round(18 + 70 * lf), op = (.34 * Math.min(1, lf * 1.6)).toFixed(3);
+  /* Schatten auf die Seite neben dem Blatt */
+  var outer = s > 0 ? xmax : xmin, inner = s > 0 ? xmin : xmax;
+  t.shR.style.cssText = "left:" + (s > 0 ? outer : outer - cw) + "px;width:" + cw + "px;opacity:" + op + ";transform:scaleX(" + (s > 0 ? 1 : -1) + ")";
+  var over = s > 0 ? inner < ax - 2 : inner > ax + 2;
+  t.shL.style.cssText = "left:" + (s > 0 ? inner - cw : inner) + "px;width:" + cw + "px;opacity:" + (over ? op : 0) + ";transform:scaleX(" + (s > 0 ? -1 : 1) + ")";
+  t.p = t.mode === "back" ? 1 - q : q;
+ }
  function pkTurnMove(t, dx) {
-  t.p = Math.max(0, Math.min(1, -t.dir * dx / (t.lw * .95)));
-  var a = (t.dir > 0 ? -180 : 180) * t.p;
-  t.leaf.style.transform = "rotateY(" + a.toFixed(2) + "deg)";
-  var lift = Math.sin(t.p * Math.PI);
-  t.shF.style.opacity = (t.p * .55).toFixed(3);
-  t.shB.style.opacity = ((1 - t.p) * .45).toFixed(3);
-  t.leaf.style.boxShadow = "0 0 " + Math.round(30 * lift) + "px rgba(0, 0, 0, " + (.35 * lift).toFixed(3) + ")";
+  var p = Math.max(0, Math.min(1, (t.mode === "back" ? dx : -t.s * dx) / (t.lw * (t.mode === "spread" ? 1.2 : .85))));
+  t.q = t.mode === "back" ? 1 - p : p;
+  pkTurnPose(t);
  }
  function pkTurnEnd(t, vx, cancel) {
   var done = !cancel && (t.p > .33 || -t.dir * vx > .35);
-  var ms = Math.round(120 + 280 * (done ? 1 - t.p : t.p));
-  t.leaf.style.transition = "transform " + ms + "ms cubic-bezier(.25, .7, .3, 1), box-shadow " + ms + "ms";
-  t.shF.style.transition = t.shB.style.transition = "opacity " + ms + "ms";
-  requestAnimationFrame(function() {
-   pkTurnMove(t, done ? -t.dir * t.lw * .95 : 0);
-   t.leaf.style.boxShadow = "none";
-  });
-  setTimeout(function() {
+  var q0 = t.q, q1 = t.mode === "back" ? done ? 0 : 1 : done ? 1 : 0, ms = Math.round(140 + 360 * Math.abs(q1 - q0)), t0 = performance.now();
+  var step = function(now) {
+   var k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+   t.q = q0 + (q1 - q0) * e;
+   pkTurnPose(t);
+   if (k < 1) return requestAnimationFrame(step);
    if (!done) {
     var y = window.scrollY;
     pkNav(-t.dir);
     window.scrollTo(0, y);
    }
    t.ov.remove();
-  }, ms + 40);
+  };
+  requestAnimationFrame(step);
  }
  /* Zoomen (20:34, ihr Wunsch: „damit ich gezielter und kleiner wo hinschreiben kann“): 1–3-fach, mit zwei Fingern oder der Lupe.
     Die Stelle unter den Fingern bzw. die Bildschirmmitte bleibt stehen. Seitlich verschieben: Finger (beim Schreiben) bzw. normal wischen. */
@@ -19371,7 +19835,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (!part) return;
   if (!F) {
    var r = part.cv.getBoundingClientRect();
-   F = [ (sx - r.left) / PK.k + part.x0, (sy - r.top) / PK.k ];
+   F = [ (sx - r.left) / PK.k + part.x0, (sy - r.top) / PK.k + PK.top ];
   }
   pi = PK.parts.indexOf(part);
   PK.zoom = z;
@@ -19380,7 +19844,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (!p2) return;
   var r2 = p2.cv.getBoundingClientRect();
   PK.el.scrollLeft = Math.max(0, PK.el.scrollLeft + r2.left + (F[0] - p2.x0) * PK.k - sx);
-  window.scrollBy(0, r2.top + F[1] * PK.k - sy);
+  window.scrollBy(0, r2.top + (F[1] - PK.top) * PK.k - sy);
  }
  function pkDragHit(p) {
   for (var i = PK.hits.length - 1; i >= 0; i--) {
@@ -19419,6 +19883,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Auswahl: ziehen = verschieben, Farbe antippen = umfärben"), lbDel, lbOff);
   PK.lbar.hidden = true;
   document.body.append(PK.lbar);
+  PK.ibar = el("div", "pk-lbar pk-ibar");
+  var ibDel = el("button", "pk-lb danger", "Entfernen"), ibOff = el("button", "pk-lb", "Fertig");
+  ibDel.type = ibOff.type = "button";
+  ibDel.addEventListener("click", pkImgRemove);
+  ibOff.addEventListener("click", pkImgDone);
+  PK.ibar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Ecken = Größe · Kreis = drehen"), ibDel, ibOff);
+  PK.ibar.hidden = true;
+  document.body.append(PK.ibar);
   PK.tools.hidden = true;
   PK.fab.hidden = PK.ub.hidden = true;
   document.body.append(PK.tools, PK.ub, PK.fab);
@@ -19478,7 +19950,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var pt = function(e, part) {
    part = part || PK.cp;
    var r = part.cv.getBoundingClientRect();
-   return [ (e.clientX - r.left) / PK.k + part.x0, (e.clientY - r.top) / PK.k ];
+   return [ (e.clientX - r.left) / PK.k + part.x0, (e.clientY - r.top) / PK.k + PK.top ];
   };
   var palm = function(e) {
    var t = Date.now();
@@ -19562,7 +20034,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     m0: [ mx, my ],
     m: [ mx, my ],
     pi: PK.parts.indexOf(pp),
-    F: [ (mx - rr.left) / PK.k + pp.x0, (my - rr.top) / PK.k ]
+    F: [ (mx - rr.left) / PK.k + pp.x0, (my - rr.top) / PK.k + PK.top ]
    };
    PK.el.style.transformOrigin = mx - er.left + "px " + (my - er.top) + "px";
   };
@@ -19621,6 +20093,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    PK.cp = part;
    if (e.pointerType === "touch" && !INKP.finger) {
     var p0 = pt(e, part), dh = PK.key.charAt(0) === "d" ? pkDragHit(p0) : null;
+    if (PK.tool === "img" && c && !c.loading && !c.err && pkImgGrab(p0)) {
+     PK.pid = e.pointerId;
+     try {
+      part.cv.setPointerCapture(e.pointerId);
+     } catch (x) {}
+     return;
+    }
     if (PK.tool === "lasso" && PK.lsel && pkLselHit(p0)) {
      PK.pid = e.pointerId;
      PK.ldrag = {
@@ -19668,6 +20147,17 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     part.cv.setPointerCapture(e.pointerId);
    } catch (x) {}
    var p = pt(e, part);
+   if (PK.tool === "img") {
+    if (!pkImgGrab(p)) {
+     PK.pid = null;
+     if (PK.isel != null) {
+      PK.isel = null;
+      pkDraw();
+      pkIbarSync();
+     }
+    }
+    return;
+   }
    if (PK.tool === "lasso") {
     if (PK.lsel && pkLselHit(p)) {
      PK.ldrag = {
@@ -19739,6 +20229,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     });
     return;
    }
+   if (PK.idrag) {
+    var idd = PK.idrag;
+    inkImgDragCore(idd, idd.im, pt(e));
+    if (!idd.raf) idd.raf = requestAnimationFrame(function() {
+     idd.raf = 0;
+     pkDraw();
+    });
+    return;
+   }
    if (PK.ldrag) {
     var ld = PK.ldrag, lq = pt(e), ldx = lq[0] - ld.last[0], ldy = lq[1] - ld.last[1];
     if (PK.lsel && (ldx || ldy)) {
@@ -19759,7 +20258,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      sc.moved = true;
      clearTimeout(sc.lp);
      /* Seitlich (und nicht gezoomt) = umblättern */
-     if (PK.zoom <= 1.01 && Math.abs(dx) > 1.5 * Math.abs(dy)) sc.turn = pkTurnStart(dx < 0 ? 1 : -1);
+     if (PK.zoom <= 1.01 && Math.abs(dx) > 1.5 * Math.abs(dy)) sc.turn = pkTurnStart(dx < 0 ? 1 : -1, sc.x0);
     }
     if (sc.turn) {
      pkTurnMove(sc.turn, dx);
@@ -19856,6 +20355,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      pkTplBuild(cm);
      pkDraw();
     }
+    if (PK.later) renderPk(); else pkFabSync();
+    pkToolsRender();
+    return;
+   }
+   if (PK.idrag) {
+    pkImgEnd();
     if (PK.later) renderPk(); else pkFabSync();
     pkToolsRender();
     return;
