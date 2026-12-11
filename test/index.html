@@ -16919,6 +16919,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   ctx.font = Math.round(sz * 10) / 10 + "px " + PAP.emo;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  ctx.fillStyle = "#000";
   ctx.fillText(t, x, y);
   ctx.restore();
  }
@@ -18199,8 +18200,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    return (a.order || 0) - (b.order || 0) || String(a.title || "").localeCompare(String(b.title || ""), "de");
   });
  }
- function pkChip(ctx, i, x, yTop, w, lh, fs, s, cover) {
-  var col = ppHex(tagColor(i.tags) || "#8A7FA8"), txt = label(i) || "Ganztägig";
+ function pkChip(ctx, i, x, yTop, w, lh, fs, s, cover, cont) {
+  var col = ppHex(tagColor(i.tags) || "#8A7FA8"), txt = (cont && cont.l ? "… " : "") + (label(i) || "Ganztägig");
   ctx.save();
   ctx.font = ppHandFont(fs);
   var t = pkFit(ctx, txt, w - 9 * s);
@@ -18211,9 +18212,60 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   ctx.fillStyle = ppRgba(col, .34);
   ctx.fillRect(x, yTop + 1.5 * s, w, lh - 2.5 * s);
   ctx.fillStyle = col;
-  ctx.fillRect(x, yTop + 1.5 * s, 2.4 * s, lh - 2.5 * s);
+  if (!(cont && cont.l)) ctx.fillRect(x, yTop + 1.5 * s, 2.4 * s, lh - 2.5 * s);
   ctx.restore();
   ppHand(ctx, t, x + 5.5 * s, yTop + lh - 4 * s, fs, PAP.ink, w - 7 * s);
+ }
+ /* Mehrtägige ganztägige Einträge am Stück (11.12.2026, 22:15, ihr Wunsch: „Termine die über mehrere Tage gehen sind nicht mehr am Stück“),
+    wie die Balken in der normalen Monatsansicht. Je Woche: Spur (Zeile) und Spalten c0…c1; colN[c] = belegte Spuren am Tag c. */
+ function pkBars(ws) {
+  var seen = {}, bars = [], lanes = [], colN = [ 0, 0, 0, 0, 0, 0, 0 ];
+  for (var c = 0; c < 7; c++) pkAllDay(itemsFor(addDays(ws, c))).forEach(function(i) {
+   var key = i.id + "|" + (i.isOcc ? i.date : "");
+   if (seen[key]) return;
+   seen[key] = 1;
+   var a = i.date || addDays(ws, c), b = i.until && i.until > a ? i.until : a, c0 = Math.max(0, pkDays(ws, a)), c1 = Math.min(6, pkDays(ws, b));
+   if (c < c0 || c > c1) c0 = c1 = c;
+   bars.push({
+    i: i,
+    c0: c0,
+    c1: c1,
+    l: a < addDays(ws, c0),
+    r: b > addDays(ws, c1)
+   });
+  });
+  bars.sort(function(x, y) {
+   return x.c0 - y.c0 || y.c1 - y.c0 - (x.c1 - x.c0) || (x.i.order || 0) - (y.i.order || 0);
+  });
+  bars.forEach(function(b) {
+   var ln = 0;
+   while (ln < lanes.length && lanes[ln] >= b.c0) ln++;
+   lanes[ln] = b.c1;
+   b.ln = ln;
+   for (var k = b.c0; k <= b.c1; k++) colN[k] = Math.max(colN[k], ln + 1);
+  });
+  return {
+   bars: bars,
+   colN: colN
+  };
+ }
+ /* Balken zeichnen; über die Seitenmitte (zwischen Do und Fr) in zwei Stücke geteilt */
+ function pkBarDraw(ctx, b, X, y, lh, fs, s, cover, hit) {
+  var segs = b.c0 <= 3 && b.c1 >= 4 ? [ [ b.c0, 3 ], [ 4, b.c1 ] ] : [ [ b.c0, b.c1 ] ];
+  segs.forEach(function(sg, k) {
+   var xa = X(sg[0]).x + 2.5 * s, xb = X(sg[1]).x + X(sg[1]).w - 2.5 * s;
+   pkChip(ctx, b.i, xa, y, xb - xa, lh, fs, s, cover, {
+    l: b.l || k > 0,
+    r: b.r || k < segs.length - 1
+   });
+   hit({
+    x: xa,
+    y: y,
+    w: xb - xa,
+    h: lh,
+    open: b.i.id
+   });
+  });
  }
  function pkTermine(list) {
   return list.filter(function(i) {
@@ -18231,15 +18283,20 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  /* Ein Termin als „Etikett“ in der Tag-Farbe, Text in Handschrift-Optik */
  function pkEntry(ctx, i, x, yTop, w, lh, fs, s, short) {
   var col = ppHex(tagColor(i.tags)), txt = pkTime(i.start) + " " + (short ? i.title || label(i) || "Termin" : label(i) || "Termin");
+  /* Monat ohne Emojis (Platz) – außer bei Prüfungen: dort steht das Ergebnis (✅ / ❌) als kleines Zeichen hinten dran (11.12.2026, 22:12, ihr Wunsch) */
+  var mini = short && i.emoji && (i.tags || []).some(function(tg) {
+   return /prüfung/i.test(tg);
+  }) ? i.emoji : "", ew = mini ? fs * .8 : 0;
   ctx.save();
   ctx.font = ppHandFont(fs);
-  var t = pkFit(ctx, txt, w - 9 * s), tw = Math.min(w, ctx.measureText(t).width + 10 * s);
+  var t = pkFit(ctx, txt, w - 9 * s - ew), tw = Math.min(w, ctx.measureText(t).width + 10 * s + ew);
   ctx.fillStyle = ppRgba(col, .22);
   ctx.fillRect(x, yTop + 2 * s, tw, lh - 3.5 * s);
   ctx.fillStyle = col;
   ctx.fillRect(x, yTop + 2 * s, 2.4 * s, lh - 3.5 * s);
   ctx.restore();
-  ppHand(ctx, t, x + 5.5 * s, yTop + lh - 4.5 * s, fs, PAP.ink, w - 7 * s);
+  ppHand(ctx, t, x + 5.5 * s, yTop + lh - 4.5 * s, fs, PAP.ink, w - 7 * s - ew);
+  if (mini) ppEmoji(ctx, mini, x + tw - ew / 2 - 2.5 * s, yTop + 2 * s + (lh - 3.5 * s) / 2, ew * .82);
  }
  function pkRules(ctx, x, y0, y1, w, lh) {
   ctx.save();
@@ -18353,7 +18410,6 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     h: y1 - m,
     day: ds
    });
-   var allDay = pkAllDay(list);
    var fr = frameOf(ds);
    if (fr.wake != null && fr.wake > lo) {
     ctx.fillStyle = "rgba(43, 58, 103, 0.05)";
@@ -18415,18 +18471,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      ctx.restore();
     }
    }
-   allDay.forEach(function(it, k) {
-    var yt = m + hh + 1 * s + k * alh;
-    pkChip(ctx, it, x + 2 * s, yt, cw - 4 * s, alh, 12 * s, s, k >= 3);
-    hit({
-     x: x,
-     y: yt,
-     w: cw,
-     h: alh,
-     open: it.id
-    });
-   });
   }
+  if (S.loaded) pkBars(ws).bars.forEach(function(b) {
+   pkBarDraw(ctx, b, function(c) {
+    return {
+     x: sides[c < 4 ? 0 : 1][0] + lw + c % 4 * cw,
+     w: cw
+    };
+   }, m + hh + 1 * s + b.ln * alh, alh, 12 * s, s, b.ln >= 3, hit);
+  });
   return half;
  }
 
@@ -18454,9 +18507,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   [ "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So", "Notizen" ].forEach(function(l, c) {
    ppSerif(ctx, l, G.x(c) + G.w(c) / 2, hy, 10.5 * s, c === 7 ? PAP.muted : c >= 5 ? PAP.muted : PAP.lab, c === 7, "center");
   });
-  var lh = 14.5 * s, fs = 13 * s;
+  var lh = 14.5 * s, fs = 13 * s, later = [];
   for (var r = 0; r < rows; r++) {
-   var rs = addDays(st, 7 * r), ry = gy + r * ch;
+   var rs = addDays(st, 7 * r), ry = gy + r * ch, wb = S.loaded ? pkBars(rs) : {
+    bars: [],
+    colN: [ 0, 0, 0, 0, 0, 0, 0 ]
+   }, maxL = Math.max(0, Math.floor((ch - 21 * s) / lh));
+   wb.bars.forEach(function(b) {
+    if (b.ln < maxL) later.push([ b, ry + 19 * s + b.ln * lh ]);
+   });
    ppSerif(ctx, String(isoWeek(rs)), m + G.kw / 2 - 1 * s, ry + ch / 2 + 3 * s, 8.5 * s, PAP.lab, false, "center");
    hit({
     x: m - 4 * s,
@@ -18490,21 +18549,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      day: ds
     });
     if (!inM || !S.loaded) continue;
-    var list = itemsFor(ds), allDay = pkAllDay(list), ter = pkTermine(list);
+    var list = itemsFor(ds), ter = pkTermine(list), nb = Math.min(wb.colN[c], maxL);
     var y0 = ry + 19 * s, slots = Math.max(0, Math.floor((ry + ch - y0 - 2 * s) / lh));
-    allDay.forEach(function(it, k) {
-     var ya = y0 + k * lh;
-     pkChip(ctx, it, x + 2.5 * s, ya, cw - 5 * s, lh, fs, s);
-     hit({
-      x: x,
-      y: ya,
-      w: cw,
-      h: lh,
-      open: it.id
-     });
-    });
-    var room = Math.max(0, slots - allDay.length), show = ter.length > room ? Math.max(0, room - 1) : ter.length;
-    y0 += allDay.length * lh;
+    var room = Math.max(0, slots - nb), show = ter.length > room ? Math.max(0, room - 1) : ter.length;
+    y0 += nb * lh;
     slots = room;
     for (var j = 0; j < show; j++) {
      var yt = y0 + j * lh;
@@ -18546,6 +18594,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   ctx.fillStyle = PAP.ink;
   ctx.fillRect(G.lx, gy - .6 * s, G.x(3) + G.w(3) - G.lx, 1.2 * s);
   ctx.fillRect(G.rx, gy - .6 * s, G.x(7) + G.w(7) - G.rx, 1.2 * s);
+  /* Balken zuletzt, damit keine Tageslinie sie unterbricht */
+  later.forEach(function(e) {
+   pkBarDraw(ctx, e[0], function(c) {
+    return {
+     x: G.x(c),
+     w: G.w(c)
+    };
+   }, e[1], lh, fs, s, false, hit);
+  });
   return G.half;
  }
 
