@@ -1945,6 +1945,31 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .ln-chk-ic { color: var(--on-accent); }
 .paperv { padding: 6px 0 110px; }
 .paperv canvas { display: block; margin: 0 auto; border-radius: 6px; box-shadow: 0 1px 8px var(--shadow); touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+/* Papierkalender (Test, 11.12.2026) */
+.pkv { padding: 6px 0 96px; }
+.pkv canvas { display: block; margin: 0 auto; border-radius: 6px; box-shadow: 0 1px 8px var(--shadow); touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pkv.is-writing canvas { touch-action: none; cursor: crosshair; box-shadow: 0 1px 8px var(--shadow), 0 0 0 1.5px rgba(43, 58, 103, 0.35); }
+.pk-fab { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 21; width: 54px; height: 54px; padding: 0; border-radius: 50%; border: 1.5px solid #2B3A67; background: #F6EDDB; color: #2B3A67; display: grid; place-items: center; box-shadow: 0 3px 12px rgba(43, 58, 103, 0.22); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.pk-fab[hidden], .pk-ub[hidden], .pk-tools[hidden] { display: none; }
+.pk-fab svg { width: 25px; height: 25px; }
+.pk-fab.on { background: #2B3A67; color: #F6EDDB; }
+.pk-dot { position: absolute; right: 6px; bottom: 6px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #F6EDDB; }
+.pk-fab:not(.on) .pk-dot { border-color: #F6EDDB; box-shadow: 0 0 0 1px rgba(43, 58, 103, 0.25); }
+.pk-ub { position: fixed; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 64px); bottom: calc(23px + env(safe-area-inset-bottom, 0px)); z-index: 21; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid #DCCDB2; background: #FBF6EC; color: #2B3A67; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(43, 58, 103, 0.16); touch-action: manipulation; }
+.pk-ub svg { width: 20px; height: 20px; }
+.pk-ub:disabled { opacity: 0.4; }
+.pk-tools { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 22; display: grid; gap: 8px; padding: 10px 12px; border-radius: 16px; background: #FBF6EC; border: 1px solid #DCCDB2; box-shadow: 0 8px 28px rgba(43, 58, 103, 0.22); color: #2B3A67; -webkit-user-select: none; user-select: none; }
+.pk-row { display: flex; align-items: center; gap: 6px; min-height: 34px; }
+.pk-tb { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #2B3A67; display: grid; place-items: center; touch-action: manipulation; }
+.pk-tb svg { width: 22px; height: 22px; }
+.pk-tb[aria-pressed="true"] { background: rgba(43, 58, 103, 0.13); }
+.pk-tb:disabled { opacity: 0.35; }
+.pk-col { width: 30px; height: 30px; margin: 0 2px; padding: 0; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.12); touch-action: manipulation; }
+.pk-col[aria-pressed="true"] { box-shadow: 0 0 0 2px #FBF6EC, 0 0 0 4px #2B3A67; }
+.pk-sz { width: 40px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #2B3A67; display: grid; place-items: center; touch-action: manipulation; }
+.pk-sz span { display: block; border-radius: 50%; background: currentColor; }
+.pk-sz[aria-pressed="true"] { background: rgba(43, 58, 103, 0.13); }
+.pk-lbl { margin-left: auto; padding-left: 6px; font: italic 400 12.5px Lora, Georgia, serif; color: #8A7FA8; }
 .paper-hint { max-width: 520px; margin: 10px auto 0; padding: 0 12px; text-align: center; font: italic 400 12px/1.45 var(--f-serif); color: var(--muted); }
 .paper-hint:empty { display: none; }
 .pp-time-bg { position: fixed; inset: 0; z-index: 90; background: var(--scrim); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -2025,7 +2050,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 <nav class="daybar" aria-label="Tag wechseln">
   <div class="dock">
     <div class="pill" id="pill"></div>
-    <button class="menu-dot" id="menuBtn" type="button" aria-label="Menü: Suche, Notizen, Nach Tags, Habits, Bücher, Lernen, Stunden, Foto, Handschrift" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+    <button class="menu-dot" id="menuBtn" type="button" aria-label="Menü: Suche, Notizen, Nach Tags, Habits, Bücher, Lernen, Stunden, Foto, Handschrift, Papierkalender" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>
     </button>
   </div>
@@ -2042,6 +2067,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   <button type="button" role="menuitem" id="menuHours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Stunden</button>
   <button type="button" role="menuitem" id="menuPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.3" r="3.4"/></svg>Foto</button>
   <button type="button" role="menuitem" id="menuInk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg>Handschrift</button>
+  <button type="button" role="menuitem" id="menuPkal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="16" height="16" rx="2"/><path d="M4 9.5h16M8.5 3v3M15.5 3v3"/><path d="M8 15.5c1.2-1.6 2.2-1.6 3 0s1.8 1.6 3 0"/></svg>Papierkalender<small id="menuPkalN"></small></button>
 </div>
 
 <div class="bscrim" id="moneyView" hidden>
@@ -3660,6 +3686,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    renderTray(vis(list));
    if (!$("#panel").hidden) renderPanel(list);
   }
+  if (!((wk || mo) && pkOn())) pkHide();
   renderPill();
   placeTray();
   renderBrowse();
@@ -5219,6 +5246,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   };
  }
  function renderWeek() {
+  if (pkOn()) return renderPk();
   var box = $("#week");
   box.replaceChildren();
   S.wgeo = null;
@@ -5640,6 +5668,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   });
  }
  function renderMonth() {
+  if (pkOn()) return renderPk();
   var box = $("#month");
   box.replaceChildren();
   if (!S.loaded) {
@@ -7822,6 +7851,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   $("#menuHabits").textContent = ht && ht.due ? ht.done + " / " + ht.due : "";
   var lnt = S.loaded ? lnToday() : null;
   $("#menuLearnN").textContent = lnt && lnt.due ? lnt.due + " fällig" : "";
+  $("#menuPkalN").textContent = pkOn() ? "an" : "Test";
   m.hidden = false;
   $("#menuScrim").hidden = false;
   b.setAttribute("aria-expanded", "true");
@@ -17637,6 +17667,916 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    } else if (ppShown() && PAP.view.ds === today() && !document.hidden) renderPaper();
   }, 6e4);
  })();
+ /* Papierkalender (Test, seit 11.12.2026). Vanessas Idee: „Einen kompletten Papierkalender … dass man überall schreiben kann“ – erst mal separat testen.
+    Menü → „Papierkalender“ schaltet Woche und Monat auf Papierseiten um; Tag bleibt die Papier-Ansicht wie bisher, alles andere unverändert.
+    Stift-Knopf unten rechts: antippen = Schreiben an/aus, lange drücken = Stifte, Farben, Stärke, Radierer (nicht alles immer sichtbar – ihr Wunsch).
+    Gespeichert in pkal/w-<Montag> bzw. pkal/m-<JJJJ-MM> = { v, kind, key, w, h, strokes, at } (Striche wie bei der Handschrift, Seiten-Einheiten). */
+ var PK = {
+  on: false,
+  key: "",
+  k: 1,
+  f: 1,
+  cache: {},
+  docs: {},
+  mine: {},
+  undo: [],
+  redo: [],
+  hits: [],
+  cur: null,
+  pid: null,
+  erased: null,
+  scroll: null,
+  tap: null,
+  swallow: null,
+  writing: false,
+  tool: "pen",
+  dirtyKey: "",
+  saveT: null,
+  later: false,
+  lastPen: 0,
+  lastHover: 0,
+  sub: null,
+  el: null,
+  cv: null,
+  tpl: null,
+  snap: null,
+  hint: null,
+  fab: null,
+  ub: null,
+  tools: null
+ };
+ try {
+  PK.on = localStorage.getItem("planer.pkal") === "1";
+ } catch (e) {}
+ var PKC = {
+  rose: "#B9707C",
+  roseF: "rgba(201, 138, 147, 0.24)",
+  lav: "rgba(138, 127, 168, 0.07)",
+  out: "rgba(168, 155, 133, 0.11)",
+  rule: "rgba(206, 188, 158, 0.75)"
+ };
+ function pkDays(a, b) {
+  return Math.round((parseYmd(b) - parseYmd(a)) / 864e5);
+ }
+ function pkOn() {
+  return !!(PK && PK.on);
+ }
+ function pkShown() {
+  return pkOn() && (S.view === "week" || S.view === "month") && !!PK.el && PK.el.isConnected;
+ }
+ function pkKeyFor(view, ds) {
+  return view === "month" ? "m-" + monthRange(ds).first.slice(0, 7) : "w-" + weekStart(ds);
+ }
+ function pkValid(st) {
+  return st && Array.isArray(st.p) && st.p.length >= 2 && typeof st.c === "string" && st.s > 0;
+ }
+ function pkSize() {
+  var sz = ppSize();
+  return {
+   w: Math.round(sz.w),
+   h: Math.round(sz.h)
+  };
+ }
+ function pkPage(key) {
+  var c = PK.cache[key], doc = PK.docs[key];
+  if (!c) c = PK.cache[key] = doc && Array.isArray(doc.strokes) && doc.w > 0 && doc.h > 0 ? {
+   w: doc.w,
+   h: doc.h,
+   strokes: doc.strokes.filter(pkValid),
+   at: doc.at || ""
+  } : {
+   w: 0,
+   h: 0,
+   strokes: [],
+   at: ""
+  };
+  /* Solange nichts drauf steht, passt sich die Größe an (wie die Papier-Tagesseite) */
+  if (!c.strokes.length && PK.dirtyKey !== key) {
+   var sz = pkSize();
+   c.w = sz.w;
+   c.h = sz.h;
+  }
+  return c;
+ }
+ function pkDocs(snap) {
+  snap.forEach(function(doc) {
+   var d = doc.data(), key = doc.id;
+   if (!d) return;
+   PK.docs[key] = d;
+   if (PK.mine[key] && d.at === PK.mine[key]) return;
+   if (PK.dirtyKey === key || PK.pid != null && PK.key === key) return;
+   var c = PK.cache[key];
+   if (c && d.at && c.at === d.at) return;
+   if (!(d.w > 0 && d.h > 0)) return;
+   PK.cache[key] = {
+    w: d.w,
+    h: d.h,
+    strokes: (d.strokes || []).filter(pkValid),
+    at: d.at || ""
+   };
+   if (key === PK.key) {
+    PK.undo = [];
+    PK.redo = [];
+    if (pkShown()) renderPk();
+   }
+  });
+ }
+ function pkDirty() {
+  if (PK.dirtyKey && PK.dirtyKey !== PK.key) pkSave(true);
+  PK.dirtyKey = PK.key;
+  clearTimeout(PK.saveT);
+  PK.saveT = setTimeout(function() {
+   pkSave(true);
+  }, 1500);
+ }
+ function pkSave(now) {
+  clearTimeout(PK.saveT);
+  PK.saveT = null;
+  var key = PK.dirtyKey, c = key && PK.cache[key];
+  if (!c) return;
+  if (!S.db) {
+   PK.saveT = setTimeout(function() {
+    pkSave(true);
+   }, 5e3);
+   return;
+  }
+  PK.dirtyKey = "";
+  var at = isoNow();
+  PK.mine[key] = at;
+  c.at = at;
+  S.db.doc("pkal/" + key).set({
+   v: 1,
+   kind: key.charAt(0) === "m" ? "monat" : "woche",
+   key: key.slice(2),
+   w: c.w,
+   h: c.h,
+   strokes: c.strokes.map(function(x) {
+    var o = {
+     c: x.c,
+     s: x.s,
+     p: x.p
+    };
+    if (x.t) o.t = x.t;
+    return o;
+   }),
+   at: at,
+   updatedAt: at
+  }).catch(function() {
+   if (!PK.dirtyKey) PK.dirtyKey = key;
+   toast("Papierkalender: Speichern hat nicht geklappt – ich versuche es gleich nochmal.");
+   PK.saveT = setTimeout(function() {
+    pkSave(true);
+   }, 8e3);
+  });
+ }
+ /* ---------- Vordruck ---------- */
+ function pkTime(t) {
+  return String(t || "").replace(/^0(\d)/, "$1");
+ }
+ function pkSub(list) {
+  return list.filter(function(i) {
+   return i.kind === "hinweis" || i.kind === "termin" && !i.start;
+  }).map(label).filter(Boolean);
+ }
+ function pkTermine(list) {
+  return list.filter(function(i) {
+   return i.kind === "termin" && i.start;
+  }).sort(ppSort);
+ }
+ /* Ein Termin als „Etikett“ in der Tag-Farbe, Text in Handschrift-Optik */
+ /* Kürzen nach Zeichen statt UTF-16-Einheiten, damit kein Emoji zerbricht */
+ function pkFit(ctx, t, maxW) {
+  t = String(t);
+  if (!(maxW > 0) || ctx.measureText(t).width <= maxW) return t;
+  var a = Array.from(t);
+  while (a.length > 1 && ctx.measureText(a.join("") + "…").width > maxW) a.pop();
+  return a.join("").replace(/\s+$/, "") + "…";
+ }
+ function pkEntry(ctx, i, x, yTop, w, lh, fs, s, short) {
+  var col = ppHex(tagColor(i.tags)), txt = pkTime(i.start) + " " + (short ? i.title || label(i) || "Termin" : label(i) || "Termin");
+  ctx.save();
+  ctx.font = ppHandFont(fs);
+  var t = pkFit(ctx, txt, w - 9 * s), tw = Math.min(w, ctx.measureText(t).width + 10 * s);
+  ctx.fillStyle = ppRgba(col, .2);
+  ctx.fillRect(x, yTop + 2 * s, tw, lh - 3.5 * s);
+  ctx.fillStyle = col;
+  ctx.fillRect(x, yTop + 2 * s, 2.4 * s, lh - 3.5 * s);
+  ctx.restore();
+  ppHand(ctx, t, x + 5.5 * s, yTop + lh - 4.5 * s, fs, PAP.ink, w - 7 * s);
+ }
+ function pkRules(ctx, x, y0, y1, w, lh) {
+  ctx.save();
+  ctx.strokeStyle = PKC.rule;
+  ctx.lineWidth = .7;
+  ctx.beginPath();
+  for (var y = y0 + lh; y < y1 - 2; y += lh) {
+   ctx.moveTo(x, Math.round(y) + .5);
+   ctx.lineTo(x + w, Math.round(y) + .5);
+  }
+  ctx.stroke();
+  ctx.restore();
+ }
+ /* Kleiner Monatskalender oben rechts auf der Wochenseite (Antippen = Monatsseite) */
+ function pkMini(ctx, ws, xR, y, s, hit) {
+  var th = parseYmd(addDays(ws, 3)), first = ymd(new Date(th.getFullYear(), th.getMonth(), 1));
+  var last = monthRange(first).last, st = weekStart(first), cw = 13 * s, rh = 7.8 * s, x0 = xR - 7 * cw;
+  ppSerif(ctx, MON[th.getMonth()], xR, y + 7 * s, 8.5 * s, PAP.muted, true, "right");
+  var yy = y + 17 * s;
+  [ "M", "D", "M", "D", "F", "S", "S" ].forEach(function(l, c) {
+   ppSerif(ctx, l, x0 + c * cw + cw / 2, yy, 6.5 * s, PAP.lab, false, "center");
+  });
+  var rows = Math.ceil((pkDays(st, last) + 1) / 7);
+  for (var r = 0; r < rows; r++) {
+   var rs = addDays(st, 7 * r), ry = yy + 3 * s + r * rh;
+   if (rs === ws) {
+    ctx.fillStyle = PKC.roseF;
+    ctx.fillRect(x0 - 2 * s, ry, 7 * cw + 4 * s, rh);
+   }
+   for (var c = 0; c < 7; c++) {
+    var ds = addDays(rs, c), d = parseYmd(ds), inM = ds >= first && ds <= last;
+    if (!inM) continue;
+    ppSerif(ctx, String(d.getDate()), x0 + c * cw + cw / 2, ry + rh - 1.8 * s, 6.8 * s, ds === today() ? PKC.rose : PAP.ink, false, "center");
+   }
+  }
+  hit({
+   x: x0 - 4 * s,
+   y: y,
+   w: 7 * cw + 8 * s,
+   h: 20 * s + rows * rh,
+   month: first
+  });
+  return yy + 3 * s + rows * rh;
+ }
+ function pkTplWeek(ctx, ws, w, h, hit) {
+  var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(16 * s), td = today();
+  var we = addDays(ws, 6), d0 = parseYmd(ws), d1 = parseYmd(we);
+  var y = m + 20 * s;
+  ppSerif(ctx, "KW " + isoWeek(ws), m, y, 22 * s, PAP.ink);
+  var range = d0.getMonth() === d1.getMonth() ? d0.getDate() + ".–" + d1.getDate() + ". " + MON[d1.getMonth()] + " " + d1.getFullYear() : d0.getDate() + ". " + MON[d0.getMonth()] + " – " + d1.getDate() + ". " + MON[d1.getMonth()] + " " + d1.getFullYear();
+  ppSerif(ctx, range, m, y + 19 * s, 12.5 * s, PAP.muted, true);
+  var yMini = pkMini(ctx, ws, w - m, m, s, hit);
+  var top = Math.max(y + 32 * s, yMini + 6 * s), cols = w >= 600 ? 4 : 2, rows = 8 / cols, gap = 9 * s;
+  var bw = (w - 2 * m - (cols - 1) * gap) / cols, bh = (h - m - top - (rows - 1) * gap) / rows;
+  var hb = 24 * s, lh = 18 * s, fs = 15.5 * s;
+  for (var i = 0; i < 8; i++) {
+   var col = cols === 4 ? i % 4 : Math.floor(i / 4), row = cols === 4 ? Math.floor(i / 4) : i % 4;
+   var x = m + col * (bw + gap), yb = top + row * (bh + gap), y1 = yb + bh;
+   if (i === 7) {
+    ppSerif(ctx, "Notizen", x + 2 * s, yb + hb - 7 * s, 13 * s, PAP.muted, true);
+    ctx.fillStyle = PAP.ink;
+    ctx.fillRect(x, yb + hb, bw, 1.1 * s);
+    pkRules(ctx, x, yb + hb, y1, bw, lh);
+    continue;
+   }
+   var ds = addDays(ws, i), d = parseYmd(ds), list = S.loaded ? itemsFor(ds) : [], isT = ds === td, isWe = i >= 5;
+   if (isT || isWe) {
+    ctx.fillStyle = isT ? PKC.roseF : PKC.lav;
+    ctx.fillRect(x, yb, bw, hb);
+   }
+   var tw = ppSerif(ctx, WDK[d.getDay()], x + 5 * s, yb + hb - 7 * s, 14 * s, isT ? PKC.rose : PAP.ink);
+   ppSerif(ctx, d.getDate() + ".", x + 5 * s + tw + 5 * s, yb + hb - 7 * s, 14 * s, isT ? PKC.rose : PAP.ink);
+   var wx = wxOf(ds);
+   if (wx) {
+    var tt = ppSerif(ctx, deg(wx.max), x + bw - 4 * s, yb + hb - 7.5 * s, 10.5 * s, PAP.muted, false, "right"), ic = wxIcon(wx.sym, false);
+    if (ic) ppEmoji(ctx, ic, x + bw - 4 * s - tt - 8 * s, yb + hb - 11.5 * s, 11 * s);
+   }
+   ctx.fillStyle = PAP.ink;
+   ctx.fillRect(x, yb + hb, bw, 1.1 * s);
+   ctx.save();
+   ctx.strokeStyle = PAP.line;
+   ctx.lineWidth = .8;
+   ctx.strokeRect(Math.round(x) + .5, Math.round(yb) + .5, Math.round(bw) - 1, Math.round(bh) - 1);
+   ctx.restore();
+   pkRules(ctx, x, yb + hb, y1, bw, lh);
+   hit({
+    x: x,
+    y: yb,
+    w: bw,
+    h: bh,
+    day: ds
+   });
+   var slots = Math.max(0, Math.floor((y1 - yb - hb - 2) / lh)), k = 0, sub = pkSub(list), ter = pkTermine(list);
+   if (sub.length && slots) {
+    ppSerif(ctx, sub.join(" · "), x + 5 * s, yb + hb + lh - 5 * s, 10.5 * s, PAP.muted, true, "left", bw - 10 * s);
+    k++;
+   }
+   var room = slots - k, show = ter.length > room ? Math.max(0, room - 1) : ter.length;
+   for (var j = 0; j < show; j++, k++) {
+    var yt = yb + hb + k * lh;
+    pkEntry(ctx, ter[j], x + 3 * s, yt, bw - 6 * s, lh, fs, s);
+    hit({
+     x: x,
+     y: yt,
+     w: bw,
+     h: lh,
+     open: ter[j].id
+    });
+   }
+   if (ter.length > show && room > 0) ppSerif(ctx, "+ " + (ter.length - show) + " weitere", x + 6 * s, yb + hb + (k + 1) * lh - 5 * s, 10.5 * s, PAP.muted, true);
+  }
+ }
+ function pkTplMonth(ctx, first, w, h, hit) {
+  var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(16 * s), td = today(), d = parseYmd(first);
+  var last = monthRange(first).last, st = weekStart(first), rows = Math.ceil((pkDays(st, last) + 1) / 7);
+  var y = m + 24 * s, tw = ppSerif(ctx, MON[d.getMonth()], m, y, 28 * s, PAP.ink);
+  ppSerif(ctx, String(d.getFullYear()), m + tw + 10 * s, y, 15 * s, PAP.muted, true);
+  var kw = 19 * s, gx = m + kw, cw = (w - m - gx) / 7, hy = y + 24 * s, gy = hy + 7 * s;
+  var nh = 112 * s, gh = h - m - gy - nh - 8 * s, ch = gh / rows;
+  [ "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So" ].forEach(function(l, c) {
+   ppSerif(ctx, l, gx + c * cw + cw / 2, hy, 10.5 * s, c >= 5 ? PAP.muted : PAP.lab, false, "center");
+  });
+  var lh = 14.5 * s, fs = 13.5 * s;
+  for (var r = 0; r < rows; r++) {
+   var rs = addDays(st, 7 * r), ry = gy + r * ch;
+   ppSerif(ctx, String(isoWeek(rs)), m + kw / 2 - 1 * s, ry + ch / 2 + 3 * s, 8.5 * s, PAP.lab, false, "center");
+   hit({
+    x: m - 4 * s,
+    y: ry,
+    w: kw + 2 * s,
+    h: ch,
+    week: rs
+   });
+   for (var c = 0; c < 7; c++) {
+    var ds = addDays(rs, c), dd = parseYmd(ds), x = gx + c * cw, inM = ds >= first && ds <= last, isT = ds === td;
+    if (!inM) {
+     ctx.fillStyle = PKC.out;
+     ctx.fillRect(x, ry, cw, ch);
+    } else if (c >= 5) {
+     ctx.fillStyle = PKC.lav;
+     ctx.fillRect(x, ry, cw, ch);
+    }
+    if (isT) {
+     ctx.fillStyle = PKC.roseF;
+     ctx.beginPath();
+     ctx.arc(x + 11 * s, ry + 10.5 * s, 8.5 * s, 0, 2 * Math.PI);
+     ctx.fill();
+    }
+    var nw = ppSerif(ctx, String(dd.getDate()), x + 11 * s, ry + 14.5 * s, 11.5 * s, isT ? PKC.rose : inM ? PAP.ink : PAP.lab, false, "center");
+    hit({
+     x: x,
+     y: ry,
+     w: cw,
+     h: ch,
+     day: ds
+    });
+    if (!inM || !S.loaded) continue;
+    var list = itemsFor(ds), sub = pkSub(list), ter = pkTermine(list);
+    if (sub.length) ppSerif(ctx, sub.join(" · "), x + 11 * s + nw / 2 + 5 * s, ry + 13.5 * s, 8.5 * s, PAP.muted, true, "left", cw - nw - 20 * s);
+    var y0 = ry + 19 * s, slots = Math.max(0, Math.floor((ry + ch - y0 - 2 * s) / lh)), show = ter.length > slots ? Math.max(0, slots - 1) : ter.length;
+    for (var j = 0; j < show; j++) {
+     var yt = y0 + j * lh;
+     pkEntry(ctx, ter[j], x + 2.5 * s, yt, cw - 5 * s, lh, fs, s, true);
+     hit({
+      x: x,
+      y: yt,
+      w: cw,
+      h: lh,
+      open: ter[j].id
+     });
+    }
+    if (ter.length > show && slots > 0) ppSerif(ctx, "+ " + (ter.length - show), x + 6 * s, y0 + show * lh + lh - 4 * s, 9.5 * s, PAP.muted, true);
+   }
+  }
+  ctx.save();
+  ctx.strokeStyle = PAP.line;
+  ctx.lineWidth = .8;
+  ctx.beginPath();
+  for (var r2 = 0; r2 <= rows; r2++) {
+   var yl = Math.round(gy + r2 * ch) + .5;
+   ctx.moveTo(gx, yl);
+   ctx.lineTo(w - m, yl);
+  }
+  for (var c2 = 0; c2 <= 7; c2++) {
+   var xl = Math.round(gx + c2 * cw) + .5;
+   ctx.moveTo(xl, gy);
+   ctx.lineTo(xl, gy + gh);
+  }
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = PAP.ink;
+  ctx.fillRect(gx, gy - .6 * s, w - m - gx, 1.2 * s);
+  var ny = gy + gh + 8 * s;
+  ppSerif(ctx, "Notizen", m, ny + 16 * s, 13 * s, PAP.muted, true);
+  ctx.fillStyle = PAP.ink;
+  ctx.fillRect(m, ny + 22 * s, w - 2 * m, 1.1 * s);
+  pkRules(ctx, m, ny + 22 * s, h - m, w - 2 * m, 18 * s);
+ }
+ /* ---------- Zeichnen ---------- */
+ function pkTplBuild(c) {
+  var t = PK.tpl || (PK.tpl = document.createElement("canvas"));
+  if (t.width !== PK.cv.width) t.width = PK.cv.width;
+  if (t.height !== PK.cv.height) t.height = PK.cv.height;
+  var g = t.getContext("2d"), hits = [];
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = INK_CREAM;
+  g.fillRect(0, 0, t.width, t.height);
+  g.setTransform(PK.f, 0, 0, PK.f, 0, 0);
+  var hit = function(o) {
+   hits.push(o);
+  };
+  if (PK.key.charAt(0) === "m") pkTplMonth(g, PK.key.slice(2) + "-01", c.w, c.h, hit); else pkTplWeek(g, PK.key.slice(2), c.w, c.h, hit);
+  PK.hits = hits;
+ }
+ function pkDraw() {
+  var c = PK.cache[PK.key];
+  if (!c || !PK.cv || !PK.tpl) return;
+  var ctx = PK.cv.getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(PK.tpl, 0, 0);
+  ctx.setTransform(PK.f, 0, 0, PK.f, 0, 0);
+  c.strokes.forEach(function(x) {
+   if (x.t === "m") inkStroke(ctx, x);
+  });
+  c.strokes.forEach(function(x) {
+   if (x.t !== "m") inkStroke(ctx, x);
+  });
+ }
+ function pkSnapTake() {
+  var sn = PK.snap || (PK.snap = document.createElement("canvas"));
+  if (sn.width !== PK.cv.width) sn.width = PK.cv.width;
+  if (sn.height !== PK.cv.height) sn.height = PK.cv.height;
+  var g = sn.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(PK.cv, 0, 0);
+ }
+ /* Beim Schreiben nur den Bereich des Strichs aus der Kopie neu aufbauen (Bleistift und Textmarker sind durchscheinend) */
+ function pkLive(s) {
+  var cv = PK.cv, ctx = cv.getContext("2d"), f = PK.f, p = s.p;
+  var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (var j = 0; j + 1 < p.length; j += 2) {
+   if (p[j] < x0) x0 = p[j];
+   if (p[j] > x1) x1 = p[j];
+   if (p[j + 1] < y0) y0 = p[j + 1];
+   if (p[j + 1] > y1) y1 = p[j + 1];
+  }
+  var pad = s.s / 2 + 3, bx = Math.max(0, Math.floor((x0 - pad) * f)), by = Math.max(0, Math.floor((y0 - pad) * f));
+  var bw = Math.min(cv.width, Math.ceil((x1 + pad) * f)) - bx, bh = Math.min(cv.height, Math.ceil((y1 + pad) * f)) - by;
+  if (bw <= 0 || bh <= 0 || !PK.snap) return;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.beginPath();
+  ctx.rect(bx, by, bw, bh);
+  ctx.clip();
+  ctx.drawImage(PK.snap, bx, by, bw, bh, bx, by, bw, bh);
+  ctx.setTransform(f, 0, 0, f, 0, 0);
+  inkStroke(ctx, s);
+  ctx.restore();
+ }
+ function renderPk() {
+  var mo = S.view === "month", sec = $(mo ? "#month" : "#week");
+  pkEnsure();
+  if (PK.pid != null) {
+   PK.later = true;
+   return;
+  }
+  PK.later = false;
+  var key = pkKeyFor(S.view, S.date);
+  if (key !== PK.key) {
+   if (PK.dirtyKey) pkSave(true);
+   PK.key = key;
+   PK.undo = [];
+   PK.redo = [];
+  }
+  var c = pkPage(key);
+  if (sec.firstChild !== PK.el || sec.childNodes.length !== 1) sec.replaceChildren(PK.el);
+  if (!PAP.fonts) ppFonts().then(function() {
+   if (pkShown()) renderPk();
+  });
+  var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 8), k = Math.min(1.2, avail / c.w);
+  var cw = Math.round(c.w * k), ch = Math.round(c.h * k), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  if (cw * ch * dpr * dpr > 14e6) dpr = Math.sqrt(14e6 / (cw * ch));
+  PK.cv.style.width = cw + "px";
+  PK.cv.style.height = ch + "px";
+  var W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+  if (PK.cv.width !== W) PK.cv.width = W;
+  if (PK.cv.height !== H) PK.cv.height = H;
+  PK.k = k;
+  PK.f = dpr * k;
+  pkTplBuild(c);
+  pkDraw();
+  PK.el.classList.toggle("is-writing", PK.writing);
+  pkHint();
+  pkFabSync();
+ }
+ function pkHint() {
+  if (!PK.hint) return;
+  PK.hint.textContent = PK.writing ? "Schreiben ist an: Der Stift schreibt überall, der Finger scrollt und tippt (Tag antippen = Tagesseite). Gespeichert wird von selbst." : "Papierkalender (Test). Stift-Knopf unten rechts antippen = schreiben, lange drücken = Stifte, Farben, Radierer. Tag antippen = Tagesseite, Termin antippen = öffnen" + (S.view === "month" ? ", KW antippen = Woche." : ", kleiner Monat oben rechts = Monatsseite.");
+ }
+ function pkHide() {
+  if (!PK.fab) return;
+  PK.fab.hidden = true;
+  PK.ub.hidden = true;
+  pkToolsClose();
+  PK.writing = false;
+  PK.cur = null;
+  PK.pid = null;
+  PK.scroll = null;
+  PK.erased = null;
+  if (PK.dirtyKey) pkSave(true);
+ }
+ function pkGo(h) {
+  if (h.open) {
+   openSheet(h.open);
+   return;
+  }
+  if (h.day) {
+   S.date = h.day;
+   paperMode(true);
+   return;
+  }
+  if (h.week) {
+   setView("week", h.week);
+   return;
+  }
+  if (h.month) setView("month", h.month);
+ }
+ function pkTapAt(p) {
+  var best = null;
+  PK.hits.forEach(function(o) {
+   if (p[0] >= o.x && p[0] <= o.x + o.w && p[1] >= o.y && p[1] <= o.y + o.h) best = o;
+  });
+  if (best) pkGo(best);
+ }
+ /* ---------- Radieren, Rückgängig ---------- */
+ function pkNear(st, q, r) {
+  var p = st.p, r2 = r * r;
+  if (p.length === 2) return (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) <= r2;
+  for (var i = 0; i + 3 < p.length; i += 2) {
+   var ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+   var t = L ? Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[1] - ay) * dy) / L)) : 0;
+   var ex = ax + t * dx - q[0], ey = ay + t * dy - q[1];
+   if (ex * ex + ey * ey <= r2) return true;
+  }
+  return false;
+ }
+ function pkErase(q) {
+  var st = PK.cache[PK.key].strokes, hit = false;
+  for (var i = st.length - 1; i >= 0; i--) if (pkNear(st[i], q, 7 + st[i].s / 2)) {
+   PK.erased.push({
+    i: i,
+    s: st[i]
+   });
+   st.splice(i, 1);
+   hit = true;
+  }
+  if (hit) pkDraw();
+ }
+ function pkUndo() {
+  var a = PK.undo.pop(), c = PK.cache[PK.key];
+  if (!a || !c) return;
+  var st = c.strokes;
+  if (a.a === "add") {
+   var i = st.indexOf(a.s);
+   if (i >= 0) st.splice(i, 1);
+  } else for (var j = a.list.length - 1; j >= 0; j--) st.splice(Math.min(a.list[j].i, st.length), 0, a.list[j].s);
+  PK.redo.push(a);
+  pkDirty();
+  pkDraw();
+  pkFabSync();
+  pkToolsRender();
+ }
+ function pkRedo() {
+  var a = PK.redo.pop(), c = PK.cache[PK.key];
+  if (!a || !c) return;
+  var st = c.strokes;
+  if (a.a === "add") st.push(a.s); else a.list.forEach(function(x) {
+   var i = st.indexOf(x.s);
+   if (i >= 0) st.splice(i, 1);
+  });
+  PK.undo.push(a);
+  pkDirty();
+  pkDraw();
+  pkFabSync();
+  pkToolsRender();
+ }
+ /* ---------- Stift-Knopf und Werkzeuge ---------- */
+ function pkWrite(on) {
+  PK.writing = !!on;
+  if (!on) pkToolsClose();
+  if (PK.el) PK.el.classList.toggle("is-writing", PK.writing);
+  pkHint();
+  pkFabSync();
+ }
+ function pkFabSync() {
+  if (!PK.fab) return;
+  var show = pkShown();
+  PK.fab.hidden = !show;
+  PK.ub.hidden = !show || !PK.writing;
+  PK.ub.disabled = !PK.undo.length;
+  if (!show) return;
+  var kd = inkKind(), er = PK.tool === "erase";
+  PK.fab.classList.toggle("on", PK.writing);
+  PK.fab.setAttribute("aria-pressed", PK.writing ? "true" : "false");
+  PK.fab.innerHTML = (er ? ICON_ERASE : kd.icon) + (er ? "" : '<span class="pk-dot" style="background:' + INKP.set[kd.k].color + '"></span>');
+ }
+ function pkToolsOpen() {
+  if (!PK.tools) return;
+  PK.tools.hidden = false;
+  pkToolsRender();
+ }
+ function pkToolsClose() {
+  if (PK.tools) PK.tools.hidden = true;
+ }
+ function pkToolsRender() {
+  var tl = PK.tools;
+  if (!tl || tl.hidden) return;
+  var kd = inkKind(), set = INKP.set[kd.k], er = PK.tool === "erase";
+  var btn = function(cls, html, label, on, fn, dis) {
+   var b = document.createElement("button");
+   b.type = "button";
+   b.className = cls;
+   b.innerHTML = html;
+   b.setAttribute("aria-label", label);
+   b.title = label;
+   if (on != null) b.setAttribute("aria-pressed", on ? "true" : "false");
+   if (dis) b.disabled = true;
+   b.addEventListener("click", function(e) {
+    e.stopPropagation();
+    fn();
+   });
+   return b;
+  };
+  var r1 = el("div", "pk-row"), r2 = el("div", "pk-row"), r3 = el("div", "pk-row"), r4 = el("div", "pk-row");
+  INK_KINDS.forEach(function(k) {
+   r1.append(btn("pk-tb", k.icon, k.name, !er && INKP.kind === k.k, function() {
+    INKP.kind = k.k;
+    PK.tool = "pen";
+    inkPrefsSave();
+    pkWrite(true);
+    pkToolsRender();
+   }));
+  });
+  r1.append(btn("pk-tb", ICON_ERASE, "Radierer (nimmt ganze Striche weg)", er, function() {
+   PK.tool = "erase";
+   pkWrite(true);
+   pkToolsRender();
+  }));
+  kd.col.forEach(function(cc) {
+   r2.append(btn("pk-col", "", cc[1], !er && set.color === cc[0], function() {
+    set.color = cc[0];
+    PK.tool = "pen";
+    inkPrefsSave();
+    pkWrite(true);
+    pkToolsRender();
+   }));
+   r2.lastChild.style.background = cc[0];
+  });
+  kd.sz.forEach(function(z) {
+   var dot = Math.max(3, Math.min(16, z[2] || z[0]));
+   r3.append(btn("pk-sz", '<span style="width:' + dot + "px;height:" + dot + 'px"></span>', z[1], !er && set.size === z[0], function() {
+    set.size = z[0];
+    PK.tool = "pen";
+    inkPrefsSave();
+    pkWrite(true);
+    pkToolsRender();
+   }));
+  });
+  r4.append(btn("pk-tb", ICON_UNDO, "Rückgängig", null, pkUndo, !PK.undo.length), btn("pk-tb", ICON_REDO, "Wiederholen", null, pkRedo, !PK.redo.length), btn("pk-tb", ICON_HAND, INKP.finger ? "Finger malt mit – antippen: nur der Stift malt" : "Nur der Stift malt – antippen: Finger malt mit", INKP.finger, function() {
+   INKP.finger = !INKP.finger;
+   INKP.fingerSet = true;
+   inkPrefsSave();
+   pkToolsRender();
+  }));
+  var lb = el("span", "pk-lbl");
+  lb.textContent = er ? "Radierer" : kd.name;
+  r4.append(lb);
+  tl.replaceChildren(r1, r2, r3, r4);
+ }
+ function pkEnsure() {
+  if (PK.el) {
+   if (!PK.sub && S.db) PK.sub = S.db.collection("pkal").onSnapshot(pkDocs);
+   return;
+  }
+  PK.el = el("div", "pkv");
+  PK.cv = document.createElement("canvas");
+  PK.cv.setAttribute("aria-label", "Papierkalender-Seite");
+  PK.hint = el("p", "paper-hint");
+  PK.el.append(PK.cv, PK.hint);
+  PK.fab = document.createElement("button");
+  PK.fab.type = "button";
+  PK.fab.className = "pk-fab";
+  PK.fab.setAttribute("aria-label", "Handschrift – antippen: an oder aus, lange drücken: Stifte, Farben, Radierer");
+  PK.ub = document.createElement("button");
+  PK.ub.type = "button";
+  PK.ub.className = "pk-ub";
+  PK.ub.innerHTML = ICON_UNDO;
+  PK.ub.setAttribute("aria-label", "Rückgängig");
+  PK.tools = el("div", "pk-tools");
+  PK.tools.hidden = true;
+  PK.fab.hidden = PK.ub.hidden = true;
+  document.body.append(PK.tools, PK.ub, PK.fab);
+  if (S.db) PK.sub = S.db.collection("pkal").onSnapshot(pkDocs);
+  /* Knopf: kurz = Schreiben an/aus, lang = Werkzeuge */
+  var lp = null, long = false, down = false;
+  PK.fab.addEventListener("pointerdown", function(e) {
+   e.preventDefault();
+   down = true;
+   long = false;
+   clearTimeout(lp);
+   lp = setTimeout(function() {
+    long = true;
+    pkToolsOpen();
+   }, 450);
+  });
+  PK.fab.addEventListener("pointerup", function() {
+   clearTimeout(lp);
+   if (down && !long) {
+    if (PK.tools && !PK.tools.hidden) pkToolsClose(); else pkWrite(!PK.writing);
+   }
+   down = false;
+  });
+  PK.fab.addEventListener("pointercancel", function() {
+   clearTimeout(lp);
+   down = false;
+  });
+  PK.fab.addEventListener("contextmenu", function(e) {
+   e.preventDefault();
+  });
+  PK.fab.addEventListener("click", function(e) {
+   if (e.detail === 0) pkWrite(!PK.writing);
+  });
+  PK.ub.addEventListener("click", pkUndo);
+  document.addEventListener("pointerdown", function(e) {
+   if (!PK.tools.hidden && !PK.tools.contains(e.target) && !PK.fab.contains(e.target)) {
+    pkToolsClose();
+    /* Antippen neben die Werkzeuge schließt sie nur und malt keinen Punkt */
+    if (e.target === PK.cv) PK.swallow = e.pointerId;
+   }
+  }, true);
+  document.addEventListener("visibilitychange", function() {
+   if (document.hidden && PK.dirtyKey) pkSave(true);
+  });
+  var cv = PK.cv;
+  var pt = function(e) {
+   var r = cv.getBoundingClientRect();
+   return [ (e.clientX - r.left) / PK.k, (e.clientY - r.top) / PK.k ];
+  };
+  var palm = function(e) {
+   var t = Date.now();
+   return t - PK.lastPen < 500 || t - PK.lastHover < 250 || Math.max(e.width || 0, e.height || 0) > 100;
+  };
+  cv.addEventListener("pointerdown", function(e) {
+   if (!pkShown()) return;
+   if (PK.swallow === e.pointerId) {
+    PK.swallow = null;
+    e.preventDefault();
+    return;
+   }
+   if (!PK.writing) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    PK.tap = {
+     id: e.pointerId,
+     x: e.clientX,
+     y: e.clientY,
+     t: Date.now()
+    };
+    return;
+   }
+   e.preventDefault();
+   if (e.pointerType === "pen") {
+    PK.lastPen = Date.now();
+    if (INKP.finger && !INKP.fingerSet) {
+     INKP.finger = false;
+     inkPrefsSave();
+     pkToolsRender();
+    }
+    if (PK.pid != null && PK.scroll) {
+     PK.scroll = null;
+     PK.pid = null;
+    }
+   }
+   if (PK.pid != null) return;
+   if (e.pointerType === "touch" && (!INKP.finger || palm(e))) {
+    if (palm(e)) return;
+    PK.pid = e.pointerId;
+    PK.scroll = {
+     x0: e.clientX,
+     y0: e.clientY,
+     top: window.scrollY,
+     t: Date.now(),
+     moved: false
+    };
+    try {
+     cv.setPointerCapture(e.pointerId);
+    } catch (x) {}
+    return;
+   }
+   PK.pid = e.pointerId;
+   try {
+    cv.setPointerCapture(e.pointerId);
+   } catch (x) {}
+   var p = pt(e);
+   if (PK.tool === "erase") {
+    PK.erased = [];
+    pkErase(p);
+    return;
+   }
+   var kd = inkKind(), ks = INKP.set[kd.k];
+   PK.cur = {
+    c: ks.color,
+    s: ks.size,
+    p: [ r1(p[0]), r1(p[1]) ]
+   };
+   if (kd.t) PK.cur.t = kd.t;
+   pkSnapTake();
+   pkLive(PK.cur);
+  });
+  cv.addEventListener("pointermove", function(e) {
+   if (e.pointerType === "pen" && !e.buttons && !(e.pressure > 0)) PK.lastHover = Date.now();
+   if (PK.tap && PK.tap.id === e.pointerId && (Math.abs(e.clientX - PK.tap.x) > 9 || Math.abs(e.clientY - PK.tap.y) > 9)) PK.tap = null;
+   if (PK.pid !== e.pointerId) return;
+   e.preventDefault();
+   if (PK.scroll) {
+    var dx = e.clientX - PK.scroll.x0, dy = e.clientY - PK.scroll.y0;
+    if (Math.abs(dx) > 7 || Math.abs(dy) > 7) PK.scroll.moved = true;
+    if (PK.scroll.moved) window.scrollTo(0, PK.scroll.top - dy);
+    return;
+   }
+   var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+   if (!evs || !evs.length) evs = [ e ];
+   if (PK.erased) {
+    evs.forEach(function(ev) {
+     pkErase(pt(ev));
+    });
+    return;
+   }
+   if (!PK.cur) return;
+   if (e.pointerType === "pen") PK.lastPen = Date.now();
+   var q = PK.cur.p, add = false;
+   evs.forEach(function(ev) {
+    var p = pt(ev), n = q.length, ddx = p[0] - q[n - 2], ddy = p[1] - q[n - 1];
+    if (ddx * ddx + ddy * ddy < .36) return;
+    q.push(r1(p[0]), r1(p[1]));
+    add = true;
+   });
+   if (add) pkLive(PK.cur);
+  });
+  var end = function(e) {
+   if (PK.tap && PK.tap.id === e.pointerId) {
+    var tp = PK.tap;
+    PK.tap = null;
+    if (e.type === "pointerup" && !PK.writing && Math.abs(e.clientX - tp.x) <= 9 && Math.abs(e.clientY - tp.y) <= 9 && Date.now() - tp.t < 700) pkTapAt(pt(e));
+    return;
+   }
+   if (PK.pid !== e.pointerId) return;
+   PK.pid = null;
+   if (PK.scroll) {
+    var sc = PK.scroll;
+    PK.scroll = null;
+    if (e.type === "pointerup" && !sc.moved && Date.now() - sc.t < 450) pkTapAt(pt(e));
+   } else if (PK.erased) {
+    var er = PK.erased;
+    PK.erased = null;
+    if (er.length) {
+     PK.undo.push({
+      a: "erase",
+      list: er
+     });
+     PK.redo = [];
+     pkDirty();
+    }
+   } else if (PK.cur) {
+    var s = PK.cur;
+    PK.cur = null;
+    PK.cache[PK.key].strokes.push(s);
+    PK.undo.push({
+     a: "add",
+     s: s
+    });
+    PK.redo = [];
+    pkDirty();
+    pkDraw();
+   }
+   if (PK.later) renderPk(); else pkFabSync();
+   pkToolsRender();
+  };
+  cv.addEventListener("pointerup", end);
+  cv.addEventListener("pointercancel", end);
+  cv.addEventListener("contextmenu", function(e) {
+   e.preventDefault();
+  });
+  var rt = null;
+  window.addEventListener("resize", function() {
+   clearTimeout(rt);
+   rt = setTimeout(function() {
+    if (pkShown() && PK.pid == null) renderPk();
+   }, 200);
+  });
+ }
+ function pkToggle(on) {
+  PK.on = !!on;
+  try {
+   localStorage.setItem("planer.pkal", on ? "1" : "0");
+  } catch (e) {}
+  if (on) {
+   if (S.view === "day") setView("week"); else render();
+   toast("Papierkalender an: Woche und Monat sind jetzt Papier. Stift-Knopf unten rechts antippen = schreiben, lange drücken = Stifte.");
+  } else {
+   pkHide();
+   render();
+   toast("Papierkalender aus – Woche und Monat wie gewohnt. Was du geschrieben hast, bleibt gespeichert.");
+  }
+ }
  /* PDF markieren (seit 27.11.2026, Vanessas Wunsch): PDF-Seiten als Papier unter der Handschrift-Fläche, alle Stiftarten.
     Gespeichert wird am PDF-Anhang: marks = JSON mit den Strichen je Seite (und markiertem Text), mpng = je markierter Seite ein Bild. */
  var PDFJS = null, PDF_ZOOM = [ 1, 1.5, 2 ];
@@ -18230,6 +19170,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  $("#menuInk").addEventListener("click", function() {
   startInk({});
  });
+ $("#menuPkal").addEventListener("click", function() {
+  closeMenu();
+  pkToggle(!pkOn());
+ });
  $("#lbClose").addEventListener("click", closeLightbox);
  $("#lbPrev").addEventListener("click", function() {
   lbStep(-1);
@@ -18339,7 +19283,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
  window.addEventListener("resize", function() {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(function() {
-   if (S.view !== "month" || busy() || !S.loaded) return;
+   if (S.view !== "month" || busy() || !S.loaded || pkOn()) return;
    if (Math.abs(window.innerHeight - (S.monthH || 0)) > 60 || window.innerWidth !== S.monthW) renderMonth();
   }, 200);
  });
@@ -18366,7 +19310,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
    var t = e.touches[0];
    if (t.touchType === "stylus") return;
    if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
-   if (e.target && e.target.closest && e.target.closest(".daybar, #tray, .viewsw, .dash-otd, input, textarea, select, [contenteditable]")) return;
+   if (e.target && e.target.closest && e.target.closest(".daybar, #tray, .viewsw, .dash-otd, input, textarea, select, [contenteditable], .pk-fab, .pk-ub, .pk-tools, .pkv.is-writing")) return;
    sw = {
     x: t.clientX,
     y: t.clientY,
