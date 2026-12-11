@@ -18907,7 +18907,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (c.imgs && c.imgs.length) inkImgsReady(c.imgs);
   var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 2), sp = pkSplit(key.charAt(0), c), stack = sp.stack && avail < 560;
   var ranges = stack ? [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ];
-  var k = (stack ? Math.min(1.6, avail / Math.max(sp.x, c.w - sp.x)) : Math.min(1.2, avail / c.w)) * PK.zoom;
+  /* Tagesseite etwas kleiner dargestellt, damit sie zur Kopfzeile passt (11.12.2026, 21:51, ihr Wunsch: „Unter der Kopfzeile der Bereich
+     könnte insgesamt bisschen kleiner sein von der Darstellung, dann passt’s auch besser zu oben“). Die Seite selbst bleibt gleich. */
+  var k = (stack ? Math.min(1.6, avail / Math.max(sp.x, c.w - sp.x)) : Math.min(1.2, avail / c.w)) * (key.charAt(0) === "d" ? PK_DAY_K : 1) * PK.zoom;
   var dpr = Math.min(window.devicePixelRatio || 1, 2.5), area = c.w * k * c.h * k;
   if (area * dpr * dpr > 14e6) dpr = Math.sqrt(14e6 / area);
   PK.k = k;
@@ -19799,7 +19801,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     gut einem Drittel (oder mit Schwung) blättert um. Zurück auf einer einzelnen Seite kommt die vorige Seite von links herübergeklappt.
     Seit 21:36 (ihr Wunsch: „die Buchanimation könnte sich bis oben hin ziehen“) blättert das ganze Blatt mit der Kopfzeile um;
     die Kopfzeile wird dafür je Streifen kopiert. Gezeichnet wird nur der sichtbare Ausschnitt. */
- var PK_STRIPS = 20, PK_BEND = .55;
+ var PK_STRIPS = 20, PK_BEND = .55, PK_DAY_K = .86;
  function pkCopy(src, sx, sw, cssW, cssH, cssX) {
   /* Ausschnitt eines Canvas (in CSS-Punkten) als eigenes Canvas */
   var f = src.width / (src.offsetWidth || 1), c = document.createElement("canvas");
