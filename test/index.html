@@ -1970,6 +1970,17 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-sz span { display: block; border-radius: 50%; background: currentColor; }
 .pk-lbl { margin-left: auto; padding-left: 6px; font: italic 400 12.5px Lora, Georgia, serif; color: #857A9E; }
 .pk-lbl.pk-lbl0 { margin-left: 0; padding: 0 4px 0 2px; }
+.pk-fold { height: 34px; padding: 0 12px 0 6px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.3); background: transparent; color: #2B3A67; display: inline-flex; align-items: center; gap: 6px; font: italic 400 12.5px Lora, Georgia, serif; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pk-fold[aria-pressed="true"] { background: rgba(43, 58, 103, 0.13); }
+.pk-sw { width: 20px; height: 20px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, 0.18); }
+.pk-sw-c { border-radius: 50%; }
+.pk-img { margin-left: auto; }
+.pk-subrow { padding: 6px 4px 2px; border-top: 1px dashed rgba(110, 84, 50, 0.3); flex-wrap: wrap; row-gap: 6px; }
+.pk-lbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 22; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 8px 10px; border-radius: 14px; background: #F1E6CF; border: 1px solid rgba(110, 84, 50, 0.3); box-shadow: 0 6px 20px rgba(20, 20, 40, 0.3); color: #2B3A67; }
+.pk-lbar[hidden] { display: none; }
+.pk-lbar .pk-lbl { font-size: 11.5px; line-height: 1.25; }
+.pk-lb { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: 500 13px Lora, Georgia, serif; touch-action: manipulation; white-space: nowrap; }
+.pk-lb.danger { color: #A3342C; border-color: rgba(163, 52, 44, 0.45); }
 .pk-more { margin-left: auto; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: italic 400 12.5px Lora, Georgia, serif; touch-action: manipulation; }
 /* Buch-Rahmen */
 html.pb body { background-color: var(--pb-cover, #2B3352); background-image: var(--pb-cover-img, none); }
@@ -17710,6 +17721,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     20:20: Woche wieder als Zeitraster wie die normale Wochenansicht, mit Platz zum Schreiben in den Termin-Blöcken.
     20:33/20:34: Habits und Aufgaben direkt verschieben (Schreiben an, mit dem Finger ziehen), weihnachtlicher Einband, Zoomen (zwei Finger oder Lupe).
     20:56: Umblättern wie in einem Buch (ein Finger seitlich, die Seite dreht sich am Bund).
+    21:01: Papier und Einband im Werkzeug-Menü zusammengeklappt (antippen/lange drücken = Auswahl), dafür Lasso (alle Seiten) und Bilder/Sticker (Tag).
     20:47: „Es setzt beim Schreiben immer wieder aus“ → beim Schreiben kein Neuzeichnen und kein Speichern zwischendurch, Striche stückweise zeichnen;
            Zoom: zwei Finger zoomen und verschieben zugleich, ein Finger scrollt mit Schwung (auch seitlich, wenn gezoomt).
     Stift-Knopf unten rechts: antippen = Schreiben an/aus, lange drücken = Stifte, Farben, Stärke, Radierer, Papierton (nicht alles immer sichtbar – ihr Wunsch).
@@ -18596,6 +18608,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    c.strokes.forEach(function(x) {
     if (x.t !== "m") inkStroke(ctx, x);
    });
+   if (PK.lsel) pkSelDraw(ctx);
   });
  }
 
@@ -18658,7 +18671,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function renderPk() {
   var sec = $("#book");
   pkEnsure();
-  if (PK.pid != null && (PK.cur || PK.mdrag || PK.erased)) {
+  if (PK.pid != null && (PK.cur || PK.mdrag || PK.erased || PK.lasso || PK.ldrag)) {
    PK.later = true;
    return;
   }
@@ -18671,6 +18684,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    PK.redo = [];
    PK.zoom = 1;
    PK.el && (PK.el.scrollLeft = 0);
+   PK.lsel = null;
+   pkLbarSync();
   }
   var c = pkPage(key);
   if (c !== PK.c) {
@@ -18760,6 +18775,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.tp = {};
   cancelAnimationFrame(PK.fling);
   if (PK.el) PK.el.style.transform = "";
+  PK.lsel = PK.lasso = PK.ldrag = null;
+  if (PK.lbar) PK.lbar.hidden = true;
   if (PK.dirtyKey) pkSave(true);
  }
  function pkGo(h) {
@@ -18828,51 +18845,89 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var a = PK.undo.pop(), c = PK.cache[PK.key];
   if (!a || !c) return;
   var st = c.strokes;
+  PK.lsel = null;
+  pkLbarSync();
   if (a.a === "marks") {
    c.marks = JSON.parse(JSON.stringify(a.b));
    pkTplBuild(c);
-  } else if (a.a === "add") {
+  } else if (a.a === "move") pkShift({
+   strokes: a.strokes,
+   imgs: a.imgs
+  }, -a.dx, -a.dy); else if (a.a === "color") a.list.forEach(function(x) {
+   x[0].c = x[1];
+  }); else if (a.a === "add") {
    var i = st.indexOf(a.s);
    if (i >= 0) st.splice(i, 1);
-  } else for (var j = a.list.length - 1; j >= 0; j--) st.splice(Math.min(a.list[j].i, st.length), 0, a.list[j].s);
+  } else {
+   for (var j = a.list.length - 1; j >= 0; j--) st.splice(Math.min(a.list[j].i, st.length), 0, a.list[j].s);
+   if (a.imgs && c.imgs) for (var q = a.imgs.length - 1; q >= 0; q--) c.imgs.splice(Math.min(a.imgs[q].i, c.imgs.length), 0, a.imgs[q].im);
+  }
   PK.redo.push(a);
   pkDirty();
   pkDraw();
   pkFabSync();
   pkToolsRender();
  }
+
  function pkRedo() {
   var a = PK.redo.pop(), c = PK.cache[PK.key];
   if (!a || !c) return;
   var st = c.strokes;
+  PK.lsel = null;
+  pkLbarSync();
   if (a.a === "marks") {
    c.marks = JSON.parse(JSON.stringify(a.f));
    pkTplBuild(c);
-  } else if (a.a === "add") st.push(a.s); else a.list.forEach(function(x) {
-   var i = st.indexOf(x.s);
-   if (i >= 0) st.splice(i, 1);
-  });
+  } else if (a.a === "move") pkShift({
+   strokes: a.strokes,
+   imgs: a.imgs
+  }, a.dx, a.dy); else if (a.a === "color") a.list.forEach(function(x) {
+   x[0].c = a.c;
+  }); else if (a.a === "add") st.push(a.s); else {
+   a.list.forEach(function(x) {
+    var i = st.indexOf(x.s);
+    if (i >= 0) st.splice(i, 1);
+   });
+   if (a.imgs && c.imgs) a.imgs.forEach(function(x) {
+    var i = c.imgs.indexOf(x.im);
+    if (i >= 0) c.imgs.splice(i, 1);
+   });
+  }
   PK.undo.push(a);
   pkDirty();
   pkDraw();
   pkFabSync();
   pkToolsRender();
  }
+
  /* Sticker, Washi, Bilder, Lasso und Aufgaben verschieben: im bisherigen Editor der Papier-Tagesseite */
- function pkMore() {
-  var key = PK.key, ds = key.slice(2);
+ function pkMore(mode) {
+  var key = PK.key, ds = key.slice(2), c = PK.cache[key];
   pkToolsClose();
-  pkWrite(false);
   var go = function() {
-   if (!INK) openPaperInk(ds);
+   if (INK || PK.key !== key) return;
+   openPaperInk(ds);
+   if (mode === "img" && INK) {
+    INKP.tool = "img";
+    renderInkTools();
+    inkImgBar();
+    inkDraw();
+   }
   };
-  if (PK.dirtyKey === key) {
+  var dirty = PK.dirtyKey === key;
+  PK.writing = false;
+  pkWrite(false);
+  if (dirty || c && c.saving) {
    toast("Speichert deine Seite …");
-   pkSave(true).then(go);
-  } else if (PK.cache[key] && PK.cache[key].saving) {
-   toast("Speichert deine Seite … tippe gleich nochmal.");
+   var n = 0, w = setInterval(function() {
+    if (!(c && c.saving) && PK.dirtyKey !== key || ++n > 60) {
+     clearInterval(w);
+     go();
+    }
+   }, 200);
   } else go();
  }
+
  /* ---------- Stift-Knopf, Werkzeuge, Reiter ---------- */
  function pkWrite(on) {
   PK.writing = !!on;
@@ -18890,10 +18945,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.ub.hidden = !show || !PK.writing;
   PK.ub.disabled = !PK.undo.length;
   if (!show) return;
-  var kd = inkKind(), er = PK.tool === "erase";
+  var kd = inkKind(), er = PK.tool === "erase", la = PK.tool === "lasso";
   PK.fab.classList.toggle("on", PK.writing);
   PK.fab.setAttribute("aria-pressed", PK.writing ? "true" : "false");
-  var fh = (er ? ICON_ERASE : kd.icon) + (er ? "" : '<span class="pk-dot" style="background:' + INKP.set[kd.k].color + '"></span>');
+  var fh = (er ? ICON_ERASE : la ? ICON_LASSO : kd.icon) + (er || la ? "" : '<span class="pk-dot" style="background:' + INKP.set[kd.k].color + '"></span>');
   if (PK.fabHtml !== fh) PK.fab.innerHTML = PK.fabHtml = fh;
  }
  function pkTabsSync() {}
@@ -18909,9 +18964,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkToolsRender() {
   var tl = PK.tools;
   if (!tl || tl.hidden) return;
-  var kd = inkKind(), set = INKP.set[kd.k], er = PK.tool === "erase";
-  var btn = function(cls, html, label, on, fn, dis) {
-   var b = document.createElement("button");
+  var kd = inkKind(), set = INKP.set[kd.k], er = PK.tool === "erase", la = PK.tool === "lasso", pen = !er && !la;
+  /* Knopf: Tippen = fn, lange drücken (0,45 s) = fnLong (falls da) */
+  var btn = function(cls, html, label, on, fn, dis, fnLong) {
+   var b = document.createElement("button"), lp = null, long = false;
    b.type = "button";
    b.className = cls;
    b.innerHTML = html;
@@ -18919,84 +18975,284 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    b.title = label;
    if (on != null) b.setAttribute("aria-pressed", on ? "true" : "false");
    if (dis) b.disabled = true;
+   if (fnLong) {
+    b.addEventListener("pointerdown", function() {
+     long = false;
+     clearTimeout(lp);
+     lp = setTimeout(function() {
+      long = true;
+      fnLong();
+     }, 450);
+    });
+    [ "pointerup", "pointercancel", "pointerleave" ].forEach(function(t) {
+     b.addEventListener(t, function() {
+      clearTimeout(lp);
+     });
+    });
+    b.addEventListener("contextmenu", function(e) {
+     e.preventDefault();
+    });
+   }
    b.addEventListener("click", function(e) {
     e.stopPropagation();
+    if (long) {
+     long = false;
+     return;
+    }
     fn();
    });
    return b;
   };
+  var pick = function(fn) {
+   return function() {
+    fn();
+    if (PK.tool !== "lasso") pkLselClear();
+    inkPrefsSave();
+    pkWrite(true);
+    pkToolsRender();
+   };
+  };
+  var rows = [];
   var r1 = el("div", "pk-row"), r2 = el("div", "pk-row"), r3 = el("div", "pk-row"), r4 = el("div", "pk-row"), r5 = el("div", "pk-row");
   INK_KINDS.forEach(function(k) {
-   r1.append(btn("pk-tb", k.icon, k.name, !er && INKP.kind === k.k, function() {
+   r1.append(btn("pk-tb", k.icon, k.name, pen && INKP.kind === k.k, pick(function() {
     INKP.kind = k.k;
     PK.tool = "pen";
-    inkPrefsSave();
-    pkWrite(true);
-    pkToolsRender();
-   }));
+   })));
   });
-  r1.append(btn("pk-tb", ICON_ERASE, "Radierer (nimmt ganze Striche weg)", er, function() {
+  r1.append(btn("pk-tb", ICON_ERASE, "Radierer (nimmt ganze Striche weg)", er, pick(function() {
    PK.tool = "erase";
-   pkWrite(true);
-   pkToolsRender();
-  }));
+  })), btn("pk-tb", ICON_LASSO, "Lasso: einkreisen, dann verschieben, Farbe antippen = umfärben, Löschen", la, pick(function() {
+   PK.tool = "lasso";
+  })));
   kd.col.forEach(function(cc) {
-   r2.append(btn("pk-col", "", cc[1], !er && set.color === cc[0], function() {
+   r2.append(btn("pk-col", "", cc[1] + (la && PK.lsel ? " – Auswahl umfärben" : ""), pen && set.color === cc[0], function() {
     set.color = cc[0];
-    PK.tool = "pen";
     inkPrefsSave();
-    pkWrite(true);
-    pkToolsRender();
+    if (la && PK.lsel) {
+     pkLselColor(cc[0]);
+     pkToolsRender();
+     return;
+    }
+    pick(function() {
+     PK.tool = "pen";
+    })();
    }));
    r2.lastChild.style.background = cc[0];
   });
   kd.sz.forEach(function(z) {
    var dot = Math.max(3, Math.min(16, z[2] || z[0]));
-   r3.append(btn("pk-sz", '<span style="width:' + dot + "px;height:" + dot + 'px"></span>', z[1], !er && set.size === z[0], function() {
+   r3.append(btn("pk-sz", '<span style="width:' + dot + "px;height:" + dot + 'px"></span>', z[1], pen && set.size === z[0], pick(function() {
     set.size = z[0];
     PK.tool = "pen";
-    inkPrefsSave();
-    pkWrite(true);
-    pkToolsRender();
-   }));
+   })));
   });
+  var zl = PK.zoom > 1.01 ? String(Math.round(PK.zoom * 10) / 10).replace(".", ",") + "×" : "1×";
   r4.append(btn("pk-tb", ICON_UNDO, "Rückgängig", null, pkUndo, !PK.undo.length), btn("pk-tb", ICON_REDO, "Wiederholen", null, pkRedo, !PK.redo.length), btn("pk-tb", ICON_HAND, INKP.finger ? "Finger malt mit – antippen: nur der Stift malt" : "Nur der Stift malt – antippen: Finger malt mit", INKP.finger, function() {
    INKP.finger = !INKP.finger;
    INKP.fingerSet = true;
    inkPrefsSave();
    pkToolsRender();
-  }));
-  var lb = el("span", "pk-lbl");
-  lb.textContent = er ? "Radierer" : kd.name;
-  r4.append(lb);
-  r5.append(el("span", "pk-lbl pk-lbl0", "Papier"));
-  [ 1, 2, 3 ].forEach(function(n) {
-   r5.append(btn("pk-tone", "", PB_TONES[n].name, PK.tone === n, function() {
-    pkTone(n);
-    pkToolsRender();
-   }));
-   r5.lastChild.style.background = PB_TONES[n].paper;
-  });
-  if (PK.key.charAt(0) === "d") r5.append(btn("pk-more", "Sticker & mehr", "Sticker, Washi, Bilder und Lasso (Editor der Tagesseite)", null, pkMore));
-  var r6 = el("div", "pk-row");
-  r6.append(el("span", "pk-lbl pk-lbl0", "Einband"));
-  Object.keys(PB_COVERS).forEach(function(kc) {
-   r6.append(btn("pk-cover", "", PB_COVERS[kc].name, PK.cover === kc, function() {
-    pkCover(kc);
-    pkToolsRender();
-   }));
-   r6.lastChild.style.background = PB_COVERS[kc].col;
-  });
-  var zl = PK.zoom > 1.01 ? String(Math.round(PK.zoom * 10) / 10).replace(".", ",") + "×" : "1×";
-  var zb = btn("pk-zoom", ICON_ZOOM + "<span>" + zl + "</span>", "Zoomen: 1× → 1,5× → 2× (oder mit zwei Fingern)", PK.zoom > 1.01, function() {
+  }), btn("pk-zoom", ICON_ZOOM + "<span>" + zl + "</span>", "Zoomen: 1× → 1,5× → 2× (oder mit zwei Fingern)", PK.zoom > 1.01, function() {
    var z = PK.zoom < 1.25 ? 1.5 : PK.zoom < 1.75 ? 2 : 1;
    pkZoomTo(z, window.innerWidth / 2, window.innerHeight / 2);
    pkToolsRender();
-  });
-  zb.style.marginLeft = "auto";
-  r6.append(zb);
-  tl.replaceChildren(r1, r2, r3, r4, r5, r6);
+  }));
+  var lb = el("span", "pk-lbl");
+  lb.textContent = er ? "Radierer" : la ? "Lasso" : kd.name;
+  r4.append(lb);
+  rows.push(r1, r2, r3, r4);
+  /* Papier und Einband zusammengeklappt (21:01, ihr Wunsch): antippen oder lange drücken = Auswahl aufklappen */
+  var tog = function(k) {
+   return function() {
+    PK.sub = PK.sub === k ? "" : k;
+    pkToolsRender();
+   };
+  };
+  var tb = btn("pk-fold", '<span class="pk-sw" style="background:' + (PB_TONES[PK.tone] || PB_TONES[2]).paper + '"></span>Papier', "Papierton – antippen oder lange drücken zum Wählen", PK.sub === "paper", tog("paper"), false, tog("paper"));
+  var cb = btn("pk-fold", '<span class="pk-sw pk-sw-c" style="background:' + pkCoverColor() + '"></span>Einband', "Einband – antippen oder lange drücken zum Wählen", PK.sub === "cover", tog("cover"), false, tog("cover"));
+  r5.append(tb, cb);
+  if (PK.key.charAt(0) === "d") r5.append(btn("pk-tb pk-img", ICON_IMG, "Bilder, Sticker und Washi (Editor der Tagesseite)", null, function() {
+   pkMore("img");
+  }));
+  rows.push(r5);
+  if (PK.sub === "paper") {
+   var rp = el("div", "pk-row pk-subrow");
+   [ 1, 2, 3 ].forEach(function(n) {
+    rp.append(btn("pk-tone", "", PB_TONES[n].name, PK.tone === n, function() {
+     pkTone(n);
+     pkToolsRender();
+    }));
+    rp.lastChild.style.background = PB_TONES[n].paper;
+    rp.append(el("span", "pk-lbl pk-lbl0", PB_TONES[n].name));
+   });
+   rows.push(rp);
+  } else if (PK.sub === "cover") {
+   var rc = el("div", "pk-row pk-subrow");
+   Object.keys(PB_COVERS).forEach(function(kc) {
+    rc.append(btn("pk-cover", "", PB_COVERS[kc].name, PK.cover === kc, function() {
+     pkCover(kc);
+     pkToolsRender();
+    }));
+    rc.lastChild.style.background = PB_COVERS[kc].col;
+    rc.append(el("span", "pk-lbl pk-lbl0", PB_COVERS[kc].name.replace(" (weihnachtlich)", "")));
+   });
+   rows.push(rc);
+  }
+  tl.replaceChildren.apply(tl, rows);
  }
+ /* ---------- Lasso direkt im Buch (21:01): einkreisen (Stift), in den Rahmen tippen und ziehen = verschieben (auch mit dem Finger),
+    Farbe antippen = umfärben, unten „Löschen“. Auf der Tagesseite werden auch Bilder/Sticker mit erfasst. ---------- */
+ function pkLselClear() {
+  if (!PK.lsel) return;
+  PK.lsel = null;
+  pkLbarSync();
+  pkDraw();
+ }
+ function pkLselBox(sel) {
+  sel = sel || PK.lsel;
+  if (!sel) return null;
+  var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  sel.strokes.forEach(function(st) {
+   var p = st.p, r = st.s / 2 + 2;
+   for (var i = 0; i + 1 < p.length; i += 2) {
+    if (p[i] - r < x0) x0 = p[i] - r;
+    if (p[i] + r > x1) x1 = p[i] + r;
+    if (p[i + 1] - r < y0) y0 = p[i + 1] - r;
+    if (p[i + 1] + r > y1) y1 = p[i + 1] + r;
+   }
+  });
+  sel.imgs.forEach(function(im) {
+   x0 = Math.min(x0, im.x);
+   y0 = Math.min(y0, im.y);
+   x1 = Math.max(x1, im.x + im.w);
+   y1 = Math.max(y1, im.y + im.h);
+  });
+  return x1 > x0 ? {
+   x0: x0 - 4,
+   y0: y0 - 4,
+   x1: x1 + 4,
+   y1: y1 + 4
+  } : null;
+ }
+ function pkLselHit(p) {
+  var b = pkLselBox();
+  return !!b && p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1;
+ }
+ function pkLassoEnd(poly) {
+  var c = PK.cache[PK.key], sel = {
+   key: PK.key,
+   strokes: [],
+   imgs: []
+  };
+  if (c && poly.length >= 8) {
+   c.strokes.forEach(function(st) {
+    var p = st.p, n = 0, inn = 0;
+    for (var i = 0; i + 1 < p.length; i += 2, n++) if (inkInPoly(poly, p[i], p[i + 1])) inn++;
+    if (n && inn / n >= .6) sel.strokes.push(st);
+   });
+   (c.imgs || []).forEach(function(im) {
+    if (inkInPoly(poly, im.x + im.w / 2, im.y + im.h / 2)) sel.imgs.push(im);
+   });
+  }
+  PK.lsel = sel.strokes.length || sel.imgs.length ? sel : null;
+  pkLbarSync();
+  pkDraw();
+ }
+ function pkShift(sel, dx, dy) {
+  sel.strokes.forEach(function(st) {
+   for (var i = 0; i + 1 < st.p.length; i += 2) {
+    st.p[i] = r1(st.p[i] + dx);
+    st.p[i + 1] = r1(st.p[i + 1] + dy);
+   }
+  });
+  sel.imgs.forEach(function(im) {
+   im.x = r1(im.x + dx);
+   im.y = r1(im.y + dy);
+  });
+ }
+ function pkLselColor(col) {
+  var sel = PK.lsel;
+  if (!sel || !sel.strokes.length) return;
+  var list = sel.strokes.map(function(st) {
+   return [ st, st.c ];
+  });
+  sel.strokes.forEach(function(st) {
+   st.c = col;
+  });
+  PK.undo.push({
+   a: "color",
+   list: list,
+   c: col
+  });
+  PK.redo = [];
+  pkDirty();
+  pkDraw();
+  pkFabSync();
+ }
+ function pkLselDelete() {
+  var sel = PK.lsel, c = PK.cache[PK.key];
+  if (!sel || !c) return;
+  var list = [], il = [];
+  for (var i = c.strokes.length - 1; i >= 0; i--) if (sel.strokes.indexOf(c.strokes[i]) >= 0) {
+   list.push({
+    i: i,
+    s: c.strokes[i]
+   });
+   c.strokes.splice(i, 1);
+  }
+  if (c.imgs) for (var j = c.imgs.length - 1; j >= 0; j--) if (sel.imgs.indexOf(c.imgs[j]) >= 0) {
+   il.push({
+    i: j,
+    im: c.imgs[j]
+   });
+   c.imgs.splice(j, 1);
+  }
+  PK.undo.push({
+   a: "erase",
+   list: list,
+   imgs: il
+  });
+  PK.redo = [];
+  PK.lsel = null;
+  pkLbarSync();
+  pkDirty();
+  pkDraw();
+  pkFabSync();
+  pkToolsRender();
+ }
+ function pkLbarSync() {
+  if (!PK.lbar) return;
+  var on = !!PK.lsel && pkShown();
+  PK.lbar.hidden = !on;
+ }
+ function pkSelDraw(ctx) {
+  var b = PK.lsel && PK.lsel.key === PK.key ? pkLselBox() : null;
+  if (!b) return;
+  ctx.save();
+  ctx.strokeStyle = "#2F6FD0";
+  ctx.lineWidth = 1.4 / PK.k;
+  ctx.setLineDash([ 5 / PK.k, 4 / PK.k ]);
+  ctx.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  ctx.restore();
+ }
+ function pkLassoLive(poly, pt) {
+  var cv = pt.cv, ctx = cv.getContext("2d"), f = PK.f, ox = pt.x0;
+  if (!PK.snap) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(PK.snap, 0, 0);
+  ctx.setTransform(f, 0, 0, f, -ox * f, 0);
+  ctx.save();
+  ctx.strokeStyle = "#2F6FD0";
+  ctx.lineWidth = 1.5 / PK.k;
+  ctx.setLineDash([ 5 / PK.k, 4 / PK.k ]);
+  ctx.beginPath();
+  ctx.moveTo(poly[0], poly[1]);
+  for (var i = 2; i + 1 < poly.length; i += 2) ctx.lineTo(poly[i], poly[i + 1]);
+  ctx.stroke();
+  ctx.restore();
+ }
+
  /* Umblättern wie in einem Buch (11.12.2026, 20:56, ihr Wunsch nach der Umblätter-Animation der Bücher auf dem Duo).
     Ein Finger seitlich wischen: Die Seite hebt sich und dreht sich am Bund, folgt dem Finger. Loslassen nach gut einem Drittel
     (oder mit Schwung) = umblättern, sonst fällt sie zurück. Darunter liegt schon die neue Seite; aufgeklappt (Doppelseite)
@@ -19155,6 +19411,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.ub.innerHTML = ICON_UNDO;
   PK.ub.setAttribute("aria-label", "Rückgängig");
   PK.tools = el("div", "pk-tools");
+  PK.lbar = el("div", "pk-lbar");
+  var lbDel = el("button", "pk-lb danger", "Löschen"), lbOff = el("button", "pk-lb", "Fertig");
+  lbDel.type = lbOff.type = "button";
+  lbDel.addEventListener("click", pkLselDelete);
+  lbOff.addEventListener("click", pkLselClear);
+  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Auswahl: ziehen = verschieben, Farbe antippen = umfärben"), lbDel, lbOff);
+  PK.lbar.hidden = true;
+  document.body.append(PK.lbar);
   PK.tools.hidden = true;
   PK.fab.hidden = PK.ub.hidden = true;
   document.body.append(PK.tools, PK.ub, PK.fab);
@@ -19357,6 +19621,18 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    PK.cp = part;
    if (e.pointerType === "touch" && !INKP.finger) {
     var p0 = pt(e, part), dh = PK.key.charAt(0) === "d" ? pkDragHit(p0) : null;
+    if (PK.tool === "lasso" && PK.lsel && pkLselHit(p0)) {
+     PK.pid = e.pointerId;
+     PK.ldrag = {
+      last: p0,
+      dx: 0,
+      dy: 0
+     };
+     try {
+      part.cv.setPointerCapture(e.pointerId);
+     } catch (x) {}
+     return;
+    }
     if (dh && c && !c.loading && !c.err) {
      /* Habit oder Aufgabe mit dem Finger ziehen = aufkleben; zurück in die rechte Spalte = wieder in der Liste (wie im Editor) */
      PK.pid = e.pointerId;
@@ -19392,6 +19668,20 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     part.cv.setPointerCapture(e.pointerId);
    } catch (x) {}
    var p = pt(e, part);
+   if (PK.tool === "lasso") {
+    if (PK.lsel && pkLselHit(p)) {
+     PK.ldrag = {
+      last: p,
+      dx: 0,
+      dy: 0
+     };
+     return;
+    }
+    if (PK.lsel) pkLselClear();
+    PK.lasso = [ r1(p[0]), r1(p[1]) ];
+    pkSnapTake(part);
+    return;
+   }
    if (PK.tool === "erase") {
     PK.erased = [];
     pkErase(p);
@@ -19449,6 +19739,20 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     });
     return;
    }
+   if (PK.ldrag) {
+    var ld = PK.ldrag, lq = pt(e), ldx = lq[0] - ld.last[0], ldy = lq[1] - ld.last[1];
+    if (PK.lsel && (ldx || ldy)) {
+     pkShift(PK.lsel, ldx, ldy);
+     ld.dx += ldx;
+     ld.dy += ldy;
+     ld.last = lq;
+     if (!ld.raf) ld.raf = requestAnimationFrame(function() {
+      ld.raf = 0;
+      pkDraw();
+     });
+    }
+    return;
+   }
    if (PK.scroll) {
     var sc = PK.scroll, dx = e.clientX - sc.x0, dy = e.clientY - sc.y0, now = performance.now(), dt = now - sc.lt;
     if (!sc.moved && (Math.abs(dx) > 9 || Math.abs(dy) > 9)) {
@@ -19484,6 +19788,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     evs.forEach(function(ev) {
      pkErase(pt(ev));
     });
+    return;
+   }
+   if (PK.lasso) {
+    var lp0 = pt(e), ll = PK.lasso, ln = ll.length;
+    if ((lp0[0] - ll[ln - 2]) * (lp0[0] - ll[ln - 2]) + (lp0[1] - ll[ln - 1]) * (lp0[1] - ll[ln - 1]) > 4 / (PK.k * PK.k)) {
+     ll.push(r1(lp0[0]), r1(lp0[1]));
+     pkLassoLive(ll, PK.cp);
+    }
     return;
    }
    if (!PK.cur) return;
@@ -19545,6 +19857,34 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      pkDraw();
     }
     if (PK.later) renderPk(); else pkFabSync();
+    pkToolsRender();
+    return;
+   }
+   if (PK.ldrag) {
+    var ldd = PK.ldrag;
+    PK.ldrag = null;
+    if (ldd.raf) cancelAnimationFrame(ldd.raf);
+    if (PK.lsel && Math.abs(ldd.dx) + Math.abs(ldd.dy) > .5) {
+     PK.undo.push({
+      a: "move",
+      strokes: PK.lsel.strokes.slice(),
+      imgs: PK.lsel.imgs.slice(),
+      dx: ldd.dx,
+      dy: ldd.dy
+     });
+     PK.redo = [];
+     pkDirty();
+    }
+    pkDraw();
+    pkFabSync();
+    pkToolsRender();
+    return;
+   }
+   if (PK.lasso) {
+    var poly = PK.lasso;
+    PK.lasso = null;
+    pkLassoEnd(poly);
+    pkFabSync();
     pkToolsRender();
     return;
    }
