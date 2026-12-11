@@ -2014,6 +2014,12 @@ html.pb .pkv canvas { touch-action: none; }
 .pk-leaf { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
 .pk-face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .pk-face.back { transform: rotateY(180deg); }
+.pk-gut { position: absolute; top: 0; bottom: 0; width: 32px; margin-left: -16px; z-index: 13; pointer-events: none; background: linear-gradient(90deg, rgba(70, 48, 24, 0), rgba(70, 48, 24, 0.16) 50%, rgba(70, 48, 24, 0)); }
+.pk-gut::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 0.8px; margin-left: -0.4px; background: rgba(70, 48, 24, 0.22); }
+.pk-gut[hidden] { display: none; }
+html.pb .page.pk-hc { position: absolute !important; display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; min-height: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html.pb #book { margin-top: -10px; }
+html.pb .pkv { padding-top: 0; }
 .pk-strip { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
 .pk-sh { position: absolute; inset: 0; pointer-events: none; }
 .pk-cast { position: absolute; top: 0; height: 100%; pointer-events: none; opacity: 0; background: linear-gradient(90deg, rgba(30, 18, 8, 0.6), rgba(30, 18, 8, 0.22) 35%, rgba(30, 18, 8, 0)); }
@@ -18733,10 +18739,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  /* Tagesseite: Der leere Streifen oben (dort steht in der normalen Papier-Ansicht Datum und Wetter) wird im Buch abgeschnitten
     (11.12.2026, 21:05, ihr Wunsch: „den freien Platz da bisschen kleiner machen, damit mehr von der Zeitleiste drauf passt“).
     Die Seite selbst bleibt gleich, damit Geschriebenes in beiden Ansichten an derselben Stelle steht. Liegt dort schon etwas
-    (Striche, Bilder, verschobene Habits), bleibt so viel stehen, dass es sichtbar ist. */
+    (Striche, Bilder, verschobene Habits), bleibt so viel stehen, dass es sichtbar ist. 21:36 („Der Bereich oben könnte noch kleiner sein“):
+    knapper abgeschnitten und weniger Abstand zur Kopfzeile. */
  function pkTop(key, c) {
   if (key.charAt(0) !== "d" || !c) return 0;
-  var s = Math.max(.85, Math.min(1.3, c.w / 540)), t = Math.round(16 * s) + 13 * s;
+  var s = Math.max(.85, Math.min(1.3, c.w / 540)), t = Math.round(16 * s) + 18 * s;
   (c.strokes || []).forEach(function(x) {
    var p = x.p || [], r = (x.s || 2) / 2 + 4;
    for (var j = 1; j < p.length; j += 2) if (p[j] - r < t) t = p[j] - r;
@@ -18771,8 +18778,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     PAP.bare = false;
    }
   } else if (kd === "y") pkTplYear(g, +arg, c.w, c.h, hit); else if (kd === "m") pkTplMonth(g, arg + "-01", c.w, c.h, hit); else pkTplWeek(g, arg, c.w, c.h, hit);
-  /* Bund in der Mitte, nur aufgeklappt */
-  if (PK.spread) {
+  /* Bund in der Mitte, nur aufgeklappt und gezoomt – sonst liegt er als .pk-gut über der ganzen Seite */
+  if (PK.spread && PK.zoom > 1.01) {
    var x = PK.spread, bw = 16;
    var gr = g.createLinearGradient(x - bw, 0, x + bw, 0);
    gr.addColorStop(0, "rgba(70, 48, 24, 0)");
@@ -18957,6 +18964,22 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }
   if (c.err) toast("Deine Seite ließ sich nicht laden. Wechsel kurz die Seite und komm zurück.");
   pkFabSync();
+  pkGutSync();
+ }
+ /* Bund über die ganze Seite, auch über Kopfzeile und unteren Rand (11.12.2026, 21:38, ihr Wunsch: „der Strich von der Mitte im Buch,
+    sieht komisch aus, wenn es nicht bis oben und unten geht“). Gezoomt zeichnet ihn das Canvas. */
+ function pkGutSync() {
+  var pg = PK.el && PK.el.closest(".page");
+  if (!pg) return;
+  var g = PK.gut;
+  if (!g) {
+   g = PK.gut = el("div", "pk-gut");
+   g.setAttribute("aria-hidden", "true");
+  }
+  if (g.parentNode !== pg) pg.append(g);
+  var on = pkShown() && PK.spread > 0 && PK.zoom <= 1.01 && PK.parts.length === 1;
+  g.hidden = !on;
+  if (on) g.style.left = Math.round((PK.parts[0].cv.getBoundingClientRect().left - pg.getBoundingClientRect().left + PK.spread * PK.k) * 10) / 10 + "px";
  }
 
  function pkHint() {}
@@ -18980,6 +19003,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (PK.lbar) PK.lbar.hidden = true;
   PK.idrag = PK.isel = null;
   if (PK.ibar) PK.ibar.hidden = true;
+  if (PK.gut) PK.gut.hidden = true;
   inkStkClose();
   if (PK.dirtyKey) pkSave(true);
  }
@@ -19773,8 +19797,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     Das Blatt besteht aus schmalen Streifen, die sich nacheinander am Bund aufrichten: Die äußere Kante eilt voraus, das Papier wölbt sich
     und bekommt Licht und Schatten, darunter fällt ein weicher Schatten auf die nächste Seite. Das Blatt folgt dem Finger; loslassen nach
     gut einem Drittel (oder mit Schwung) blättert um. Zurück auf einer einzelnen Seite kommt die vorige Seite von links herübergeklappt.
-    Gezeichnet wird nur der sichtbare Ausschnitt. */
- var PK_STRIPS = 24, PK_BEND = .55;
+    Seit 21:36 (ihr Wunsch: „die Buchanimation könnte sich bis oben hin ziehen“) blättert das ganze Blatt mit der Kopfzeile um;
+    die Kopfzeile wird dafür je Streifen kopiert. Gezeichnet wird nur der sichtbare Ausschnitt. */
+ var PK_STRIPS = 20, PK_BEND = .55;
  function pkCopy(src, sx, sw, cssW, cssH, cssX) {
   /* Ausschnitt eines Canvas (in CSS-Punkten) als eigenes Canvas */
   var f = src.width / (src.offsetWidth || 1), c = document.createElement("canvas");
@@ -19813,6 +19838,33 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    };
   });
  }
+ /* Kopfzeile der Seite (Datum, Schalter, Trinken …) für die Streifen merken */
+ function pkHead(pg, L, T) {
+  var hd = pg.querySelector(".head");
+  if (!hd || hd.offsetParent === null) return null;
+  var r = hd.getBoundingClientRect();
+  return {
+   node: hd.cloneNode(true),
+   cls: pg.className,
+   x: r.left - L,
+   y: r.top - T,
+   w: r.width
+  };
+ }
+ /* Inhalt einer Blatt-Fläche: Seitenausschnitt und darüber die Kopfzeile, beides ab x0 */
+ function pkFace(face, srcs, hc, x0, w, H, bg) {
+  face.insertBefore(pkSlice(srcs, x0, w, H, bg), face.firstChild);
+  if (!hc) return;
+  var wr = document.createElement("div"), c = hc.node.cloneNode(true);
+  wr.className = hc.cls + " pk-hc";
+  wr.style.cssText = "left:" + (hc.x - x0) + "px;top:" + hc.y + "px;width:" + hc.w + "px";
+  c.style.margin = "0";
+  c.style.position = "static";
+  c.style.width = hc.w + "px";
+  c.style.boxSizing = "border-box";
+  wr.append(c);
+  face.insertBefore(wr, face.firstChild.nextSibling);
+ }
  /* Winkel eines Punkts (Anteil u vom Bund aus) bei Fortschritt q: außen eilt voraus, innen folgt – so wölbt sich das Blatt */
  function pkTh(u, q) {
   var t = Math.max(0, Math.min(1, q * (1 + PK_BEND) - PK_BEND * (1 - u)));
@@ -19821,23 +19873,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkTurnStart(dir, fx0) {
   if (!PK.parts.length || INK) return null;
   var y0 = window.scrollY, x0 = window.scrollX, spread = PK.parts.length === 1 && PK.spread > 0;
-  var rects = PK.parts.map(function(pt) {
-   return pt.cv.getBoundingClientRect();
-  });
-  var L = Math.min.apply(null, rects.map(function(r) {
-   return r.left;
-  })), T = rects[0].top, R = Math.max.apply(null, rects.map(function(r) {
-   return r.right;
-  })), B = rects[rects.length - 1].bottom;
-  var vT = Math.max(T, 0), vB = Math.min(B, window.innerHeight);
-  if (vB - vT < 60) {
-   vT = T;
-   vB = B;
-  }
-  var W = R - L, H = vB - vT, bg = INK_CREAM;
+  var pg = PK.el.closest(".page") || document.querySelector(".page"), pr = pg.getBoundingClientRect();
+  var L = pr.left, R = pr.right, T = Math.max(pr.top, 0), B = Math.min(pr.bottom, window.innerHeight);
+  if (B - T < 60) return null;
+  var W = R - L, H = B - T, bg = INK_CREAM;
   var ax, s, lw, mode;
   if (spread) {
-   ax = PK.spread * PK.k;
+   ax = PK.parts[0].cv.getBoundingClientRect().left - L + PK.spread * PK.k;
    s = dir > 0 ? 1 : -1;
    lw = dir > 0 ? W - ax : ax;
    mode = "spread";
@@ -19848,8 +19890,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    mode = dir > 0 ? "fwd" : "back";
   }
   var ov = el("div", "pk-turn");
-  ov.style.cssText = "left:" + (L + x0) + "px;top:" + (vT + y0) + "px;width:" + W + "px;height:" + H + "px;perspective:" + Math.round(Math.max(1400, 2.4 * lw)) + "px;perspective-origin:" + ax + "px 50%";
-  var old = pkSrcs(L, vT), n = PK_STRIPS, w = lw / n;
+  ov.style.cssText = "left:" + (L + x0) + "px;top:" + (T + y0) + "px;width:" + W + "px;height:" + H + "px;perspective:" + Math.round(Math.max(1400, 2.4 * lw)) + "px;perspective-origin:" + ax + "px 50%";
+  var old = pkSrcs(L, T), oh = pkHead(pg, L, T), n = PK_STRIPS, w = lw / n;
   var leaf = el("div", "pk-leaf"), strips = [];
   leaf.style.cssText = "left:0;top:0;width:" + W + "px;height:" + H + "px";
   for (var i = 0; i < n; i++) {
@@ -19873,26 +19915,31 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    stat = el("div", "pk-face pk-stat");
    var sx0 = s > 0 ? 0 : ax, sw = s > 0 ? ax : W - ax;
    stat.style.cssText = "left:" + sx0 + "px;width:" + sw + "px";
-   stat.append(pkSlice(old, sx0, sw, H, bg));
+   pkFace(stat, old, oh, sx0, sw, H, bg);
   } else if (mode === "back") {
    stat = el("div", "pk-face pk-stat");
    stat.style.cssText = "left:0;width:" + W + "px";
-   stat.append(pkSlice(old, 0, W, H, bg));
+   pkFace(stat, old, oh, 0, W, H, bg);
   }
   if (mode !== "back") strips.forEach(function(sp) {
-   sp.fr.insertBefore(pkSlice(old, sp.x0f, w + .8, H, bg), sp.fr.firstChild);
+   pkFace(sp.fr, old, oh, sp.x0f, w + .8, H, bg);
   });
   var shR = el("div", "pk-cast"), shL = el("div", "pk-cast l");
   if (stat) ov.append(stat);
+  if (mode === "spread") {
+   var gut = el("div", "pk-gut");
+   gut.style.cssText = "left:" + ax + "px;z-index:0";
+   ov.append(gut);
+  }
   ov.append(shR, shL, leaf);
   document.body.append(ov);
   /* neue Seite darunter */
   pkNav(dir);
   window.scrollTo(x0, y0);
-  var nw = pkSrcs(L, vT);
+  var nw = pkSrcs(L, T), nh = pkHead(pg, L, T);
   strips.forEach(function(sp) {
-   if (mode === "back") sp.fr.insertBefore(pkSlice(nw, sp.x0f, w + .8, H, bg), sp.fr.firstChild);
-   if (mode === "spread" && PK.parts.length === 1 && PK.spread > 0) sp.bk.insertBefore(pkSlice(nw, sp.x0b, w + .8, H, bg), sp.bk.firstChild);
+   if (mode === "back") pkFace(sp.fr, nw, nh, sp.x0f, w + .8, H, bg);
+   if (mode === "spread" && PK.parts.length === 1 && PK.spread > 0) pkFace(sp.bk, nw, nh, sp.x0b, w + .8, H, bg);
   });
   var t = {
    dir: dir,
