@@ -2008,6 +2008,9 @@ html.pb .pkv canvas { touch-action: none; }
 html.pb .page.pk-hc { position: absolute !important; display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; min-height: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 html.pb #book { margin-top: -10px; }
 html.pb .pkv { padding-top: 0; touch-action: none; }
+.pkv.is-split { display: flex; justify-content: center; align-items: flex-start; }
+.pkv.is-split.is-zoom { justify-content: flex-start; }
+.pkv.is-split canvas { margin: 0; flex: none; }
 .pk-strip { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
 .pk-sh { position: absolute; inset: 0; pointer-events: none; }
 .pk-cast { position: absolute; top: 0; height: 100%; pointer-events: none; opacity: 0; background: linear-gradient(90deg, rgba(30, 18, 8, 0.6), rgba(30, 18, 8, 0.22) 35%, rgba(30, 18, 8, 0)); }
@@ -15052,12 +15055,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }
   ctx.stroke();
  }
- function inkPaint(ctx, f, w, h, strokes, lines, prompt, imgs, bg, tone) {
+ function inkPaint(ctx, f, w, h, strokes, lines, prompt, imgs, bg, tone, ox) {
   var paperCol = tone === "creme" ? INK_CREAM : INK_PAPER;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = paperCol;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  ctx.setTransform(f, 0, 0, f, 0, 0);
+  ctx.setTransform(f, 0, 0, f, (ox || 0) * f, 0);
   if (typeof bg === "function") bg(ctx); else if (bg) {
    ctx.imageSmoothingEnabled = true;
    try {
@@ -16966,7 +16969,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var nt = ppNight(ds);
   if (nt) {
    y += 16 * s;
-   ppSerif(ctx, nt, m, y, 11.5 * s, "#6E6A8A", false, "left", w - 2 * m);
+   ppSerif(ctx, nt, m, y, (PAP.bare ? 9.5 : 11.5) * s, "#6E6A8A", false, "left", w - 2 * m);
   }
   var y0 = y + 14 * s, y1 = h - m, inner = w - 2 * m;
   var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap;
@@ -18094,14 +18097,29 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   return inkImgsReady(c.imgs).then(function() {
    return ppFonts();
   }).then(function() {
-   var w = data.w, h = data.h, f = Math.min(2.5, 1600 / w);
-   if (w * h * f * f > 14e6) f = Math.sqrt(14e6 / (w * h));
+   /* Im Buch kann auch im Rand neben der Seite geschrieben sein (x < 0 bzw. > Breite): das Bild wird dann so breit, dass es mit drauf ist */
+   var w = data.w, h = data.h, e0 = 0, e1 = w;
+   data.strokes.forEach(function(st) {
+    for (var q = 0; q + 1 < st.p.length; q += 2) {
+     e0 = Math.min(e0, st.p[q] - st.s - 4);
+     e1 = Math.max(e1, st.p[q] + st.s + 4);
+    }
+   });
+   (c.imgs || []).forEach(function(im) {
+    var rr = Math.hypot(im.w, im.h) / 2, cx = im.x + im.w / 2;
+    e0 = Math.min(e0, cx - rr - 4);
+    e1 = Math.max(e1, cx + rr + 4);
+   });
+   e0 = Math.floor(Math.max(e0, -w));
+   e1 = Math.ceil(Math.min(e1, 2 * w));
+   var ew = e1 - e0, f = Math.min(2.5, 1600 / ew);
+   if (ew * h * f * f > 14e6) f = Math.sqrt(14e6 / (ew * h));
    var cv = document.createElement("canvas");
-   cv.width = Math.round(w * f);
+   cv.width = Math.round(ew * f);
    cv.height = Math.round(h * f);
    inkPaint(cv.getContext("2d"), f, w, h, data.strokes, false, "", c.imgs, function(g) {
     ppTpl(g, ds, w, h, null, data.marks);
-   }, "creme");
+   }, "creme", -e0);
    return new Promise(function(ok, no) {
     cv.toBlob(function(b) {
      if (b) ok(b); else no(new Error("png"));
@@ -18604,14 +18622,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   return Math.max(0, Math.round(t));
  }
  function pkTplBuild(c) {
-  var t = PK.tpl || (PK.tpl = document.createElement("canvas")), W = Math.round(c.w * PK.f), H = Math.round(c.h * PK.f);
+  var X0 = PK.tplX0 || 0, X1 = PK.tplX1 || c.w, t = PK.tpl || (PK.tpl = document.createElement("canvas")), W = Math.round((X1 - X0) * PK.f), H = Math.round(c.h * PK.f);
   if (t.width !== W) t.width = W;
   if (t.height !== H) t.height = H;
   var g = t.getContext("2d"), hits = [], kd = PK.key.charAt(0), arg = PK.key.slice(2);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = INK_CREAM;
   g.fillRect(0, 0, t.width, t.height);
-  g.setTransform(PK.f, 0, 0, PK.f, 0, 0);
+  g.setTransform(PK.f, 0, 0, PK.f, -X0 * PK.f, 0);
   var hit = function(o) {
    hits.push(o);
   };
@@ -18624,7 +18642,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    }
   } else if (kd === "y") pkTplYear(g, +arg, c.w, c.h, hit); else if (kd === "m") pkTplMonth(g, arg + "-01", c.w, c.h, hit); else pkTplWeek(g, arg, c.w, c.h, hit);
   /* Bund in der Mitte, nur aufgeklappt und gezoomt – sonst liegt er als .pk-gut über der ganzen Seite */
-  if (PK.spread && PK.zoom > 1.01) {
+  if (PK.spread && !PK.split && PK.zoom > 1.01) {
    var x = PK.spread, bw = 16;
    var gr = g.createLinearGradient(x - bw, 0, x + bw, 0);
    gr.addColorStop(0, "rgba(70, 48, 24, 0)");
@@ -18645,7 +18663,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.parts.forEach(function(pt) {
    var ctx = pt.cv.getContext("2d"), f = PK.f;
    ctx.setTransform(1, 0, 0, 1, 0, 0);
-   ctx.drawImage(PK.tpl, Math.round(pt.x0 * f), Math.round(PK.top * f), pt.cv.width, pt.cv.height, 0, 0, pt.cv.width, pt.cv.height);
+   ctx.drawImage(PK.tpl, Math.round((pt.x0 - (PK.tplX0 || 0)) * f), Math.round(PK.top * f), pt.cv.width, pt.cv.height, 0, 0, pt.cv.width, pt.cv.height);
    ctx.setTransform(f, 0, 0, f, -pt.x0 * f, -PK.top * f);
    if (c.imgs && c.imgs.length) inkImgsDraw(ctx, c.imgs);
    c.strokes.forEach(function(x) {
@@ -18751,15 +18769,29 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   if (c.imgs && c.imgs.length) inkImgsReady(c.imgs);
   var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 2), sp = pkSplit(key.charAt(0), c), stack = sp.stack && avail < 560;
-  var ranges = stack ? [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ];
-  /* Tagesseite etwas kleiner dargestellt, damit sie zur Kopfzeile passt (11.12.2026, 21:51, ihr Wunsch: „Unter der Kopfzeile der Bereich
-     könnte insgesamt bisschen kleiner sein von der Darstellung, dann passt’s auch besser zu oben“). Die Seite selbst bleibt gleich. */
-  var k = (stack ? Math.min(1.6, avail / Math.max(sp.x, c.w - sp.x)) : Math.min(1.2, avail / c.w)) * (key.charAt(0) === "d" ? PK_DAY_K : 1) * PK.zoom;
-  var dpr = Math.min(window.devicePixelRatio || 1, 2.5), area = c.w * k * c.h * k;
+  var ranges = stack ? [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ], split = key.charAt(0) === "d" && !stack, gap = 0;
+  /* Aufgeklappte Tagesseite etwas kleiner, damit sie zur Kopfzeile passt (21:51, ihr Wunsch: „Unter der Kopfzeile der Bereich könnte insgesamt
+     bisschen kleiner sein von der Darstellung“). Die freie Breite wird zum beschreibbaren Rand außen und zum Bund in der Mitte (21:58: „So viel Platz
+     an der Seite und man kann da nicht schreiben? Und dann ist alles so an die Buchinnenseite gequetscht“): zwei Blätter nebeneinander, links
+     [−Rand … Bund], rechts [Bund … Breite + Rand]. Die Seite selbst (Vordruck, Koordinaten) bleibt gleich; Geschriebenes im Rand hat x < 0 bzw. x > Breite. */
+  var k1 = stack ? Math.min(1.6, avail / Math.max(sp.x, c.w - sp.x)) : Math.min(1.2, avail / c.w) * (split ? PK_DAY_K : 1);
+  PK.tplX0 = 0;
+  PK.tplX1 = c.w;
+  if (split) {
+   var free = Math.max(0, avail - c.w * k1), mo = Math.round(free * .36 / k1 * 10) / 10;
+   gap = free * .28;
+   ranges = [ [ -mo, sp.x ], [ sp.x, c.w + mo ] ];
+   PK.tplX0 = -mo;
+   PK.tplX1 = c.w + mo;
+  }
+  var k = k1 * PK.zoom;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2.5), area = (PK.tplX1 - PK.tplX0) * k * c.h * k;
   if (area * dpr * dpr > 14e6) dpr = Math.sqrt(14e6 / area);
   PK.k = k;
   PK.f = dpr * k;
   PK.spread = stack ? 0 : sp.x;
+  PK.split = split;
+  PK.gap = Math.round(gap * PK.zoom);
   PK.top = pkTop(key, c);
   while (PK.parts.length < ranges.length) {
    var cv = document.createElement("canvas");
@@ -18794,8 +18826,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    resized = true;
   }
   PK.el.classList.toggle("is-stack", stack);
+  PK.el.classList.toggle("is-split", split);
+  PK.el.style.columnGap = split ? PK.gap + "px" : "";
   PK.el.classList.toggle("is-zoom", PK.zoom > 1.01);
-  var sig = pkSig(key, c) + "|" + PK.f + "|" + PK.spread + "|" + c.w + "x" + c.h + "|" + INK_CREAM + "|" + PAP.fonts;
+  var sig = pkSig(key, c) + "|" + PK.f + "|" + PK.spread + "|" + c.w + "x" + c.h + "|" + PK.tplX0 + "," + PK.tplX1 + "|" + INK_CREAM + "|" + PAP.fonts;
   if (sig !== PK.sig || resized || !PK.tpl) {
    pkTplBuild(c);
    PK.sig = sig;
@@ -18824,9 +18858,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    g.setAttribute("aria-hidden", "true");
   }
   if (g.parentNode !== pg) pg.append(g);
-  var on = pkShown() && PK.spread > 0 && PK.zoom <= 1.01 && PK.parts.length === 1;
+  var two = PK.split && PK.parts.length === 2, on = pkShown() && PK.spread > 0 && (two || PK.zoom <= 1.01 && PK.parts.length === 1);
   g.hidden = !on;
-  if (on) g.style.left = Math.round((PK.parts[0].cv.getBoundingClientRect().left - pg.getBoundingClientRect().left + PK.spread * PK.k) * 10) / 10 + "px";
+  if (on) g.style.left = Math.round((pkSpineX() - pg.getBoundingClientRect().left) * 10) / 10 + "px";
+ }
+ /* Bund in Bildschirm-Koordinaten: zwei Blätter → Mitte der Lücke, sonst Bund-Stelle im Canvas */
+ function pkSpineX() {
+  var r0 = PK.parts[0].cv.getBoundingClientRect();
+  if (PK.split && PK.parts.length === 2) return (r0.right + PK.parts[1].cv.getBoundingClientRect().left) / 2;
+  return r0.left + PK.spread * PK.k;
  }
 
  function pkHint() {}
@@ -19719,14 +19759,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  }
  function pkTurnStart(dir, fx0) {
   if (!PK.parts.length || INK) return null;
-  var y0 = window.scrollY, x0 = window.scrollX, spread = PK.parts.length === 1 && PK.spread > 0;
+  var y0 = window.scrollY, x0 = window.scrollX, spread = PK.spread > 0 && (PK.parts.length === 1 || PK.split);
   var pg = PK.el.closest(".page") || document.querySelector(".page"), pr = pg.getBoundingClientRect();
   var L = pr.left, R = pr.right, T = Math.max(pr.top, 0), B = Math.min(pr.bottom, window.innerHeight);
   if (B - T < 60) return null;
   var W = R - L, H = B - T, bg = INK_CREAM;
   var ax, s, lw, mode;
   if (spread) {
-   ax = PK.parts[0].cv.getBoundingClientRect().left - L + PK.spread * PK.k;
+   ax = pkSpineX() - L;
    s = dir > 0 ? 1 : -1;
    lw = dir > 0 ? W - ax : ax;
    mode = "spread";
@@ -19786,7 +19826,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var nw = pkSrcs(L, T), nh = pkHead(pg, L, T);
   strips.forEach(function(sp) {
    if (mode === "back") pkFace(sp.fr, nw, nh, sp.x0f, w + .8, H, bg);
-   if (mode === "spread" && PK.parts.length === 1 && PK.spread > 0) pkFace(sp.bk, nw, nh, sp.x0b, w + .8, H, bg);
+   if (mode === "spread" && PK.spread > 0) pkFace(sp.bk, nw, nh, sp.x0b, w + .8, H, bg);
   });
   var t = {
    dir: dir,
@@ -19871,11 +19911,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  /* Zoomen (20:34, ihr Wunsch: „damit ich gezielter und kleiner wo hinschreiben kann“): 1–3-fach, mit zwei Fingern oder der Lupe.
     Die Stelle unter den Fingern bzw. die Bildschirmmitte bleibt stehen. Seitlich verschieben: Finger (beim Schreiben) bzw. normal wischen. */
  function pkPartAt(x, y) {
-  for (var i = 0; i < PK.parts.length; i++) {
-   var r = PK.parts[i].cv.getBoundingClientRect();
-   if (y >= r.top && y <= r.bottom) return PK.parts[i];
-  }
-  return PK.parts[0] || null;
+  var best = PK.parts[0] || null, bd = Infinity;
+  PK.parts.forEach(function(pt) {
+   var r = pt.cv.getBoundingClientRect(), dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0, dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+   if (dx * dx + dy * dy < bd) {
+    bd = dx * dx + dy * dy;
+    best = pt;
+   }
+  });
+  return best;
  }
  function pkZoomTo(z, sx, sy, F, pi) {
   z = Math.max(1, Math.min(3, z));
@@ -19992,6 +20036,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    });
   });
   var box = PK.el;
+  box.addEventListener("scroll", function() {
+   if (PK.split) pkGutSync();
+  }, {
+   passive: true
+  });
   var partOf = function(e) {
    for (var i = 0; i < PK.parts.length; i++) if (PK.parts[i].cv === e.target) return PK.parts[i];
    /* Rand neben der Seite (seit die Tagesseite kleiner dargestellt wird): dort scrollt, zoomt und blättert der Finger auch */
