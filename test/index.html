@@ -1957,6 +1957,12 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-ub { position: fixed; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 64px); bottom: calc(23px + env(safe-area-inset-bottom, 0px)); z-index: 21; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid rgba(110, 84, 50, 0.33); background: #F1E6CF; color: #2B3A67; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(20, 20, 40, 0.28); touch-action: manipulation; }
 .pk-ub svg { width: 20px; height: 20px; }
 .pk-ub:disabled { opacity: 0.45; }
+.pk-send { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 21; min-height: 38px; padding: 0 15px 0 12px; border-radius: 19px; border: 1px solid rgba(176, 94, 107, 0.55); background: #EFE6F2; color: #2B3A67; font: italic 400 15px/1 Lora, Georgia, serif; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 8px rgba(20, 20, 40, 0.28); touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pk-send[hidden] { display: none; }
+.pk-send .pk-sd { width: 7px; height: 7px; border-radius: 50%; background: #B05E6B; flex: none; }
+.pk-send.is-wait { opacity: 0.8; }
+.pk-send.is-wait .pk-sd { animation: pkSendPulse 1.2s ease-in-out infinite; }
+@keyframes pkSendPulse { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
 .pk-tools { position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 22; display: grid; gap: 8px; padding: 10px 12px; border-radius: 16px; background: #F1E6CF; border: 1px solid rgba(110, 84, 50, 0.3); box-shadow: 0 8px 28px rgba(20, 20, 40, 0.35); color: #2B3A67; -webkit-user-select: none; user-select: none; }
 .pk-row { display: flex; align-items: center; gap: 6px; min-height: 34px; }
 .pk-tb { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #2B3A67; display: grid; place-items: center; touch-action: manipulation; }
@@ -18345,6 +18351,27 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    var d = doc.data(), key = doc.id;
    if (!d) return;
    PK.docs[key] = d;
+   if (key.slice(0, 2) === "t-") {
+    /* Papier-Gespräch im Journal: neue Antwort von Claude */
+    var tds = key.slice(2), seen = PK.talkSeen || (PK.talkSeen = {}), fresh = 0;
+    Object.keys(d.talk && typeof d.talk === "object" ? d.talk : {}).forEach(function(id) {
+     if (!seen[tds + "|" + id]) {
+      if (seen[tds]) fresh++;
+      seen[tds + "|" + id] = 1;
+     }
+    });
+    seen[tds] = 1;
+    var jrHere = pkShown() && S.view === "day" && PK.jr && S.date === tds;
+    if (fresh && pkShown() && !jrHere) toast("✉️ Claude hat im Journal vom " + tds.slice(8, 10) + "." + tds.slice(5, 7) + ". geantwortet.");
+    if (jrHere) {
+     if (pkInking()) {
+      PK.renderLater = true;
+      pkInkWait();
+     } else renderPk();
+    }
+    pkSendSync();
+    return;
+   }
    if (PK.mine[key] && d.at === PK.mine[key]) return;
    if (PK.dirtyKey === key || PK.pid != null && PK.key === key) return;
    var c = PK.cache[key];
@@ -18565,6 +18592,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   ppSerif(ctx, WD[d.getDay()] + ", " + d.getDate() + ". " + MON[d.getMonth()] + " " + d.getFullYear(), inO, tm - 12 * s, 15 * s, n > 1 ? PAP.lab : PAP.ink, true, "left", half - inO - inI);
   ppSerif(ctx, n > 1 ? "Journal · Fortsetzung" : "Journal", w - inO, tm - 12 * s, 11 * s, PAP.lab, true, "right");
+  pkJrTalkDraw(ctx, arg, w, h);
  }
  function pkJrPage(key) {
   var doc = PK.docs[key], c = PK.cache[key];
@@ -18608,6 +18636,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   return c;
  }
  function pkJrHas(key) {
+  if (pkJrTalkSig(key.slice(2))) return true;
   var c = PK.cache[key], d = PK.docs[key];
   if (c && !c.loading) return !!(c.strokes.length || c.imgs && c.imgs.length);
   return !!(d && d.ink);
@@ -18618,6 +18647,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   Object.keys(PK.docs).concat(Object.keys(PK.cache)).forEach(function(k) {
    var m = re.exec(k);
    if (m && m[1] === ds && +m[2] > n && pkJrHas(k)) n = +m[2];
+  });
+  pkJrTalks(ds).forEach(function(t) {
+   if (t.pl && t.pl.n > n) n = t.pl.n;
   });
   return n;
  }
@@ -18702,6 +18734,256 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    toast(err && err.code === "quota_or_state" ? "Der Speicher für Anhänge ist voll. Sag Claude Bescheid." : "Journal: Die Seite ließ sich nicht speichern – ich versuche es gleich nochmal.");
    pkRetry(key, 1e4);
   });
+ }
+ /* Papier-Gespräch im Journal (12.12.2026, 20:12, ihr Wunsch: „Kannst du mir die Fragen dann immer direkt unter mein letztes Geschriebenes schreiben?
+    Also ohne für jede Frage ne neue Seite zu benutzen?“). Claudes Antworten stehen in pkal/t-<Datum> = { kind: "journal-talk", date,
+    talk: { <ID>: { text, at } }, place: { <ID>: { n, col, r, m } }, ask: { at, n, png, ink }, done }. Eine neue Antwort setzt die App beim
+    ersten Anzeigen als Kasten auf die nächste freie Zeile unter das zuletzt Geschriebene (rechte Seite, wenn dort schon etwas steht, sonst
+    linke); passt sie dort nicht mehr (Kasten + zwei Zeilen zum Antworten), kommt sie oben auf die rechte Seite bzw. auf die nächste Doppelseite.
+    Die Stelle merkt sie sich in place (n = Doppelseite, col = 0 links / 1 rechts, r = erste Zeile, m = Zeilen), damit der Kasten nicht wandert.
+    Der Kasten gehört zum Vordruck und steht damit auch im gespeicherten Bild der Doppelseite. Knopf „An Claude“ (nur solange ein Gespräch
+    läuft): speichert sofort und schreibt ask – darauf wartet Claude. done = Gespräch beendet, der Knopf verschwindet. */
+ function pkJrGeo(w, h) {
+  var s = Math.max(.85, Math.min(1.3, w / 700)), half = w / 2, inO = 22 * s, inI = 28 * s, lh = 30 * s, tm = 52 * s, bm = 34 * s;
+  return {
+   s: s,
+   half: half,
+   lh: lh,
+   tm: tm,
+   cols: [ [ inO, half - inI ], [ half + inI, w - inO ] ],
+   rows: Math.max(1, Math.floor((h - bm - 2 - tm) / lh))
+  };
+ }
+ function pkJrTalkDoc(ds) {
+  var d = PK.docs["t-" + ds];
+  return d && typeof d === "object" ? d : null;
+ }
+ function pkJrTalks(ds) {
+  var d = pkJrTalkDoc(ds), t = d && d.talk, pl = d && d.place || {}, mine = PK.talkPl || {}, out = [];
+  if (!t || typeof t !== "object") return out;
+  Object.keys(t).forEach(function(id) {
+   var m = t[id];
+   if (!m || typeof m.text !== "string" || !m.text.trim()) return;
+   var p = pl[id] || mine[ds + "|" + id];
+   out.push({
+    id: id,
+    text: m.text,
+    ms: Date.parse(m.at || "") || 0,
+    pl: p && isNum(p.n) && isNum(p.r) && isNum(p.m) ? p : null
+   });
+  });
+  return out.sort(function(a, b) {
+   return a.ms - b.ms || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  });
+ }
+ function pkJrTalkLay(ctx, txt, x0, x1, s) {
+  var pad = 10 * s, bar = 3 * s, tx = x0 + bar + pad, maxW = x1 - pad - tx, fs = 14 * s, tl = 19.5 * s, hd = 15 * s, out = [];
+  ctx.save();
+  ctx.font = "400 " + Math.round(fs * 10) / 10 + "px Lora, Georgia, serif";
+  String(txt || "").replace(/\r/g, "").split("\n").forEach(function(par) {
+   par = par.trim();
+   if (!par) {
+    if (out.length && out[out.length - 1] !== "") out.push("");
+    return;
+   }
+   var line = "";
+   par.split(/\s+/).forEach(function(wd) {
+    var t = line ? line + " " + wd : wd;
+    if (line && ctx.measureText(t).width > maxW) {
+     out.push(line);
+     line = wd;
+    } else line = t;
+   });
+   if (line) out.push(line);
+  });
+  ctx.restore();
+  while (out.length && out[out.length - 1] === "") out.pop();
+  return {
+   lines: out,
+   tx: tx,
+   fs: fs,
+   tl: tl,
+   hd: hd,
+   pad: pad,
+   bar: bar,
+   hr: pad + hd + out.length * tl + pad * .5
+  };
+ }
+ function pkJrTalkRows(txt, w, h, col) {
+  var g = pkJrGeo(w, h), cx = PK.mctx || (PK.mctx = document.createElement("canvas").getContext("2d"));
+  var L = pkJrTalkLay(cx, txt, g.cols[col][0], g.cols[col][1], g.s);
+  return Math.max(1, Math.ceil((L.hr + 6 * g.s) / g.lh));
+ }
+ function pkJrTalkDraw(ctx, arg, w, h) {
+  var ds = arg.slice(0, 10), n = +arg.slice(11) || 1, g = pkJrGeo(w, h);
+  pkJrTalks(ds).forEach(function(m) {
+   var p = m.pl;
+   if (!p || p.n !== n) return;
+   var col = p.col ? 1 : 0, x0 = g.cols[col][0], x1 = g.cols[col][1], y0 = g.tm + p.r * g.lh + 3 * g.s, y1 = g.tm + (p.r + p.m) * g.lh - 3 * g.s;
+   var H = y1 - y0, L = pkJrTalkLay(ctx, m.text, x0, x1, g.s), off = Math.max(0, (H - L.hr) / 2);
+   ctx.save();
+   ctx.fillStyle = INK_CREAM;
+   ctx.fillRect(x0, y0, x1 - x0, H);
+   ctx.fillStyle = "rgba(186, 172, 226, 0.26)";
+   ctx.fillRect(x0, y0, x1 - x0, H);
+   ctx.fillStyle = "rgba(190, 112, 132, 0.78)";
+   ctx.fillRect(x0, y0, L.bar, H);
+   ctx.textBaseline = "alphabetic";
+   ctx.textAlign = "left";
+   ctx.font = "italic 400 " + Math.round(11 * g.s * 10) / 10 + "px Lora, Georgia, serif";
+   ctx.fillStyle = "rgba(168, 92, 116, 0.95)";
+   ctx.fillText("Claude", L.tx, y0 + off + L.pad + 8 * g.s);
+   ctx.font = "400 " + Math.round(L.fs * 10) / 10 + "px Lora, Georgia, serif";
+   ctx.fillStyle = "#2B3563";
+   L.lines.forEach(function(ln, i) {
+    if (ln) ctx.fillText(ln, L.tx, y0 + off + L.pad + L.hd + 11 * g.s + i * L.tl);
+   });
+   ctx.restore();
+  });
+ }
+ function pkJrTalkSig(arg) {
+  var ds = arg.slice(0, 10), n = +arg.slice(11) || 1;
+  return pkJrTalks(ds).filter(function(m) {
+   return m.pl && m.pl.n === n;
+  }).map(function(m) {
+   return m.id + ":" + (m.pl.col ? 1 : 0) + "," + m.pl.r + "," + m.pl.m + "," + m.text.length;
+  }).join(";");
+ }
+ /* Unterkante des Geschriebenen je Seite der Doppelseite (-1 = leer) */
+ function pkJrBottoms(c, g) {
+  var b = [ -1, -1 ];
+  (c.strokes || []).forEach(function(st) {
+   var p = st.p || [], col = (p[0] || 0) < g.half ? 0 : 1, r = (st.s || 2) / 2;
+   for (var j = 1; j < p.length; j += 2) if (p[j] + r > b[col]) b[col] = p[j] + r;
+  });
+  (c.imgs || []).forEach(function(im) {
+   if (!isNum(im.x) || !isNum(im.y)) return;
+   var col = im.x + (im.w || 0) / 2 < g.half ? 0 : 1, y = im.y + (im.h || 0);
+   if (y > b[col]) b[col] = y;
+  });
+  return b;
+ }
+ /* Neue Antworten auf die Seite setzen; gibt die Stelle der letzten zurück (oder null) */
+ function pkJrTalkPlace(ds) {
+  if (!PAP.fonts) return null;
+  var list = pkJrTalks(ds), open = list.filter(function(m) {
+   return !m.pl;
+  }), last = null;
+  PK.talkPl = PK.talkPl || {};
+  for (var i = 0; i < open.length; i++) {
+   var n = Math.max(1, pkJrLast(ds)), c = pkJrPage("j-" + ds + "-" + n);
+   if (c.loading) return last;
+   var g = pkJrGeo(c.w, c.h), b = pkJrBottoms(c, g);
+   list.forEach(function(m) {
+    if (!m.pl || m.pl.n !== n) return;
+    var col = m.pl.col ? 1 : 0, y = g.tm + (m.pl.r + m.pl.m) * g.lh - 3 * g.s;
+    if (y > b[col]) b[col] = y;
+   });
+   var col = b[1] >= 0 ? 1 : 0, r = b[col] < 0 ? 0 : Math.max(0, Math.ceil((b[col] - 6 * g.s - g.tm) / g.lh)), mm = pkJrTalkRows(open[i].text, c.w, c.h, col);
+   if (r > 0 && r + mm + 2 > g.rows) {
+    if (col === 0) col = 1; else n++, col = 0;
+    r = 0;
+   }
+   var p = {
+    n: n,
+    col: col,
+    r: r,
+    m: mm
+   }, patch = {
+    place: {},
+    updatedAt: isoNow()
+   };
+   open[i].pl = p;
+   PK.talkPl[ds + "|" + open[i].id] = p;
+   patch.place[open[i].id] = p;
+   if (S.db) S.db.doc("pkal/t-" + ds).update(patch).catch(function() {});
+   last = {
+    ds: ds,
+    n: n,
+    col: col,
+    r: r,
+    m: mm
+   };
+  }
+  return last;
+ }
+ /* Neue Antwort ins Bild holen (zugeklappt stehen die Seiten untereinander) */
+ function pkJrTalkScroll(tg) {
+  var c = PK.cache[PK.key];
+  if (!c || !PK.parts.length) return;
+  var g = pkJrGeo(c.w, c.h), pt = PK.parts.length > 1 ? PK.parts[tg.col ? 1 : 0] : PK.parts[0];
+  if (!pt || !pt.cv.isConnected) return;
+  var rc = pt.cv.getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  var y0 = rc.top + (g.tm + tg.r * g.lh - PK.top) * PK.k, y1 = rc.top + (g.tm + (tg.r + tg.m + 2) * g.lh - PK.top) * PK.k;
+  /* Die Kopfzeile klebt oben – der Kasten soll darunter stehen, mit Platz zum Antworten */
+  var hd = document.querySelector(".page > .head"), top0 = hd && hd.getClientRects().length ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
+  if (y0 >= top0 + 6 && y1 <= vh - 120) return;
+  window.scrollBy({
+   top: y0 - top0 - Math.max(12, (vh - top0) * .1),
+   behavior: "smooth"
+  });
+ }
+ function pkJrTalkWait(ds, d) {
+  var a = d && d.ask, am = a && Date.parse(a.at || "") || 0;
+  if (!am || Date.now() - am > 15 * 6e4) return false;
+  return !pkJrTalks(ds).some(function(m) {
+   return m.ms > am;
+  });
+ }
+ function pkSendSync() {
+  var b = PK.sendB;
+  if (!b) return;
+  var on = pkShown() && S.view === "day" && PK.jr > 0 && !(PK.tools && !PK.tools.hidden), d = on ? pkJrTalkDoc(S.date) : null;
+  var show = !!(d && d.talk && typeof d.talk === "object" && Object.keys(d.talk).length && !d.done);
+  b.hidden = !show;
+  if (!show) return;
+  var wait = !!PK.sending || pkJrTalkWait(S.date, d), lbl = PK.sending ? "Speichert …" : wait ? "Claude liest …" : "An Claude";
+  b.classList.toggle("is-wait", wait);
+  b.disabled = !!PK.sending;
+  if (b.getAttribute("data-l") !== lbl) {
+   b.setAttribute("data-l", lbl);
+   b.innerHTML = '<span class="pk-sd"></span>' + lbl;
+  }
+ }
+ /* „An Claude“: Seite sofort speichern, dann ask schreiben (mit Bild und Strichen der Doppelseite) */
+ function pkJrSend() {
+  if (PK.sending || !(S.view === "day" && PK.jr) || PK.key.charAt(0) !== "j" || !S.db) return;
+  var key = PK.key, ds = S.date, n = PK.jr, t0 = Date.now();
+  PK.sending = true;
+  pkSendSync();
+  var step = function() {
+   var c = PK.cache[key];
+   if ((PK.dirtyKey === key || c && c.saving) && Date.now() - t0 < 25e3) {
+    if (PK.dirtyKey === key && !(c && c.saving)) {
+     PK.lastInk = 0;
+     pkSave(true);
+    }
+    return setTimeout(step, 350);
+   }
+   var d = PK.docs[key] || {}, now = isoNow(), ref = S.db.doc("pkal/t-" + ds), patch = {
+    ask: {
+     at: now,
+     n: n,
+     png: d.png || null,
+     ink: d.ink || null
+    },
+    updatedAt: now
+   };
+   (pkJrTalkDoc(ds) ? ref.update(patch) : ref.set(Object.assign({
+    v: 1,
+    kind: "journal-talk",
+    date: ds,
+    createdAt: now
+   }, patch))).then(function() {
+    PK.sending = false;
+    pkSendSync();
+   }, function() {
+    PK.sending = false;
+    pkSendSync();
+    toast("Journal: Senden an Claude hat nicht geklappt – versuch es gleich nochmal.");
+   });
+  };
+  step();
  }
  /* Stand fürs Zurücknehmen eines abgebrochenen Umblätterns */
  function pkNavState() {
@@ -19296,7 +19578,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkSig(key, c) {
   var kd = key.charAt(0), arg = key.slice(2), days = [], i;
   if (kd === "y") return "y" + Math.random();
-  if (kd === "j") return "j" + arg;
+  if (kd === "j") return "j" + arg + "|" + pkJrTalkSig(arg);
   if (kd === "d") days = [ arg ]; else if (kd === "w") for (i = 0; i < 7; i++) days.push(addDays(arg, i)); else {
    var f = arg + "-01", st = weekStart(f), n = Math.ceil((pkDays(st, monthRange(f).last) + 1) / 7) * 7;
    for (i = 0; i < n; i++) days.push(addDays(st, i));
@@ -19355,6 +19637,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (S.view !== "day") PK.jr = 0; else if (PK.jr && PK.jrDs !== S.date) {
    PK.jrDs = S.date;
    PK.jr = 1;
+  }
+  if (S.view === "day" && PK.jr) {
+   var tgo = pkJrTalkPlace(S.date);
+   if (tgo) {
+    PK.jr = tgo.n;
+    PK.talkGo = tgo;
+   }
   }
   var key = pkKeyFor(S.view, S.date);
   if (key !== PK.key) {
@@ -19457,6 +19746,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    $("#moBtn").hidden = true;
   }
   if (c.err) toast("Deine Seite ließ sich nicht laden. Wechsel kurz die Seite und komm zurück.");
+  if (PK.talkGo && key === "j-" + PK.talkGo.ds + "-" + PK.talkGo.n) {
+   var tg = PK.talkGo;
+   PK.talkGo = null;
+   requestAnimationFrame(function() {
+    pkJrTalkScroll(tg);
+   });
+  }
   pkFabSync();
   pkGutSync();
   if (PK.barsSync) {
@@ -19495,6 +19791,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkHide() {
   document.documentElement.classList.remove("pk-w");
   if (PK && PK.barsSync) PK.barsSync();
+  if (PK.sendB) PK.sendB.hidden = true;
   if (!PK.fab) return;
   PK.fab.hidden = true;
   PK.ub.hidden = true;
@@ -19707,6 +20004,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   pkIbarSync();
  }
  function pkFabSync() {
+  pkSendSync();
   if (!PK.fab) return;
   var show = pkShown();
   PK.fab.hidden = !show;
@@ -19725,9 +20023,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (!PK.tools) return;
   PK.tools.hidden = false;
   pkToolsRender();
+  pkSendSync();
  }
  function pkToolsClose() {
   if (PK.tools) PK.tools.hidden = true;
+  pkSendSync();
  }
  function pkToolsRender() {
   var tl = PK.tools;
@@ -20679,7 +20979,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   document.body.append(PK.ibar);
   PK.tools.hidden = true;
   PK.fab.hidden = PK.ub.hidden = true;
-  document.body.append(PK.tools, PK.ub, PK.fab);
+  PK.sendB = document.createElement("button");
+  PK.sendB.type = "button";
+  PK.sendB.className = "pk-send";
+  PK.sendB.hidden = true;
+  PK.sendB.setAttribute("aria-label", "An Claude – speichert die Seite, Claude antwortet darunter");
+  PK.sendB.addEventListener("click", pkJrSend);
+  document.body.append(PK.tools, PK.ub, PK.sendB, PK.fab);
   if (S.db) PK.sub = S.db.collection("pkal").onSnapshot(pkDocs);
   /* Knopf: kurz = Schreiben an/aus, lang = Werkzeuge */
   var lp = null, long = false, down = false;
@@ -20732,7 +21038,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      da so in der Mitte hängen“ – Datumsleiste und Stift-Knopf mitten auf der Wochenseite). Safari auf dem iPhone setzt feste Leisten
      nicht immer mit, wenn die Seite per Skript scrollt oder der sichtbare Ausschnitt verrutscht; dann werden sie hier an den unteren Rand
      des sichtbaren Ausschnitts (visualViewport) geschoben. Auf anderen Geräten ist der Abstand 0 und es passiert nichts. */
-  var BARS = ".daybar, .pk-fab, .pk-ub, .pk-tools, .pk-lbar, .pk-stk";
+  var BARS = ".daybar, .pk-fab, .pk-ub, .pk-send, .pk-tools, .pk-lbar, .pk-stk";
   var barsSync = function() {
    PK.vvRaf = 0;
    var vv = window.visualViewport, bar = document.querySelector(".daybar"), dy = 0;
@@ -20763,7 +21069,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   document.addEventListener("touchstart", function(e) {
    hdT = null;
    if (!pkShown() || e.touches.length !== 1 || PK.zoom > 1.01 || Date.now() - Math.max(PK.lastPen || 0, PK.lastHover || 0) < 700) return;
-   if (!(e.target.closest && e.target.closest(".page")) || e.target.closest(".pkv, .daybar, .pk-fab, .pk-ub, .pk-tools, .pk-lbar, .pk-stk, input, textarea, select")) return;
+   if (!(e.target.closest && e.target.closest(".page")) || e.target.closest(".pkv, .daybar, .pk-fab, .pk-ub, .pk-send, .pk-tools, .pk-lbar, .pk-stk, input, textarea, select")) return;
    var tc = e.touches[0], r = PK.el.getBoundingClientRect(), side = tc.clientX > r.right - r.width * .22 ? 1 : tc.clientX < r.left + r.width * .22 ? -1 : 0;
    if (side) hdT = {
     x0: tc.clientX,
@@ -20835,7 +21141,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }, true);
   document.addEventListener("click", function(e) {
    if (e.pointerType !== "touch" || !penNear()) return;
-   if (e.target.closest && e.target.closest(".pk-fab, .pk-ub, .pk-tools, .pk-lbar, .pk-stk")) return;
+   if (e.target.closest && e.target.closest(".pk-fab, .pk-ub, .pk-send, .pk-tools, .pk-lbar, .pk-stk")) return;
    e.preventDefault();
    e.stopPropagation();
   }, true);
@@ -22149,7 +22455,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    var t = e.touches[0];
    if (t.touchType === "stylus") return;
    if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;
-   if (e.target && e.target.closest && e.target.closest(".daybar, #tray, .viewsw, .dash-otd, input, textarea, select, [contenteditable], .pk-fab, .pk-ub, .pk-tools, .pkv")) return;
+   if (e.target && e.target.closest && e.target.closest(".daybar, #tray, .viewsw, .dash-otd, input, textarea, select, [contenteditable], .pk-fab, .pk-ub, .pk-send, .pk-tools, .pkv")) return;
    sw = {
     x: t.clientX,
     y: t.clientY,
