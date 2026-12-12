@@ -2070,6 +2070,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
       <button class="mo-money" id="moBtn" type="button" hidden></button>
       <div class="viewsw" role="group" aria-label="Ansicht">
         <button type="button" id="vDay" aria-pressed="true">Tag</button>
+        <button type="button" id="vJour" aria-pressed="false" hidden>Journal</button>
         <button type="button" id="vPaper" aria-pressed="false">Papier</button>
         <button type="button" id="vWeek" aria-pressed="false">Woche</button>
         <button type="button" id="vMonth" aria-pressed="false">Monat</button>
@@ -3729,7 +3730,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   $("#week").hidden = !wk || bk;
   $("#month").hidden = !mo || bk;
   $("#book").hidden = !bk;
-  $("#vDay").setAttribute("aria-pressed", v === "day" && !pv ? "true" : "false");
+  $("#vDay").setAttribute("aria-pressed", v === "day" && !pv && !(bk && PK.jr) ? "true" : "false");
+  $("#vJour").setAttribute("aria-pressed", v === "day" && bk && PK.jr ? "true" : "false");
+  $("#vJour").hidden = !bk;
   $("#vPaper").setAttribute("aria-pressed", pv ? "true" : "false");
   $("#vWeek").setAttribute("aria-pressed", wk ? "true" : "false");
   $("#vMonth").setAttribute("aria-pressed", mo && !(bk && PK.year) ? "true" : "false");
@@ -17764,6 +17767,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
            Zoom: zwei Finger zoomen und verschieben zugleich, ein Finger scrollt mit Schwung (auch seitlich, wenn gezoomt).
     Stift-Knopf unten rechts: antippen = Schreiben an/aus, lange drücken = Stifte, Farben, Stärke, Radierer, Papierton (nicht alles immer sichtbar – ihr Wunsch).
     Woche/Monat/Jahr: pkal/w-<Montag> | m-<JJJJ-MM> | y-<JJJJ> = { v, kind, key, w, h, strokes, at }.
+    Journal: pkal/j-<Datum>-<Doppelseite> = { v, kind: "journal", key, date, n, w, h, ink, png, at } (Striche im Anhang ink, Bild png).
     Tag: dieselbe Seite wie die Papier-Tagesseite (days/<Datum>.paper, JSON + PNG als Anhang), also auch im Editor und für Claude lesbar. */
  var PK = {
   top: 0,
@@ -17812,6 +17816,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  };
  try {
   PK.on = localStorage.getItem("planer.pkal") === "1";
+  /* nur Testversion: Zugriff für automatische Tests */
+  window.__pkDbg = {
+   pk: function() {
+    return PK;
+   },
+   render: function() {
+    render();
+   }
+  };
   PK.tone = Math.max(1, Math.min(3, +localStorage.getItem("planer.pbTone") || 2));
   PK.cover = localStorage.getItem("planer.pbCover") || "tanne";
  } catch (e) {}
@@ -17902,7 +17915,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkKeyFor(view, ds) {
   if (view === "month") return PK.year ? "y-" + ds.slice(0, 4) : "m-" + monthRange(ds).first.slice(0, 7);
   if (view === "week") return "w-" + weekStart(ds);
-  return "d-" + ds;
+  return PK.jr ? "j-" + ds + "-" + PK.jr : "d-" + ds;
  }
  function pkValid(st) {
   return st && Array.isArray(st.p) && st.p.length >= 2 && typeof st.c === "string" && st.s > 0;
@@ -17951,6 +17964,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  /* ---------- Seiten-Daten ---------- */
  function pkPage(key) {
   if (key.charAt(0) === "d") return pkDayPage(key);
+  if (key.charAt(0) === "j") return pkJrPage(key);
   var c = PK.cache[key], doc = PK.docs[key];
   if (!c) c = PK.cache[key] = doc && Array.isArray(doc.strokes) && doc.w > 0 && doc.h > 0 ? {
    w: doc.w,
@@ -18025,6 +18039,18 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (PK.mine[key] && d.at === PK.mine[key]) return;
    if (PK.dirtyKey === key || PK.pid != null && PK.key === key) return;
    var c = PK.cache[key];
+   if (key.charAt(0) === "j") {
+    /* Journal: Striche liegen im Anhang – geänderte Seite (anderes Gerät) neu laden */
+    if (c && !c.saving && c.ink !== d.ink) {
+     delete PK.cache[key];
+     if (key === PK.key) {
+      PK.undo = [];
+      PK.redo = [];
+      if (pkShown()) renderPk();
+     }
+    }
+    return;
+   }
    if (c && d.at && c.at === d.at) return;
    if (!(d.w > 0 && d.h > 0)) return;
    PK.cache[key] = {
@@ -18045,7 +18071,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (PK.dirtyKey && PK.dirtyKey !== PK.key) pkSave(true);
   PK.dirtyKey = PK.key;
   clearTimeout(PK.saveT);
-  var day = PK.key.charAt(0) === "d";
+  var day = /^[dj]/.test(PK.key);
   PK.saveT = setTimeout(function() {
    pkSave(true);
   }, PK.writing ? day ? 15e3 : 5e3 : day ? 2e3 : 1500);
@@ -18062,16 +18088,17 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.saveT = null;
   var key = PK.dirtyKey, c = key && PK.cache[key];
   if (!c) return Promise.resolve();
-  if (!S.db || c.day && (!S.assets || c.saving)) {
+  if (!S.db || (c.day || c.jr) && (!S.assets || c.saving)) {
    pkRetry(key, c.saving ? 1500 : 5e3);
    return Promise.resolve();
   }
-  if (c.day && PK.writing && key === PK.key && !document.hidden && pkInking()) {
+  if ((c.day || c.jr) && PK.writing && key === PK.key && !document.hidden && pkInking()) {
    pkRetry(key, 3e3);
    return Promise.resolve();
   }
   PK.dirtyKey = "";
   if (c.day) return pkDaySave(key, c);
+  if (c.jr) return pkJrSave(key, c);
   var at = isoNow(), kind = key.charAt(0);
   PK.mine[key] = at;
   c.at = at;
@@ -18201,6 +18228,186 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    toast(err && err.code === "quota_or_state" ? "Der Speicher für Anhänge ist voll. Sag Claude Bescheid." : "Papierbuch: Die Tagesseite ließ sich nicht speichern – ich versuche es gleich nochmal.");
    pkRetry(key, 1e4);
   });
+ }
+
+ /* Journal (12.12.2026, 19:15, ihr Wunsch: „Einen Button irgendwo am Tag wo sich einfach ein Journal öffnet nur mit linierten ohne blanco Seiten?
+    Da könnten wir dann auch unsere Abendeinträge drin machen und ich könnte auch so ein bisschen schreiben … die Buchansicht wäre vielleicht auch schön“).
+    Je Tag ein kleines Heft aus Doppelseiten mit Linien: pkal/j-<Datum>-<n> = { kind: "journal", date, n, w, h, ink, png, at } – Striche als JSON-Anhang
+    wie bei der Tagesseite, dazu ein Bild der Doppelseite (darauf kann Claude die Einträge lesen). Weiterblättern: nach einer beschriebenen Doppelseite
+    kommt eine neue leere, nach einer leeren das Journal vom nächsten Tag; zurück geht es zur vorigen Doppelseite bzw. zum Vortag. */
+ function pkTplJournal(ctx, arg, w, h) {
+  var ds = arg.slice(0, 10), n = +arg.slice(11) || 1, s = Math.max(.85, Math.min(1.3, w / 700)), half = w / 2, d = parseYmd(ds);
+  var lh = 30 * s, tm = 52 * s, bm = 34 * s, inO = 22 * s, inI = 28 * s;
+  [ 0, 1 ].forEach(function(i) {
+   var x0 = i ? half + inI : inO, x1 = i ? w - inO : half - inI;
+   ctx.save();
+   ctx.strokeStyle = PKC.rose;
+   ctx.globalAlpha = .45;
+   ctx.lineWidth = .9;
+   ctx.beginPath();
+   ctx.moveTo(x0, Math.round(tm) + .5);
+   ctx.lineTo(x1, Math.round(tm) + .5);
+   ctx.stroke();
+   ctx.restore();
+   pkRules(ctx, x0, tm, h - bm, x1 - x0, lh);
+   ppSerif(ctx, String(2 * n - 1 + i), i ? x1 : x0, h - 14 * s, 10 * s, PAP.lab, true, i ? "right" : "left");
+  });
+  ppSerif(ctx, WD[d.getDay()] + ", " + d.getDate() + ". " + MON[d.getMonth()] + " " + d.getFullYear(), inO, tm - 12 * s, 15 * s, n > 1 ? PAP.lab : PAP.ink, true, "left", half - inO - inI);
+  ppSerif(ctx, n > 1 ? "Journal · Fortsetzung" : "Journal", w - inO, tm - 12 * s, 11 * s, PAP.lab, true, "right");
+ }
+ function pkJrPage(key) {
+  var doc = PK.docs[key], c = PK.cache[key];
+  if (c && (c.saving || PK.dirtyKey === key || PK.pid != null && PK.key === key)) return c;
+  if (doc && typeof doc.ink === "string" && doc.ink) {
+   if (c && c.ink === doc.ink && !c.loading) return c;
+   var data = ppLoad(doc), pc = PAP.data[doc.ink];
+   if (!data) return PK.cache[key] = {
+    jr: true,
+    loading: !(pc && pc.err),
+    err: !!(pc && pc.err),
+    w: doc.w > 0 ? doc.w : pkSize().w,
+    h: doc.h > 0 ? doc.h : pkSize().h,
+    strokes: [],
+    imgs: [],
+    ink: ""
+   };
+   return PK.cache[key] = {
+    jr: true,
+    w: data.w,
+    h: data.h,
+    strokes: data.strokes.filter(pkValid).slice(),
+    imgs: pc && pc.imgs ? pc.imgs.slice() : inkImgsFrom(data.imgs),
+    ink: doc.ink,
+    at: doc.at || ""
+   };
+  }
+  if (!c || c.ink || c.loading) c = PK.cache[key] = {
+   jr: true,
+   w: 0,
+   h: 0,
+   strokes: [],
+   imgs: [],
+   ink: ""
+  };
+  if (!c.strokes.length && !c.imgs.length) {
+   var sz = pkSize();
+   c.w = sz.w;
+   c.h = sz.h;
+  }
+  return c;
+ }
+ function pkJrHas(key) {
+  var c = PK.cache[key], d = PK.docs[key];
+  if (c && !c.loading) return !!(c.strokes.length || c.imgs && c.imgs.length);
+  return !!(d && d.ink);
+ }
+ /* Letzte beschriebene Doppelseite eines Tages (0 = keine) */
+ function pkJrLast(ds) {
+  var n = 0, re = /^j-(\d{4}-\d\d-\d\d)-(\d+)$/;
+  Object.keys(PK.docs).concat(Object.keys(PK.cache)).forEach(function(k) {
+   var m = re.exec(k);
+   if (m && m[1] === ds && +m[2] > n && pkJrHas(k)) n = +m[2];
+  });
+  return n;
+ }
+ function pkJrSave(key, c) {
+  var arg = key.slice(2), ds = arg.slice(0, 10), w = c.w, h = Math.ceil(c.h), data = {
+   v: 1,
+   w: w,
+   h: h,
+   journal: arg,
+   imgs: c.imgs && c.imgs.length ? inkImgsClone(c.imgs) : undefined,
+   strokes: c.strokes.map(pkClean)
+  };
+  /* Leere Seite, die es noch nicht gibt: nichts anlegen */
+  if (!data.strokes.length && !data.imgs && !(PK.docs[key] && PK.docs[key].ink)) return Promise.resolve();
+  c.saving = true;
+  return inkImgsReady(c.imgs).then(function() {
+   return ppFonts();
+  }).then(function() {
+   var f = Math.min(2, 1600 / w);
+   if (w * h * f * f > 14e6) f = Math.sqrt(14e6 / (w * h));
+   var cv = document.createElement("canvas");
+   cv.width = Math.round(w * f);
+   cv.height = Math.round(h * f);
+   inkPaint(cv.getContext("2d"), f, w, h, data.strokes, false, "", c.imgs, function(g) {
+    pkTplJournal(g, arg, w, h);
+   }, "creme", 0);
+   return new Promise(function(ok, no) {
+    cv.toBlob(function(b) {
+     if (b) ok(b); else no(new Error("png"));
+    }, "image/png");
+   });
+  }).then(function(png) {
+   try {
+    png = new File([ png ], "Journal.png", {
+     type: "image/png"
+    });
+   } catch (e) {}
+   return S.assets.upload(png).then(function(r1) {
+    var js = new Blob([ JSON.stringify(data) ], {
+     type: "application/json"
+    });
+    try {
+     js = new File([ js ], "Journal.json", {
+      type: "application/json"
+     });
+    } catch (e) {}
+    return S.assets.upload(js, {
+     type: "application/json"
+    }).then(function(r2) {
+     return {
+      png: r1.id,
+      ink: r2.id
+     };
+    });
+   });
+  }).then(function(ids) {
+   var at = isoNow();
+   PAP.data[ids.ink] = {
+    d: data,
+    imgs: inkImgsFrom(data.imgs),
+    err: false
+   };
+   c.ink = ids.ink;
+   c.at = at;
+   c.saving = false;
+   PK.mine[key] = at;
+   return S.db.doc("pkal/" + key).set({
+    v: 1,
+    kind: "journal",
+    key: arg,
+    date: ds,
+    n: +arg.slice(11) || 1,
+    w: w,
+    h: h,
+    ink: ids.ink,
+    png: ids.png,
+    at: at,
+    updatedAt: at
+   });
+  }).catch(function(err) {
+   c.saving = false;
+   toast(err && err.code === "quota_or_state" ? "Der Speicher für Anhänge ist voll. Sag Claude Bescheid." : "Journal: Die Seite ließ sich nicht speichern – ich versuche es gleich nochmal.");
+   pkRetry(key, 1e4);
+  });
+ }
+ /* Stand fürs Zurücknehmen eines abgebrochenen Umblätterns */
+ function pkNavState() {
+  return {
+   view: S.view,
+   date: S.date,
+   year: PK.year,
+   jr: PK.jr,
+   jrDs: PK.jrDs
+  };
+ }
+ function pkNavRestore(st) {
+  PK.year = st.year;
+  PK.jr = st.jr;
+  PK.jrDs = st.jrDs;
+  S.view = st.view;
+  go(st.date);
  }
  /* ---------- Vordruck ---------- */
  function pkTime(t) {
@@ -18729,7 +18936,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    } finally {
     PAP.bare = false;
    }
-  } else if (kd === "y") pkTplYear(g, +arg, c.w, c.h, hit); else if (kd === "m") pkTplMonth(g, arg + "-01", c.w, c.h, hit); else pkTplWeek(g, arg, c.w, c.h, hit);
+  } else if (kd === "j") pkTplJournal(g, arg, c.w, c.h); else if (kd === "y") pkTplYear(g, +arg, c.w, c.h, hit); else if (kd === "m") pkTplMonth(g, arg + "-01", c.w, c.h, hit); else pkTplWeek(g, arg, c.w, c.h, hit);
   /* Bund in der Mitte, nur aufgeklappt und gezoomt – sonst liegt er als .pk-gut über der ganzen Seite */
   if (PK.spread && !PK.split && PK.zoom > 1.01) {
    var x = PK.spread, bw = 16;
@@ -18778,6 +18985,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkSig(key, c) {
   var kd = key.charAt(0), arg = key.slice(2), days = [], i;
   if (kd === "y") return "y" + Math.random();
+  if (kd === "j") return "j" + arg;
   if (kd === "d") days = [ arg ]; else if (kd === "w") for (i = 0; i < 7; i++) days.push(addDays(arg, i)); else {
    var f = arg + "-01", st = weekStart(f), n = Math.ceil((pkDays(st, monthRange(f).last) + 1) / 7) * 7;
    for (i = 0; i < n; i++) days.push(addDays(st, i));
@@ -18833,6 +19041,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    return;
   }
   PK.later = false;
+  if (S.view !== "day") PK.jr = 0; else if (PK.jr && PK.jrDs !== S.date) {
+   PK.jrDs = S.date;
+   PK.jr = 1;
+  }
   var key = pkKeyFor(S.view, S.date);
   if (key !== PK.key) {
    if (PK.dirtyKey) pkSave(true);
@@ -19800,6 +20012,27 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     (oder mit Schwung) = umblättern, sonst fällt sie zurück. Darunter liegt schon die neue Seite; aufgeklappt (Doppelseite)
     dreht sich nur die halbe Seite, ihre Rückseite ist die neue linke bzw. rechte Hälfte. */
  function pkNav(dir) {
+  if (S.view === "day" && PK.jr) {
+   if (dir > 0) {
+    if (pkJrHas(PK.key)) {
+     PK.jr++;
+     render();
+    } else {
+     PK.jrDs = addDays(S.date, 1);
+     PK.jr = 1;
+     go(PK.jrDs);
+    }
+   } else if (PK.jr > 1) {
+    PK.jr--;
+    render();
+   } else {
+    PK.jrDs = addDays(S.date, -1);
+    PK.jr = Math.max(1, pkJrLast(PK.jrDs));
+    go(PK.jrDs);
+   }
+   window.scrollTo(0, 0);
+   return;
+  }
   if (S.view === "month" && PK.year) pkYear(dir); else if (S.view === "month") goMonth(shiftMonth(monthRange(S.date).first, dir)); else if (S.view === "week") goWeek(addDays(weekStart(S.date), 7 * dir)); else go(addDays(S.date, dir));
  }
  /* (Seit 12.12.2026, 19:15 ersetzt durch den Knick in alle Richtungen weiter unten; hier bleiben die Hilfen für die Ausschnitte.)
@@ -19973,6 +20206,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   t.shF.append(t.shFg);
   document.body.append(ov);
   /* neue Seite darunter */
+  t.back = pkNavState();
   pkNav(dir);
   window.scrollTo(x0, y0);
   var nw = pkSrcs(L, T), nh = pkHead(pg, L, T);
@@ -20045,7 +20279,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (k < 1) return requestAnimationFrame(step);
    if (!done) {
     var y = window.scrollY;
-    pkNav(-t.dir);
+    if (t.back) pkNavRestore(t.back); else pkNav(-t.dir);
     window.scrollTo(0, y);
    }
    t.ov.remove();
@@ -20208,13 +20442,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    window.visualViewport.addEventListener("scroll", PK.barsSync);
    window.visualViewport.addEventListener("resize", PK.barsSync);
   }
-  /* Umblättern auch von der Kopfzeile aus (12.12.2026, 19:15): wer die obere Ecke greift, landet oft auf Datum/Schaltern.
+  /* Umblättern auch von der Kopfzeile und vom Seitenrand aus (12.12.2026, 19:15): wer die obere Ecke greift, landet oft auf Datum/Schaltern.
      Nahe am Seitenrand (äußere 22 %) startet ein waagerechtes oder schräges Wischen dort ebenfalls das Umblättern; Antippen bleibt normal. */
   var hdT = null;
   document.addEventListener("touchstart", function(e) {
    hdT = null;
    if (!pkShown() || e.touches.length !== 1 || PK.zoom > 1.01 || Date.now() - Math.max(PK.lastPen || 0, PK.lastHover || 0) < 700) return;
-   if (!(e.target.closest && e.target.closest(".page > .head"))) return;
+   if (!(e.target.closest && e.target.closest(".page")) || e.target.closest(".pkv, .daybar, .pk-fab, .pk-ub, .pk-tools, .pk-lbar, .pk-stk, input, textarea, select")) return;
    var tc = e.touches[0], r = PK.el.getBoundingClientRect(), side = tc.clientX > r.right - r.width * .22 ? 1 : tc.clientX < r.left + r.width * .22 ? -1 : 0;
    if (side) hdT = {
     x0: tc.clientX,
@@ -20239,6 +20473,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     }
    }
    e.preventDefault();
+   PK.hdTurnAt = Date.now();
    pkTurnMove(hdT.turn, dx, dy);
    var now = performance.now(), dt = now - hdT.lt;
    if (dt > 0) hdT.vx = .6 * hdT.vx + .4 * (tc.clientX - hdT.lx) / dt;
@@ -20248,7 +20483,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    passive: false
   });
   var hdEnd = function(e) {
-   if (hdT && hdT.turn) pkTurnEnd(hdT.turn, performance.now() - hdT.lt < 90 ? hdT.vx : 0, e.type === "touchcancel");
+   if (hdT && hdT.turn) {
+    PK.hdTurnAt = Date.now();
+    pkTurnEnd(hdT.turn, performance.now() - hdT.lt < 90 ? hdT.vx : 0, e.type === "touchcancel");
+   }
    hdT = null;
   };
   document.addEventListener("touchend", hdEnd);
@@ -21507,7 +21745,21 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   setView("day");
  }
  $("#vDay").addEventListener("click", function() {
+  if (pkOn() && PK.jr) {
+   PK.jr = 0;
+   setView("day");
+   return;
+  }
   if (S.view !== "day" || S.paper) paperMode(false);
+ });
+ /* Journal im Papierbuch: öffnet das Heft des angezeigten Tages (bzw. heute aus Woche/Monat) */
+ $("#vJour").addEventListener("click", function() {
+  if (S.view === "day" && PK.jr) return;
+  var ds = S.view === "day" ? S.date : today();
+  PK.year = false;
+  PK.jr = 1;
+  PK.jrDs = ds;
+  setView("day", ds);
  });
  $("#vPaper").addEventListener("click", function() {
   if (S.view !== "day" || !S.paper) paperMode(true);
@@ -21606,6 +21858,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (!t) return;
    var dx = t.clientX - s.x, dy = t.clientY - s.y;
    if (Math.abs(dx) < 70 || Math.abs(dx) < 1.5 * Math.abs(dy) || Date.now() - s.at > 900) return;
+   /* Im Papierbuch hat schon das Umblättern übernommen */
+   if (pkOn() && Date.now() - (PK.hdTurnAt || 0) < 600) return;
    swipeNav(dx < 0 ? 1 : -1);
   }, {
    passive: true
@@ -21617,7 +21871,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
  })();
  function swipeNav(dir) {
-  if (S.view === "month" && pkOn() && PK.year) pkYear(dir); else if (S.view === "month") goMonth(shiftMonth(monthRange(S.date).first, dir)); else if (S.view === "week") goWeek(addDays(weekStart(S.date), 7 * dir)); else go(addDays(S.date, dir));
+  if (pkOn()) pkNav(dir); else if (S.view === "month") goMonth(shiftMonth(monthRange(S.date).first, dir)); else if (S.view === "week") goWeek(addDays(weekStart(S.date), 7 * dir)); else go(addDays(S.date, dir));
   var sec = $(pkOn() ? "#book" : S.view === "month" ? "#month" : S.view === "week" ? "#week" : S.paper ? "#paper" : "#timeline");
   if (!sec) return;
   sec.classList.remove("swipe-in-l", "swipe-in-r");
