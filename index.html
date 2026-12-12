@@ -18508,6 +18508,17 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     });
     seen[tds] = 1;
     var jrHere = pkShown() && S.view === "day" && PK.jr && S.date === tds;
+    if (fresh && jrHere) {
+     /* Hat Claude die Stelle selbst festgelegt, dorthin blättern */
+     var tl = pkJrTalks(tds), tz = tl[tl.length - 1];
+     if (tz && tz.pl) PK.talkGo = {
+      ds: tds,
+      n: tz.pl.n,
+      col: tz.pl.col ? 1 : 0,
+      r: tz.pl.r,
+      m: tz.pl.m
+     };
+    }
     if (fresh && pkShown() && !jrHere) toast("✉️ Claude hat im Journal vom " + tds.slice(8, 10) + "." + tds.slice(5, 7) + ". geantwortet.");
     if (jrHere) {
      if (pkInking()) {
@@ -19016,8 +19027,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    return !m.pl;
   }), last = null;
   PK.talkPl = PK.talkPl || {};
+  /* Ausgangsseite: die Doppelseite, von der aus sie „An Claude“ getippt hat (verirrte Striche auf späteren Seiten zählen dann nicht) */
+  var d0 = pkJrTalkDoc(ds), ask = d0 && d0.ask, am = ask && Date.parse(ask.at || "") || 0, pm = 0;
+  list.forEach(function(m) {
+   if (m.pl && m.ms > pm) pm = m.ms;
+  });
+  var nb = am > pm && isNum(ask.n) && ask.n >= 1 ? ask.n : Math.max(1, pkJrLast(ds));
   for (var i = 0; i < open.length; i++) {
-   var n = Math.max(1, pkJrLast(ds)), c = pkJrPage("j-" + ds + "-" + n);
+   var n = last ? last.n : nb, c = pkJrPage("j-" + ds + "-" + n);
    if (c.loading) return last;
    var g = pkJrGeo(c.w, c.h), b = pkJrBottoms(c, g);
    list.forEach(function(m) {
@@ -19786,10 +19803,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }
   if (S.view === "day" && PK.jr) {
    var tgo = pkJrTalkPlace(S.date);
-   if (tgo) {
-    PK.jr = tgo.n;
-    PK.talkGo = tgo;
-   }
+   if (tgo) PK.talkGo = tgo;
+   if (PK.talkGo && PK.talkGo.ds === S.date) PK.jr = PK.talkGo.n;
   }
   var key = pkKeyFor(S.view, S.date);
   if (key !== PK.key) {
