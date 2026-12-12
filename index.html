@@ -18592,7 +18592,18 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     ctx.fillStyle = "rgba(70, 70, 70, 0.4)";
     ctx.fillRect(x + 1.5 * s, ya, 2.2 * s, Math.max(2, yb - ya - 1));
    });
-   var bx = x + 5 * s, bw = cw - 7 * s, minh = Math.max(9 * s, hp * .45);
+   /* Aktivitäten (Gassi …) als dünner Strich in Tag-Farbe am rechten Spaltenrand, wie in der normalen Wochenansicht
+      (12.12.2026, 17:18, ihr Wunsch: „Kann in der Wochenansicht wieder so ein Strich für die Aktivität da sein? Bei Monate brauch ich’s nicht“) */
+   list.filter(function(it) {
+    return it.kind === "aktivitaet" && it.start;
+   }).forEach(function(it) {
+    var a = toMin(it.start);
+    if (a >= hi) return;
+    var ya = Y(Math.max(a, lo)), yb = Y(Math.min(a + Math.max(duration(it) || 0, 10), hi));
+    ctx.fillStyle = ppRgba(ppHex(tagColor(it.tags) || "#8A7FA8"), .6);
+    ctx.fillRect(x + cw - 3.6 * s, ya, 2.4 * s, Math.max(3 * s, yb - ya));
+   });
+   var bx = x + 5 * s, bw = cw - 10 * s, minh = Math.max(9 * s, hp * .45);
    layout(pkTermine(list), hp, minh, hp).forEach(function(b) {
     if (b.s >= hi) return;
     var n = b.cl.cols.length, cwb = bw / n, xa = bx + b.col * cwb, ww = b.span * cwb - 1.5 * s;
