@@ -2020,6 +2020,7 @@ html.pb .pkv canvas { touch-action: none; }
 html.pb .page.pk-hc { position: absolute !important; display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; min-height: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 html.pb #book { margin-top: -10px; }
 html.pb .pkv { padding-top: 0; touch-action: none; }
+html.pb, html.pb body { touch-action: pan-x pan-y; }
 html.pk-w body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html.pk-w input, html.pk-w textarea, html.pk-w [contenteditable] { -webkit-user-select: text; user-select: text; }
 .pkv.is-split { display: flex; justify-content: center; align-items: flex-start; }
@@ -19073,6 +19074,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (c.err) toast("Deine Seite ließ sich nicht laden. Wechsel kurz die Seite und komm zurück.");
   pkFabSync();
   pkGutSync();
+  if (PK.barsSync) PK.barsSync();
  }
  /* Bund über die ganze Seite, auch über Kopfzeile und unteren Rand (11.12.2026, 21:38, ihr Wunsch: „der Strich von der Mitte im Buch,
     sieht komisch aus, wenn es nicht bis oben und unten geht“). Gezoomt zeichnet ihn das Canvas. */
@@ -19100,6 +19102,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 
  function pkHide() {
   document.documentElement.classList.remove("pk-w");
+  if (PK && PK.barsSync) PK.barsSync();
   if (!PK.fab) return;
   PK.fab.hidden = true;
   PK.ub.hidden = true;
@@ -20285,6 +20288,35 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     passive: false
    });
   });
+  /* Leisten unten am sichtbaren Bildschirm festhalten (12.12.2026, 16:45, ihr Hinweis mit Screenshot: „Wenn ich scrolle bleibt das Datum
+     da so in der Mitte hängen“ – Datumsleiste und Stift-Knopf mitten auf der Wochenseite). Safari auf dem iPhone setzt feste Leisten
+     nicht immer mit, wenn die Seite per Skript scrollt oder der sichtbare Ausschnitt verrutscht; dann werden sie hier an den unteren Rand
+     des sichtbaren Ausschnitts (visualViewport) geschoben. Auf anderen Geräten ist der Abstand 0 und es passiert nichts. */
+  var BARS = ".daybar, .pk-fab, .pk-ub, .pk-tools, .pk-lbar, .pk-stk";
+  var barsSync = function() {
+   PK.vvRaf = 0;
+   var vv = window.visualViewport, bar = document.querySelector(".daybar"), dy = 0;
+   if (vv && pkShown() && bar && bar.getClientRects().length) {
+    var cur = parseFloat(bar.getAttribute("data-vvy") || "0") || 0;
+    dy = Math.round(vv.offsetTop + vv.height - (bar.getBoundingClientRect().bottom - cur));
+    if (Math.abs(dy) < 2) dy = 0;
+   }
+   document.querySelectorAll(BARS).forEach(function(el) {
+    var v = dy ? "0 " + dy + "px" : "";
+    if (el.style.translate !== v) el.style.translate = v;
+    el.setAttribute("data-vvy", dy);
+   });
+  };
+  PK.barsSync = function() {
+   if (!PK.vvRaf) PK.vvRaf = requestAnimationFrame(barsSync);
+  };
+  window.addEventListener("scroll", PK.barsSync, {
+   passive: true
+  });
+  if (window.visualViewport) {
+   window.visualViewport.addEventListener("scroll", PK.barsSync);
+   window.visualViewport.addEventListener("resize", PK.barsSync);
+  }
   var box = PK.el;
   /* Handballen (12.12.2026, 12:52, ihr Hinweis: „Ich glaube das Problem ist, dass mein Handballen da immer was markiert“ – Screenshot:
      Textauswahl mit „Kopieren / Nachschlagen“ auf der Datumsleiste). Bei Schreiben an: keine Textauswahl, kein Lange-drücken-Menü;
@@ -20371,7 +20403,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     var fr = Math.pow(.995, dt);
     vx *= fr;
     vy *= fr;
-    if (Math.abs(vx) + Math.abs(vy) > .03) PK.fling = requestAnimationFrame(step);
+    if (Math.abs(vx) + Math.abs(vy) > .03) PK.fling = requestAnimationFrame(step); else PK.barsSync();
    };
    PK.fling = requestAnimationFrame(step);
   };
