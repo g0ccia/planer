@@ -14784,14 +14784,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   t: "f",
   name: "Füller",
   icon: ICON_FUELLER,
-  col: [ [ "#1E1A1C", "Schwarz" ], [ "#1F4FB5", "Königsblau" ], [ "#25324D", "Blauschwarz" ], [ "#7A1E2B", "Bordeaux" ], [ "#1D6B60", "Petrol" ] ],
+  col: [ [ "#1E1A1C", "Schwarz" ], [ "#1F4FB5", "Königsblau" ], [ "#25324D", "Blauschwarz" ], [ "#7A1E2B", "Bordeaux" ], [ "#1D6B60", "Petrol" ], [ "fx:kupfer", "Kupferbraun · Goldschimmer · grüner Sheen" ], [ "fx:petrol", "Petrol · roter Sheen" ], [ "fx:koenig", "Königsblau · roter Sheen" ], [ "fx:bordeaux", "Bordeaux · Goldschimmer" ], [ "fx:nacht", "Nachtblau · Silberschimmer" ], [ "fx:rose", "Altrosa · Goldschimmer" ] ],
   sz: [ [ 1.6, "sehr fein", 2.5 ], [ 2.4, "fein", 4 ], [ 3.6, "mittel", 7 ], [ 5.4, "breit", 11 ] ]
  }, {
   k: "pinsel",
   t: "p",
   name: "Pinselstift",
   icon: ICON_PINSEL,
-  col: [ [ "#1E1A1C", "Schwarz" ], [ "#25324D", "Tintenblau" ], [ "#A8324A", "Kirschrot" ], [ "#1D6B60", "Petrol" ], [ "#B05E6B", "Rosé" ] ],
+  col: [ [ "#1E1A1C", "Schwarz" ], [ "#25324D", "Tintenblau" ], [ "#A8324A", "Kirschrot" ], [ "#1D6B60", "Petrol" ], [ "#B05E6B", "Rosé" ], [ "fx:kupfer", "Kupferbraun · Goldschimmer · grüner Sheen" ], [ "fx:petrol", "Petrol · roter Sheen" ], [ "fx:bordeaux", "Bordeaux · Goldschimmer" ], [ "fx:nacht", "Nachtblau · Silberschimmer" ], [ "fx:rose", "Altrosa · Goldschimmer" ] ],
   sz: [ [ 3, "fein", 3 ], [ 5.5, "mittel", 6 ], [ 8, "breit", 9 ], [ 12, "dick", 13 ] ]
  }, {
   k: "blei",
@@ -15173,26 +15173,51 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  /* Pinselstift (12.12.2026, 19:44, ihr Wunsch: „Kann ich auch nen Pinselstift haben?“): Strichbreite folgt dem Druck des Apple Pencil
     (w = Druck je Punkt, 0–1), ohne Druck (Finger, Maus) der Geschwindigkeit: langsam = breit, schnell = dünn, Anfang spitz zulaufend.
     Gezeichnet als Kette aus Kreisen und ihren Tangenten-Vierecken in einem Pfad (alle im Uhrzeigersinn → keine Löcher), deckend. */
- var INK_BW = new WeakMap;
- function inkBrushW(s, i, prev) {
+ /* Ohne Druckstufen (12.12.2026, 19:57, ihr Hinweis: „Der USB C Pencil hat ja keine Druckstufen, deswegen funktioniert der Pinsel so nicht.
+    Irgendwo hatte ich ne App, da ging’s trotzdem irgendwie ohne Druck“): wie beim Brush-Lettering nach Richtung – Abstriche (nach unten) breit,
+    Aufstriche (nach oben) haarfein, waagerecht mittel – plus Tempo (langsam = voller). Druck zählt nur, wenn der Stift schon einmal wechselnden
+    Druck gemeldet hat (INK_PRS, gemerkt in planer.prs); Striche mit gleichbleibendem Druck werden wie ohne Druck gezeichnet. */
+ var INK_BW = new WeakMap, INK_PRS = false;
+ try {
+  INK_PRS = localStorage.getItem("planer.prs") === "1";
+ } catch (e) {}
+ function inkPrsNote(lo, hi) {
+  if (INK_PRS || !(hi - lo > .08)) return;
+  INK_PRS = true;
+  try {
+   localStorage.setItem("planer.prs", "1");
+  } catch (e) {}
+ }
+ function inkBrushW(s, i, prev, prs) {
   var p = s.p, raw;
-  if (s.w && s.w[i] != null) {
+  if (prs) {
    var pc = Math.min(1, Math.max(0, s.w[i]) / .7);
    raw = s.s * (.12 + .88 * Math.pow(pc, 1.2));
-  } else {
-   var d = i ? Math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1]) : 0;
-   raw = s.s * (.28 + .72 * Math.exp(-d / (.8 + .3 * s.s)));
-   if (i < 4) raw *= .45 + .55 * i / 4;
+   return prev == null ? raw : prev + (raw - prev) * .35;
   }
-  return prev == null ? raw : prev + (raw - prev) * .35;
+  if (!i) return s.s * .3;
+  var dx = p[2 * i] - p[2 * i - 2], dy = p[2 * i + 1] - p[2 * i - 1], d = Math.hypot(dx, dy) || 1;
+  var dir = (1 + dy / d) / 2, sp = Math.exp(-d / (.8 + .3 * s.s));
+  raw = s.s * (.14 + .86 * Math.min(1, .72 * dir * dir + .28 * sp + .06));
+  if (i < 4) raw *= .45 + .55 * i / 4;
+  return prev + (raw - prev) * .28;
  }
  function inkBrushWs(s) {
-  var n = s.p.length / 2, a = INK_BW.get(s);
-  if (!a || a.length > n) {
-   a = [];
-   INK_BW.set(s, a);
+  var n = s.p.length / 2, o = INK_BW.get(s);
+  if (!o || o.a.length > n) {
+   var prs = !!(s.w && s.w.length >= n);
+   if (prs && s.w.length >= 8) {
+    var lo = Math.min.apply(null, s.w), hi = Math.max.apply(null, s.w);
+    prs = hi - lo > .04;
+   }
+   o = {
+    a: [],
+    prs: prs
+   };
+   INK_BW.set(s, o);
   }
-  for (var i = a.length; i < n; i++) a.push(inkBrushW(s, i, i ? a[i - 1] : null));
+  var a = o.a;
+  for (var i = a.length; i < n; i++) a.push(inkBrushW(s, i, i ? a[i - 1] : null, o.prs && s.w[i] != null));
   return a;
  }
  function inkBrushPiece(ctx, x1, y1, r1, x2, y2, r2) {
@@ -15226,6 +15251,186 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   ctx.fill("nonzero");
   ctx.restore();
  }
+
+ /* Effekt-Tinten (12.12.2026, 19:51, ihr Wunsch mit Fotos von Tintenproben: „Und kannst du so Shimmer oder Sheen Tinten umsetzen?“).
+    Farbwahl "fx:<id>" → Strich c = Grundfarbe, x = { id, g?: Schimmer-Farbe, s?: Sheen-Farbe }.
+    Sheen: dort, wo sich Tinte sammelt, schimmert eine zweite Farbe durch – in Flecken entlang des Strichs (gleichmäßiges „Rauschen“ über die
+    Strichlänge) und kräftig an Anfang und Ende. Schimmer: feine Glitzerteilchen im Strich, einige mit hellem Glanzpunkt.
+    Alles hängt nur von den Punkten ab (fester Zufall je Strich), sieht beim Neuzeichnen und im Bild also gleich aus. */
+ var INK_FX = {
+  kupfer: {
+   c: "#6E4532",
+   g: "#E4B455",
+   s: "#5B7752",
+   name: "Kupferbraun · Goldschimmer · grüner Sheen"
+  },
+  petrol: {
+   c: "#1C5C61",
+   s: "#A3264E",
+   name: "Petrol · roter Sheen"
+  },
+  koenig: {
+   c: "#1F3DA6",
+   s: "#8F2049",
+   name: "Königsblau · roter Sheen"
+  },
+  bordeaux: {
+   c: "#6A1D31",
+   g: "#DDAE52",
+   name: "Bordeaux · Goldschimmer"
+  },
+  nacht: {
+   c: "#26314F",
+   g: "#DCE1EA",
+   name: "Nachtblau · Silberschimmer"
+  },
+  rose: {
+   c: "#9E5563",
+   g: "#E8C06A",
+   name: "Altrosa · Goldschimmer"
+  }
+ };
+ function inkFxOf(tok) {
+  return typeof tok === "string" && tok.slice(0, 3) === "fx:" ? INK_FX[tok.slice(3)] || null : null;
+ }
+ function inkColBase(tok) {
+  var f = inkFxOf(tok);
+  return f ? f.c : typeof tok === "string" && tok.slice(0, 3) === "fx:" ? "#25324D" : tok;
+ }
+ /* Farb-Kennung eines Strichs (für Auswahl, Umfärben, Rückgängig) */
+ function inkTok(st) {
+  return st.x && st.x.id ? "fx:" + st.x.id : st.c;
+ }
+ function inkSetTok(st, tok) {
+  var f = inkFxOf(tok);
+  st.c = inkColBase(tok);
+  if (f) {
+   st.x = {
+    id: tok.slice(3)
+   };
+   if (f.g) st.x.g = f.g;
+   if (f.s) st.x.s = f.s;
+  } else delete st.x;
+ }
+ /* Farbfeld für die Auswahl: Grundfarbe, Sheen als Verlauf, Schimmer als Pünktchen */
+ function inkSwatch(tok) {
+  var f = inkFxOf(tok);
+  if (!f) return tok;
+  var bg = f.s ? "linear-gradient(135deg, " + f.c + " 0 42%, " + f.s + " 100%)" : f.c;
+  if (f.g) bg = [ [ 30, 34, 1.3 ], [ 64, 56, 1.1 ], [ 46, 74, 1 ], [ 70, 28, .9 ] ].map(function(d) {
+   return "radial-gradient(circle at " + d[0] + "% " + d[1] + "%, " + f.g + " 0 " + d[2] + "px, transparent " + (d[2] + .6) + "px)";
+  }).join(", ") + ", " + bg;
+  return bg;
+ }
+ function inkRnd(seed) {
+  var a = seed >>> 0;
+  return function() {
+   a = a + 1831565813 >>> 0;
+   var t = Math.imul(a ^ a >>> 15, 1 | a);
+   t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+   return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+ }
+ function inkSeed(s, i) {
+  return Math.imul(Math.round(s.p[0] * 10) | 0, 73856093) ^ Math.imul(Math.round(s.p[1] * 10) | 0, 19349663) ^ Math.imul(i + 1, 83492791);
+ }
+ /* Breite je Punkt (wie gezeichnet) */
+ function inkWidths(s) {
+  var p = s.p, n = p.length / 2, out = [], w = null;
+  if (s.t === "p") return inkBrushWs(s);
+  for (var k = 0; k < n; k++) {
+   if (s.t === "f") {
+    var a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1);
+    w = inkNib(s, p[2 * b] - p[2 * a], p[2 * b + 1] - p[2 * a + 1], w);
+    out.push(w);
+   } else out.push(s.s);
+  }
+  return out;
+ }
+ function inkFxStroke(ctx, s) {
+  var p = s.p, n = p.length / 2, fx = s.x;
+  inkStroke(ctx, {
+   c: s.c,
+   s: s.s,
+   p: p,
+   t: s.t,
+   w: s.w,
+   _fx: 1
+  });
+  var W = inkWidths(s), i, j;
+  ctx.save();
+  if (fx.s && n > 1) {
+   /* Sheen-Flecken: Rauschen über die Strichlänge, an Anfang und Ende gesammelte Tinte */
+   var rs = inkRnd(inkSeed(s, 9999)), off = rs() * 50, lat = function(k) {
+    return inkRnd(inkSeed(s, 5e4 + Math.floor(k)))();
+   }, noise = function(u) {
+    var k = Math.floor(u), f = u - k, e = f * f * (3 - 2 * f);
+    return lat(k) * (1 - e) + lat(k + 1) * e;
+   };
+   var L = [ 0 ];
+   for (i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1]));
+   var tot = L[n - 1], amt = function(k) {
+    var a = Math.max(0, Math.min(1, (noise(off + L[k] / 11) - .5) / .32)), ends = Math.min(L[k], tot - L[k]);
+    return Math.max(a, 1 - ends / 7);
+   };
+   ctx.strokeStyle = fx.s;
+   ctx.lineCap = "butt";
+   for (i = 1; i < n; i++) {
+    var am = (amt(i - 1) + amt(i)) / 2;
+    if (am < .04) continue;
+    ctx.globalAlpha = .75 * am;
+    ctx.lineWidth = Math.max(.6, (W[i - 1] + W[i]) / 2 * .78);
+    ctx.beginPath();
+    ctx.moveTo(p[2 * i - 2], p[2 * i - 1]);
+    ctx.lineTo(p[2 * i], p[2 * i + 1]);
+    ctx.stroke();
+   }
+   ctx.globalAlpha = .75;
+   ctx.fillStyle = fx.s;
+   ctx.beginPath();
+   ctx.arc(p[0], p[1], W[0] * .34, 0, Math.PI * 2);
+   ctx.moveTo(p[2 * n - 2] + W[n - 1] * .34, p[2 * n - 1]);
+   ctx.arc(p[2 * n - 2], p[2 * n - 1], W[n - 1] * .34, 0, Math.PI * 2);
+   ctx.fill();
+  }
+  if (fx.g) {
+   /* Schimmer: Teilchen je Abschnitt, fester Zufall */
+   var dots = [], hi = [], glow = [];
+   for (i = 0; i < n; i++) {
+    var r = inkRnd(inkSeed(s, i)), w0 = W[i], x0 = p[2 * i], y0 = p[2 * i + 1], dx = 0, dy = 0, len = 0;
+    if (i > 0) {
+     dx = x0 - p[2 * i - 2];
+     dy = y0 - p[2 * i - 1];
+     len = Math.hypot(dx, dy);
+    }
+    var cnt = i === 0 ? r() < .6 ? 1 : 0 : Math.floor(len * (.035 + .045 * w0) + r());
+    for (j = 0; j < cnt; j++) {
+     var t = r(), u = (r() - .5) * .8 * w0, nx = len ? -dy / len : 0, ny = len ? dx / len : 0;
+     var px = x0 - dx * t + nx * u, py = y0 - dy * t + ny * u, rad = (.16 + .24 * r()) * Math.max(1, w0 * .28), sh = r();
+     dots.push([ px, py, rad ]);
+     if (sh < .3) {
+      hi.push([ px - rad * .25, py - rad * .25, rad * .55 ]);
+      glow.push([ px, py, rad * 2.2 ]);
+     }
+    }
+   }
+   var fill = function(list, col, al) {
+    if (!list.length) return;
+    ctx.globalAlpha = al;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    list.forEach(function(d) {
+     ctx.moveTo(d[0] + d[2], d[1]);
+     ctx.arc(d[0], d[1], d[2], 0, Math.PI * 2);
+    });
+    ctx.fill();
+   };
+   fill(glow, fx.g, .22);
+   fill(dots, fx.g, .95);
+   fill(hi, "#FFF8E6", .9);
+  }
+  ctx.restore();
+ }
  /* Druck eines Zeiger-Ereignisses für den Pinselstift (nur Apple Pencil/Stift) */
  function inkPrs(ev) {
   return Math.round(Math.max(.02, Math.min(1, ev && ev.pressure || 0)) * 100) / 100;
@@ -15253,6 +15458,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   return ctx.createPattern(g, "repeat");
  }
  function inkStroke(ctx, s) {
+  if (s.x && !s._fx) return inkFxStroke(ctx, s);
   if (s.t === "f") return inkFountain(ctx, s);
   if (s.t === "p") return inkBrush(ctx, s);
   var p = s.p, hl = s.t === "m", paint = s.t === "b" ? inkGrain(ctx, s.c) : s.c;
@@ -15420,7 +15626,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (dx * dx + dy * dy < .5 / (INK.k * INK.k)) return;
   s.p.push(r1(pt[0]), r1(pt[1]));
   if (s.w) s.w.push(inkPrs(ev));
-  if (s.t === "b" || s.t === "m") return inkLive(s);
+  if (INK.prsLo != null && ev && ev.pressure > 0) {
+   INK.prsLo = Math.min(INK.prsLo, ev.pressure);
+   INK.prsHi = Math.max(INK.prsHi, ev.pressure);
+  }
+  if (s.t === "b" || s.t === "m" || s.x) return inkLive(s);
   var ctx = $("#inkCv").getContext("2d"), f = INK.dpr * INK.k;
   ctx.setTransform(f, 0, 0, f, 0, 0);
   inkSeg(ctx, s);
@@ -15461,7 +15671,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    var k = INK.strokes.lastIndexOf(a.s);
    if (k >= 0) INK.strokes.splice(k, 1);
   } else if (a.a === "bulk") inkBulkSet(a.sb, a.ib, a.mb); else if (a.a === "move") inkLassoSet(a, a.b); else if (a.a === "color") a.s.forEach(function(x, k) {
-   x.c = a.b[k];
+   inkSetTok(x, a.b[k]);
   }); else if (a.a === "marks") INK.pages[INK.pi].marks = JSON.parse(JSON.stringify(a.b)); else for (var j = a.list.length - 1; j >= 0; j--) INK.strokes.splice(Math.min(a.list[j].i, INK.strokes.length), 0, a.list[j].s);
   INK.redo.push(a);
   INK.changed = true;
@@ -15475,7 +15685,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    INK.imgs = inkImgsClone(a.after);
    INK.sel = null;
   } else if (a.a === "add") INK.strokes.push(a.s); else if (a.a === "bulk") inkBulkSet(a.sa, a.ia, a.ma); else if (a.a === "move") inkLassoSet(a, a.f); else if (a.a === "color") a.s.forEach(function(x) {
-   x.c = a.f;
+   inkSetTok(x, a.f);
   }); else if (a.a === "marks") INK.pages[INK.pi].marks = JSON.parse(JSON.stringify(a.f)); else a.list.forEach(function(x) {
    var k = INK.strokes.indexOf(x.s);
    if (k >= 0) INK.strokes.splice(k, 1);
@@ -15647,7 +15857,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     inkPrefsSave();
     renderInkTools();
    });
-   b.style.setProperty("--c", c[0]);
+   b.style.setProperty("--c", inkSwatch(c[0]));
    g1.append(b);
   });
   kd.sz.forEach(function(z) {
@@ -15950,8 +16160,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     p: [ r1(pt[0]), r1(pt[1]) ]
    };
    if (kd.t) INK.cur.t = kd.t;
-   if (kd.t === "p" && e.pointerType === "pen") INK.cur.w = [ inkPrs(e) ];
-   if (kd.t === "b" || kd.t === "m") inkSnap();
+   if (inkFxOf(ks.color)) inkSetTok(INK.cur, ks.color); else INK.cur.c = inkColBase(ks.color);
+   if (kd.t === "p" && e.pointerType === "pen" && INK_PRS) INK.cur.w = [ inkPrs(e) ];
+   INK.prsLo = INK.prsHi = e.pointerType === "pen" ? e.pressure : null;
+   if (kd.t === "b" || kd.t === "m" || INK.cur.x) inkSnap();
   });
   cv.addEventListener("pointermove", function(e) {
    if (!INK) return;
@@ -16093,6 +16305,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    var s = INK.cur;
    INK.cur = null;
    if (!s) return;
+   if (INK.prsLo != null) inkPrsNote(INK.prsLo, INK.prsHi);
    if (INK.paper && INK.paper.hits && Date.now() - (INK.curT0 || 0) < 400) {
     var tx0 = Infinity, tx1 = -Infinity, ty0 = Infinity, ty1 = -Infinity;
     for (var tj = 0; tj + 1 < s.p.length; tj += 2) {
@@ -16261,6 +16474,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     };
     if (s.t) o.t = s.t;
     if (s.w) o.w = s.w;
+    if (s.x) o.x = s.x;
     return o;
    })
   };
@@ -16539,20 +16753,18 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  /* Farbe der eingekreisten Schrift ändern (06.12.2026, ihr Wunsch): Lasso-Auswahl, dann eine Farbe antippen */
  function inkLassoColor(col) {
   var ss = INK.lsel.s.filter(function(x) {
-   return x.c !== col;
+   return inkTok(x) !== col;
   });
   if (!ss.length) return;
   INK.undo.push({
    a: "color",
    s: ss,
-   b: ss.map(function(x) {
-    return x.c;
-   }),
+   b: ss.map(inkTok),
    f: col
   });
   INK.redo = [];
   ss.forEach(function(x) {
-   x.c = col;
+   inkSetTok(x, col);
   });
   INK.changed = true;
   inkDraw();
@@ -17855,6 +18067,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     };
     if (x.t) o.t = x.t;
     if (x.w) o.w = x.w;
+    if (x.x) o.x = x.x;
     return o;
    })
   };
@@ -18358,6 +18571,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   };
   if (x.t) o.t = x.t;
   if (x.w) o.w = x.w;
+  if (x.x) o.x = x.x;
   return o;
  }
  /* Tagesseite speichern wie paperInkSave: Bild + JSON als Anhang, days/<Datum>.paper zeigt darauf */
@@ -19519,7 +19733,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    strokes: a.strokes,
    imgs: a.imgs
   }, -a.dx, -a.dy); else if (a.a === "color") a.list.forEach(function(x) {
-   x[0].c = x[1];
+   inkSetTok(x[0], x[1]);
   }); else if (a.a === "add") {
    var i = st.indexOf(a.s);
    if (i >= 0) st.splice(i, 1);
@@ -19549,7 +19763,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    strokes: a.strokes,
    imgs: a.imgs
   }, a.dx, a.dy); else if (a.a === "color") a.list.forEach(function(x) {
-   x[0].c = a.c;
+   inkSetTok(x[0], a.c);
   }); else if (a.a === "add") st.push(a.s); else {
    a.list.forEach(function(x) {
     var i = st.indexOf(x.s);
@@ -19639,7 +19853,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var kd = inkKind(), er = PK.tool === "erase", la = PK.tool === "lasso", ig = PK.tool === "img";
   PK.fab.classList.toggle("on", PK.writing);
   PK.fab.setAttribute("aria-pressed", PK.writing ? "true" : "false");
-  var fh = (er ? ICON_ERASE : la ? ICON_LASSO : ig ? ICON_IMG : kd.icon) + (er || la || ig ? "" : '<span class="pk-dot" style="background:' + INKP.set[kd.k].color + '"></span>');
+  var fh = (er ? ICON_ERASE : la ? ICON_LASSO : ig ? ICON_IMG : kd.icon) + (er || la || ig ? "" : '<span class="pk-dot" style="background:' + inkSwatch(INKP.set[kd.k].color) + '"></span>');
   if (PK.fabHtml !== fh) PK.fab.innerHTML = PK.fabHtml = fh;
  }
  function pkTabsSync() {}
@@ -19721,8 +19935,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   })), btn("pk-tb", ICON_LASSO, "Lasso: einkreisen, dann verschieben, Farbe antippen = umfärben, Löschen", la, pick(function() {
    PK.tool = "lasso";
   })));
+  var r2x = el("div", "pk-row pk-fxrow");
   kd.col.forEach(function(cc) {
-   r2.append(btn("pk-col", "", cc[1] + (la && PK.lsel ? " – Auswahl umfärben" : ""), pen && set.color === cc[0], function() {
+   var row = inkFxOf(cc[0]) ? r2x : r2;
+   row.append(btn("pk-col", "", cc[1] + (la && PK.lsel ? " – Auswahl umfärben" : ""), pen && set.color === cc[0], function() {
     set.color = cc[0];
     inkPrefsSave();
     if (la && PK.lsel) {
@@ -19734,7 +19950,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      PK.tool = "pen";
     })();
    }));
-   r2.lastChild.style.background = cc[0];
+   row.lastChild.style.background = inkSwatch(cc[0]);
   });
   kd.sz.forEach(function(z) {
    var dot = Math.max(3, Math.min(16, z[2] || z[0]));
@@ -19757,7 +19973,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var lb = el("span", "pk-lbl");
   lb.textContent = er ? "Radierer" : la ? "Lasso" : im ? "Bild" : kd.name;
   r4.append(lb);
-  rows.push(r1, r2, r3, r4);
+  rows.push(r1, r2);
+  if (r2x.childNodes.length) rows.push(r2x);
+  rows.push(r3, r4);
   /* Papier und Einband zusammengeklappt (21:01, ihr Wunsch): antippen oder lange drücken = Auswahl aufklappen */
   var tog = function(k) {
    return function() {
@@ -19894,10 +20112,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var sel = PK.lsel;
   if (!sel || !sel.strokes.length) return;
   var list = sel.strokes.map(function(st) {
-   return [ st, st.c ];
+   return [ st, inkTok(st) ];
   });
   sel.strokes.forEach(function(st) {
-   st.c = col;
+   inkSetTok(st, col);
   });
   PK.undo.push({
    a: "color",
@@ -21016,10 +21234,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     p: [ r1(p[0]), r1(p[1]) ]
    };
    if (kd.t) PK.cur.t = kd.t;
-   if (kd.t === "p" && e.pointerType === "pen") PK.cur.w = [ inkPrs(e) ];
+   if (inkFxOf(ks.color)) inkSetTok(PK.cur, ks.color); else PK.cur.c = inkColBase(ks.color);
+   if (kd.t === "p" && e.pointerType === "pen" && INK_PRS) PK.cur.w = [ inkPrs(e) ];
+   PK.prsLo = PK.prsHi = e.pointerType === "pen" ? e.pressure : null;
    PK.curT0 = Date.now();
    /* Stift und Füller: nur das neue Stück zeichnen (schnell); Bleistift und Textmarker sind durchscheinend → Ausschnitt neu aufbauen */
-   PK.inc = !PK.cur.t || PK.cur.t === "f" || PK.cur.t === "p";
+   PK.inc = (!PK.cur.t || PK.cur.t === "f" || PK.cur.t === "p") && !PK.cur.x;
    if (!PK.inc) {
     pkSnapTake(part);
     pkLive(PK.cur, part);
@@ -21141,6 +21361,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     if (ddx * ddx + ddy * ddy < .36) return;
     q.push(r1(p[0]), r1(p[1]));
     if (PK.cur.w) PK.cur.w.push(inkPrs(ev));
+    if (PK.prsLo != null && ev.pressure > 0) {
+     PK.prsLo = Math.min(PK.prsLo, ev.pressure);
+     PK.prsHi = Math.max(PK.prsHi, ev.pressure);
+    }
     add = true;
     if (ictx) inkSeg(ictx, PK.cur);
    });
@@ -21250,6 +21474,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     var s = PK.cur, sp0 = s.p, ext = 0;
     PK.cur = null;
     PK.lastInk = Date.now();
+    if (PK.prsLo != null) inkPrsNote(PK.prsLo, PK.prsHi);
     for (var q = 2; q + 1 < sp0.length; q += 2) ext = Math.max(ext, Math.abs(sp0[q] - sp0[0]), Math.abs(sp0[q + 1] - sp0[1]));
     var th = PK.key.charAt(0) === "d" && Date.now() - (PK.curT0 || 0) < 400 && ext < 3 ? ppHitAt([ sp0[0], sp0[1] ], PK.hits) : null;
     if (th && th.toggle) {
@@ -21732,6 +21957,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
         };
         if (s.t) q.t = s.t;
         if (s.w) q.w = s.w;
+        if (s.x) q.x = s.x;
         return q;
        })
       };
