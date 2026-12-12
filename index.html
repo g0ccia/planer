@@ -1975,6 +1975,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-send.is-wait { opacity: 0.8; }
 .pk-send.is-wait .pk-sd { animation: pkSendPulse 1.2s ease-in-out infinite; }
 @keyframes pkSendPulse { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+.pk-wq { right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: min(340px, calc(100vw - 20px)); max-height: min(62vh, 520px); z-index: 72; background: #F1E6CF; color: #2B3A67; }
+.pk-wq .ink-wq-q { color: #505672; }
+.pk-wq .pk-wq-note { padding: 8px 8px 4px; font: italic 400 12.5px/1.35 Lora, Georgia, serif; color: #505672; }
 .pk-tools { position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 22; display: grid; gap: 8px; padding: 10px 12px; border-radius: 16px; background: #F1E6CF; border: 1px solid rgba(110, 84, 50, 0.3); box-shadow: 0 8px 28px rgba(20, 20, 40, 0.35); color: #2B3A67; -webkit-user-select: none; user-select: none; }
 .pk-row { display: flex; align-items: center; gap: 6px; min-height: 34px; }
 .pk-tb { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #2B3A67; display: grid; place-items: center; touch-action: manipulation; }
@@ -18502,7 +18505,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     var tds = key.slice(2), seen = PK.talkSeen || (PK.talkSeen = {}), fresh = 0;
     Object.keys(d.talk && typeof d.talk === "object" ? d.talk : {}).forEach(function(id) {
      if (!seen[tds + "|" + id]) {
-      if (seen[tds]) fresh++;
+      if (seen[tds] && !(d.talk[id] && d.talk[id].kind === "impuls")) fresh++;
       seen[tds + "|" + id] = 1;
      }
     });
@@ -18510,7 +18513,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     var jrHere = pkShown() && S.view === "day" && PK.jr && S.date === tds;
     if (fresh && jrHere) {
      /* Hat Claude die Stelle selbst festgelegt, dorthin blättern */
-     var tl = pkJrTalks(tds), tz = tl[tl.length - 1];
+     var tl = pkJrTalks(tds).filter(function(m) {
+      return m.kind !== "impuls";
+     }), tz = tl[tl.length - 1];
      if (tz && tz.pl) PK.talkGo = {
       ds: tds,
       n: tz.pl.n,
@@ -18926,6 +18931,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     id: id,
     text: m.text,
     ms: Date.parse(m.at || "") || 0,
+    kind: m.kind === "impuls" ? "impuls" : "claude",
+    label: typeof m.label === "string" ? m.label : "",
     pl: p && isNum(p.n) && isNum(p.r) && isNum(p.m) ? p : null
    });
   });
@@ -18989,7 +18996,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ctx.textAlign = "left";
    ctx.font = "italic 400 " + Math.round(11 * g.s * 10) / 10 + "px Lora, Georgia, serif";
    ctx.fillStyle = "rgba(168, 92, 116, 0.95)";
-   ctx.fillText("Claude", L.tx, y0 + off + L.pad + 8 * g.s);
+   ctx.fillText(m.kind === "impuls" ? m.label || "Impuls" : "Claude", L.tx, y0 + off + L.pad + 8 * g.s);
    ctx.font = "400 " + Math.round(L.fs * 10) / 10 + "px Lora, Georgia, serif";
    ctx.fillStyle = "#2B3563";
    L.lines.forEach(function(ln, i) {
@@ -19003,7 +19010,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   return pkJrTalks(ds).filter(function(m) {
    return m.pl && m.pl.n === n;
   }).map(function(m) {
-   return m.id + ":" + (m.pl.col ? 1 : 0) + "," + m.pl.r + "," + m.pl.m + "," + m.text.length;
+   return m.id + ":" + (m.pl.col ? 1 : 0) + "," + m.pl.r + "," + m.pl.m + "," + m.text.length + "," + m.label.length;
   }).join(";");
  }
  /* Unterkante des Geschriebenen je Seite der Doppelseite (-1 = leer) */
@@ -19020,6 +19027,28 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   return b;
  }
+ /* Nächste freie Stelle für einen Kasten auf Doppelseite n (oder danach); null, solange die Seite lädt */
+ function pkJrSpot(ds, n, txt) {
+  var c = pkJrPage("j-" + ds + "-" + n);
+  if (c.loading) return null;
+  var g = pkJrGeo(c.w, c.h), b = pkJrBottoms(c, g);
+  pkJrTalks(ds).forEach(function(m) {
+   if (!m.pl || m.pl.n !== n) return;
+   var cl = m.pl.col ? 1 : 0, y = g.tm + (m.pl.r + m.pl.m) * g.lh - 3 * g.s;
+   if (y > b[cl]) b[cl] = y;
+  });
+  var col = b[1] >= 0 ? 1 : 0, r = b[col] < 0 ? 0 : Math.max(0, Math.ceil((b[col] - 6 * g.s - g.tm) / g.lh)), mm = pkJrTalkRows(txt, c.w, c.h, col);
+  if (r > 0 && r + mm + 2 > g.rows) {
+   if (col === 0) col = 1; else n++, col = 0;
+   r = 0;
+  }
+  return {
+   n: n,
+   col: col,
+   r: r,
+   m: mm
+  };
+ }
  /* Neue Antworten auf die Seite setzen; gibt die Stelle der letzten zurück (oder null) */
  function pkJrTalkPlace(ds) {
   if (!PAP.fonts) return null;
@@ -19034,25 +19063,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   var nb = am > pm && isNum(ask.n) && ask.n >= 1 ? ask.n : Math.max(1, pkJrLast(ds));
   for (var i = 0; i < open.length; i++) {
-   var n = last ? last.n : nb, c = pkJrPage("j-" + ds + "-" + n);
-   if (c.loading) return last;
-   var g = pkJrGeo(c.w, c.h), b = pkJrBottoms(c, g);
-   list.forEach(function(m) {
-    if (!m.pl || m.pl.n !== n) return;
-    var col = m.pl.col ? 1 : 0, y = g.tm + (m.pl.r + m.pl.m) * g.lh - 3 * g.s;
-    if (y > b[col]) b[col] = y;
-   });
-   var col = b[1] >= 0 ? 1 : 0, r = b[col] < 0 ? 0 : Math.max(0, Math.ceil((b[col] - 6 * g.s - g.tm) / g.lh)), mm = pkJrTalkRows(open[i].text, c.w, c.h, col);
-   if (r > 0 && r + mm + 2 > g.rows) {
-    if (col === 0) col = 1; else n++, col = 0;
-    r = 0;
-   }
-   var p = {
-    n: n,
-    col: col,
-    r: r,
-    m: mm
-   }, patch = {
+   var p = pkJrSpot(ds, last ? last.n : nb, open[i].text);
+   if (!p) return last;
+   var patch = {
     place: {},
     updatedAt: isoNow()
    };
@@ -19062,13 +19075,151 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (S.db) S.db.doc("pkal/t-" + ds).update(patch).catch(function() {});
    last = {
     ds: ds,
-    n: n,
-    col: col,
-    r: r,
-    m: mm
+    n: p.n,
+    col: p.col,
+    r: p.r,
+    m: p.m
    };
   }
   return last;
+ }
+ /* Glühbirne im Papierbuch (12.12.2026, 21:04, ihr Wunsch: „Vielleicht kann die Glühbirne dann auch noch ins Stiftmenü oder irgendwo anders
+    hier im Planer hin und die Frage oder der Impuls könnte dann so stehen wie deine Fragen jetzt.“). Werkzeuge → „Impuls“: Liste wie die Glühbirne
+    der Handschrift (Impuls-Fragen des Tages, Wachstumsimpulse). Die Auswahl steht als Kasten unter der letzten Zeile im Journal des Tages
+    (pkal/t-<Datum>.talk mit kind: "impuls", label, wq = Unter-Notiz); von der Tagesseite aus öffnet sich dafür das Journal. */
+ function pkImpAdd(txt, label, wq, tries) {
+  var ds = S.date;
+  if (S.view !== "day" || !S.db || !txt) return;
+  if (!PK.jr) {
+   PK.jr = Math.max(1, pkJrLast(ds));
+   PK.jrDs = ds;
+   render();
+  }
+  var p = PAP.fonts ? pkJrSpot(ds, PK.jr, txt) : null;
+  if (!p) {
+   if ((tries || 0) < 15) setTimeout(function() {
+    pkImpAdd(txt, label, wq, (tries || 0) + 1);
+   }, 300); else toast("Journal: Die Seite lädt noch – versuch es gleich nochmal.");
+   return;
+  }
+  var id = "i-" + Date.now().toString(36), now = isoNow(), ref = S.db.doc("pkal/t-" + ds), patch = {
+   talk: {},
+   place: {},
+   updatedAt: now
+  };
+  patch.talk[id] = {
+   text: txt,
+   at: now,
+   kind: "impuls",
+   label: label || "Impuls"
+  };
+  if (wq) patch.talk[id].wq = wq;
+  patch.place[id] = p;
+  PK.talkPl = PK.talkPl || {};
+  PK.talkPl[ds + "|" + id] = p;
+  (PK.talkSeen || (PK.talkSeen = {}))[ds + "|" + id] = 1;
+  PK.talkGo = {
+   ds: ds,
+   n: p.n,
+   col: p.col,
+   r: p.r,
+   m: p.m
+  };
+  (pkJrTalkDoc(ds) ? ref.update(patch) : ref.set(Object.assign({
+   v: 1,
+   kind: "journal-talk",
+   date: ds,
+   createdAt: now
+  }, patch))).catch(function() {
+   toast("Journal: Der Impuls ließ sich nicht speichern – versuch es gleich nochmal.");
+  });
+  renderPk();
+ }
+ function pkImpRemove(id) {
+  var ds = S.date, patch = {
+   talk: {},
+   place: {},
+   updatedAt: isoNow()
+  };
+  patch.talk[id] = null;
+  patch.place[id] = null;
+  if (PK.talkPl) delete PK.talkPl[ds + "|" + id];
+  if (S.db && pkJrTalkDoc(ds)) S.db.doc("pkal/t-" + ds).update(patch).catch(function() {
+   toast("Journal: Entfernen hat nicht geklappt.");
+  });
+ }
+ function pkImpMenu() {
+  pkToolsClose();
+  var old = $("#pkWq");
+  if (old) old.remove();
+  var m = el("div", "ink-wq pk-wq");
+  m.id = "pkWq";
+  m.setAttribute("role", "menu");
+  m.setAttribute("aria-label", "Impuls ins Journal");
+  var close = function() {
+   m.remove();
+   document.removeEventListener("pointerdown", outside, true);
+  };
+  var outside = function(e) {
+   if (!m.contains(e.target)) close();
+  };
+  var row = function(em, title, sub, fn) {
+   var b = el("button");
+   b.type = "button";
+   b.setAttribute("role", "menuitem");
+   var tx = el("span", "ink-wq-tx");
+   if (title) tx.append(el("span", "ink-wq-t", title));
+   if (sub) tx.append(el("span", "ink-wq-q", sub));
+   b.append(el("span", "ink-wq-e", em || "•"), tx);
+   b.addEventListener("click", function(e) {
+    e.stopPropagation();
+    close();
+    fn();
+   });
+   m.append(b);
+  };
+  var dd = S.days && S.days.get(S.date), day = dd && Array.isArray(dd.prompts) ? dd.prompts.filter(function(x) {
+   return typeof x === "string" && x.trim();
+  }).map(function(x) {
+   return x.trim();
+  }).slice(0, 5) : [];
+  if (day.length) {
+   m.append(el("div", "ink-wq-h", "Für heute"));
+   day.forEach(function(q) {
+    row("💡", "", q, function() {
+     pkImpAdd(q, "Impuls für heute", null);
+    });
+   });
+  }
+  var list = wqList(), groups = [ [ "🌱", "Zum Ausprobieren" ], [ "❓", "Fragen zum Mitnehmen" ], [ null, "Weitere" ] ];
+  groups.forEach(function(gr) {
+   var part = list.filter(function(w) {
+    return gr[0] ? w.emoji === gr[0] : w.emoji !== "🌱" && w.emoji !== "❓";
+   });
+   if (!part.length) return;
+   m.append(el("div", "ink-wq-h", gr[1]));
+   part.forEach(function(w) {
+    row(w.emoji, w.title + (w.n ? " · " + w.n + (w.n === 1 ? " Eintrag" : " Einträge") : ""), w.ask !== w.title ? w.ask : "", function() {
+     pkImpAdd(w.ask, gr[0] === "🌱" ? "Zum Ausprobieren" : gr[0] === "❓" ? "Frage zum Mitnehmen" : "Impuls", w.id);
+    });
+   });
+  });
+  if (!m.childNodes.length) m.append(el("div", "pk-wq-note", "Noch keine Impulse da."));
+  var tl = pkJrTalks(S.date), lt = tl[tl.length - 1];
+  if (lt && lt.kind === "impuls") {
+   var off = el("button", "ink-wq-off", "Letzten Impuls wieder entfernen");
+   off.type = "button";
+   off.addEventListener("click", function(e) {
+    e.stopPropagation();
+    close();
+    pkImpRemove(lt.id);
+   });
+   m.append(off);
+  }
+  document.body.append(m);
+  setTimeout(function() {
+   document.addEventListener("pointerdown", outside, true);
+  }, 0);
  }
  /* Neue Antwort ins Bild holen (zugeklappt stehen die Seiten untereinander) */
  function pkJrTalkScroll(tg) {
@@ -19090,14 +19241,16 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var a = d && d.ask, am = a && Date.parse(a.at || "") || 0;
   if (!am || Date.now() - am > 15 * 6e4) return false;
   return !pkJrTalks(ds).some(function(m) {
-   return m.ms > am;
+   return m.kind !== "impuls" && m.ms > am;
   });
  }
  function pkSendSync() {
   var b = PK.sendB;
   if (!b) return;
   var on = pkShown() && S.view === "day" && PK.jr > 0 && !(PK.tools && !PK.tools.hidden), d = on ? pkJrTalkDoc(S.date) : null;
-  var show = !!(d && d.talk && typeof d.talk === "object" && Object.keys(d.talk).length && !d.done);
+  var show = !!(d && !d.done && pkJrTalks(S.date).some(function(m) {
+   return m.kind !== "impuls";
+  }));
   b.hidden = !show;
   if (!show) return;
   var wait = !!PK.sending || pkJrTalkWait(S.date, d), lbl = PK.sending ? "Speichert …" : wait ? "Claude liest …" : "An Claude";
@@ -19953,6 +20106,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   document.documentElement.classList.remove("pk-w");
   if (PK && PK.barsSync) PK.barsSync();
   if (PK.sendB) PK.sendB.hidden = true;
+  var wqm = $("#pkWq");
+  if (wqm) wqm.remove();
   if (!PK.fab) return;
   PK.fab.hidden = true;
   PK.ub.hidden = true;
@@ -20311,6 +20466,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var cb = btn("pk-fold", '<span class="pk-sw pk-sw-c" style="background:' + pkCoverColor() + '"></span>Einband', "Einband – antippen oder lange drücken zum Wählen", PK.fold === "cover", tog("cover"), false, tog("cover"));
   r5.append(tb, cb);
   r5.append(btn("pk-fold pk-img", ICON_IMG + "Bild", "Bilder, Sticker und Washi – antippen oder lange drücken", PK.fold === "img" || PK.tool === "img", tog("img"), false, tog("img")));
+  if (S.view === "day") r5.append(btn("pk-fold pk-img", ICON_PROMPT + "Impuls", "Impuls oder Frage als Kasten ins Journal (unter die letzte Zeile)", false, pkImpMenu));
   rows.push(r5);
   if (PK.fold === "paper") {
    var rp = el("div", "pk-row pk-subrow");
@@ -21230,7 +21386,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   document.addEventListener("touchstart", function(e) {
    hdT = null;
    if (!pkShown() || e.touches.length !== 1 || PK.zoom > 1.01 || Date.now() - Math.max(PK.lastPen || 0, PK.lastHover || 0) < 700) return;
-   if (!(e.target.closest && e.target.closest(".page")) || e.target.closest(".pkv, .daybar, .pk-fab, .pk-ub, .pk-send, .pk-tools, .pk-lbar, .pk-stk, input, textarea, select")) return;
+   if (!(e.target.closest && e.target.closest(".page")) || e.target.closest(".pkv, .daybar, .pk-fab, .pk-ub, .pk-send, .pk-tools, .pk-wq, .pk-lbar, .pk-stk, input, textarea, select")) return;
    var tc = e.touches[0], r = PK.el.getBoundingClientRect(), side = tc.clientX > r.right - r.width * .22 ? 1 : tc.clientX < r.left + r.width * .22 ? -1 : 0;
    if (side) hdT = {
     x0: tc.clientX,
@@ -21302,12 +21458,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }, true);
   document.addEventListener("click", function(e) {
    if (e.pointerType !== "touch" || !penNear()) return;
-   if (e.target.closest && e.target.closest(".pk-fab, .pk-ub, .pk-send, .pk-tools, .pk-lbar, .pk-stk")) return;
+   if (e.target.closest && e.target.closest(".pk-fab, .pk-ub, .pk-send, .pk-tools, .pk-wq, .pk-lbar, .pk-stk")) return;
    e.preventDefault();
    e.stopPropagation();
   }, true);
   document.addEventListener("touchmove", function(e) {
-   if (penNear() && !(e.target.closest && e.target.closest(".pk-tools, .pk-stk"))) e.preventDefault();
+   if (penNear() && !(e.target.closest && e.target.closest(".pk-tools, .pk-wq, .pk-stk"))) e.preventDefault();
   }, {
    capture: true,
    passive: false
