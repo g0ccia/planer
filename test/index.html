@@ -2015,6 +2015,11 @@ html.pk-w input, html.pk-w textarea, html.pk-w [contenteditable] { -webkit-user-
 .pkv.is-split { display: flex; justify-content: center; align-items: flex-start; }
 .pkv.is-split.is-zoom { justify-content: flex-start; }
 .pkv.is-split canvas { margin: 0; flex: none; }
+.pk-cl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.pk-flap { transform-origin: 0 0; }
+.pk-shw { overflow: hidden; }
+.pk-shg { position: absolute; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(40, 24, 10, 0.36), rgba(40, 24, 10, 0.12) 40%, rgba(40, 24, 10, 0)); }
+.pk-shg.f { background: linear-gradient(90deg, rgba(40, 24, 10, 0.24), rgba(255, 250, 238, 0.3) 6%, rgba(255, 250, 238, 0.08) 32%, rgba(40, 24, 10, 0.14)); }
 .pk-strip { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
 .pk-sh { position: absolute; inset: 0; pointer-events: none; }
 .pk-cast { position: absolute; top: 0; height: 100%; pointer-events: none; opacity: 0; background: linear-gradient(90deg, rgba(30, 18, 8, 0.6), rgba(30, 18, 8, 0.22) 35%, rgba(30, 18, 8, 0)); }
@@ -19797,7 +19802,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkNav(dir) {
   if (S.view === "month" && PK.year) pkYear(dir); else if (S.view === "month") goMonth(shiftMonth(monthRange(S.date).first, dir)); else if (S.view === "week") goWeek(addDays(weekStart(S.date), 7 * dir)); else go(addDays(S.date, dir));
  }
- /* Gewölbtes Umblättern (11.12.2026, 21:05, ihr Wunsch: „bisschen natürlicher … wie bei den Apps auf dem Duo bei Büchern“).
+ /* (Seit 12.12.2026, 19:15 ersetzt durch den Knick in alle Richtungen weiter unten; hier bleiben die Hilfen für die Ausschnitte.)
+    Gewölbtes Umblättern (11.12.2026, 21:05, ihr Wunsch: „bisschen natürlicher … wie bei den Apps auf dem Duo bei Büchern“).
     Das Blatt besteht aus schmalen Streifen, die sich nacheinander am Bund aufrichten: Die äußere Kante eilt voraus, das Papier wölbt sich
     und bekommt Licht und Schatten, darunter fällt ein weicher Schatten auf die nächste Seite. Das Blatt folgt dem Finger; loslassen nach
     gut einem Drittel (oder mit Schwung) blättert um. Zurück auf einer einzelnen Seite kommt die vorige Seite von links herübergeklappt.
@@ -19869,152 +19875,173 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   wr.append(c);
   face.insertBefore(wr, face.firstChild.nextSibling);
  }
- /* Winkel eines Punkts (Anteil u vom Bund aus) bei Fortschritt q: außen eilt voraus, innen folgt – so wölbt sich das Blatt */
- function pkTh(u, q) {
-  var t = Math.max(0, Math.min(1, q * (1 + PK_BEND) - PK_BEND * (1 - u)));
-  return Math.PI * t * t * (3 - 2 * t);
+ /* Umblättern wie in Bücher-Apps, in alle Richtungen (12.12.2026, 19:15, ihr Wunsch: „So dass sich die rechts obere Ecke auch noch nach unten
+    biegen kann wie bei den anderen Apps? … dass es in alle Richtungen beweglich ist je nachdem was man mit dem Finger macht“).
+    Die Stelle des äußeren Blattrands, an der der Finger angesetzt hat (oben oder unten nahe der Ecke = die Ecke selbst), folgt dem Finger
+    in beide Richtungen. Geknickt wird entlang der Mittelsenkrechten zwischen Ausgangspunkt und Finger: der umgeschlagene Teil zeigt die
+    Rückseite (aufgeklappt die neue Hälfte, einseitig Papier) mit Knick-Licht und Schatten, auf die freigelegte neue Seite fällt ein Schatten.
+    Das Blatt bleibt am Bund hängen (der Punkt kann sich nicht weiter von den Bund-Ecken entfernen, als er auf dem Blatt ist).
+    Ersetzt das senkrecht gewölbte Blatt vom 11.12. Ebenen: DOM mit clip-path (Kopfzeile als Kopie), gezeichnet wird nur der sichtbare Ausschnitt. */
+ function pkClipHalf(poly, mx, my, nx, ny, keep) {
+  var out = [], n = poly.length;
+  for (var i = 0; i < n; i++) {
+   var a = poly[i], b = poly[(i + 1) % n], da = ((a[0] - mx) * nx + (a[1] - my) * ny) * keep, db = ((b[0] - mx) * nx + (b[1] - my) * ny) * keep;
+   if (da >= 0) out.push(a);
+   if (da >= 0 !== db >= 0) {
+    var t = da / (da - db);
+    out.push([ a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t ]);
+   }
+  }
+  return out;
  }
- function pkTurnStart(dir, fx0) {
+ function pkPoly(pts) {
+  return pts.length < 3 ? "polygon(0 0, 0 0, 0 0)" : "polygon(" + pts.map(function(p) {
+   return p[0].toFixed(1) + "px " + p[1].toFixed(1) + "px";
+  }).join(",") + ")";
+ }
+ function pkTurnStart(dir, fx0, fy0) {
   if (!PK.parts.length || INK) return null;
   var y0 = window.scrollY, x0 = window.scrollX, spread = PK.spread > 0 && (PK.parts.length === 1 || PK.split);
   var pg = PK.el.closest(".page") || document.querySelector(".page"), pr = pg.getBoundingClientRect();
   var L = pr.left, R = pr.right, T = Math.max(pr.top, 0), B = Math.min(pr.bottom, window.innerHeight);
   if (B - T < 60) return null;
-  var W = R - L, H = B - T, bg = INK_CREAM;
-  var ax, s, lw, mode;
+  var W = R - L, H = B - T, bg = INK_CREAM, ax, s, lx0, lx1, mode;
   if (spread) {
    ax = pkSpineX() - L;
    s = dir > 0 ? 1 : -1;
-   lw = dir > 0 ? W - ax : ax;
+   lx0 = s > 0 ? ax : 0;
+   lx1 = s > 0 ? W : ax;
    mode = "spread";
   } else {
    ax = 0;
    s = 1;
-   lw = W;
+   lx0 = 0;
+   lx1 = W;
    mode = dir > 0 ? "fwd" : "back";
   }
-  var ov = el("div", "pk-turn");
-  ov.style.cssText = "left:" + (L + x0) + "px;top:" + (T + y0) + "px;width:" + W + "px;height:" + H + "px;perspective:" + Math.round(Math.max(1400, 2.4 * lw)) + "px;perspective-origin:" + ax + "px 50%";
-  var old = pkSrcs(L, T), oh = pkHead(pg, L, T), n = PK_STRIPS, w = lw / n;
-  var leaf = el("div", "pk-leaf"), strips = [];
-  leaf.style.cssText = "left:0;top:0;width:" + W + "px;height:" + H + "px";
-  for (var i = 0; i < n; i++) {
-   var st = el("div", "pk-strip"), fr = el("div", "pk-face"), bk = el("div", "pk-face back"), u0 = i * w;
-   st.style.cssText = "width:" + (w + .8) + "px;left:" + (s > 0 ? ax : ax - w - .8) + "px;transform-origin:" + (s > 0 ? "0" : "100%") + " 50%";
-   fr.append(el("div", "pk-sh"));
-   bk.append(el("div", "pk-sh"));
-   st.append(fr, bk);
-   leaf.append(st);
-   strips.push({
-    el: st,
-    fr: fr,
-    bk: bk,
-    x0f: s > 0 ? ax + u0 : ax - u0 - w - .8,
-    x0b: s > 0 ? ax - u0 - w - .8 : ax + u0
-   });
+  /* Angriffspunkt am äußeren Rand: nahe oben/unten = Ecke, sonst auf Fingerhöhe */
+  var gy = Math.max(0, Math.min(H, (fy0 != null ? fy0 : T + H / 2) - T));
+  if (gy < H * .3) gy = 0; else if (gy > H * .7) gy = H;
+  var gx = mode === "back" ? W : s > 0 ? lx1 : lx0;
+  var ov = el("div", "pk-turn pk-curl");
+  ov.style.cssText = "left:" + (L + x0) + "px;top:" + (T + y0) + "px;width:" + W + "px;height:" + H + "px";
+  var old = pkSrcs(L, T), oh = pkHead(pg, L, T);
+  var layer = function(cls) {
+   var d = el("div", "pk-cl" + (cls ? " " + cls : ""));
+   ov.append(d);
+   return d;
+  };
+  var snap = function(host, srcs, hc, xa, w) {
+   var d = el("div", "pk-face");
+   d.style.cssText = "left:" + xa + "px;width:" + w + "px";
+   pkFace(d, srcs, hc, xa, w, H, bg);
+   host.append(d);
+  };
+  var t = {
+   dir: dir,
+   ov: ov,
+   s: s,
+   ax: ax,
+   lx0: lx0,
+   lx1: lx1,
+   lw: lx1 - lx0,
+   W: W,
+   H: H,
+   mode: mode
+  };
+  if (mode === "back") {
+   t.under = layer();
+   snap(t.under, old, oh, 0, W);
   }
-  /* was unter dem Blatt liegen bleibt: aufgeklappt die andere alte Hälfte, einzeln zurück die alte Seite */
-  var stat = null;
   if (mode === "spread") {
-   stat = el("div", "pk-face pk-stat");
-   var sx0 = s > 0 ? 0 : ax, sw = s > 0 ? ax : W - ax;
-   stat.style.cssText = "left:" + sx0 + "px;width:" + sw + "px";
-   pkFace(stat, old, oh, sx0, sw, H, bg);
-  } else if (mode === "back") {
-   stat = el("div", "pk-face pk-stat");
-   stat.style.cssText = "left:0;width:" + W + "px";
-   pkFace(stat, old, oh, 0, W, H, bg);
+   t.other = layer();
+   snap(t.other, old, oh, s > 0 ? 0 : ax, s > 0 ? ax : W - ax);
   }
-  if (mode !== "back") strips.forEach(function(sp) {
-   pkFace(sp.fr, old, oh, sp.x0f, w + .8, H, bg);
-  });
-  var shR = el("div", "pk-cast"), shL = el("div", "pk-cast l");
-  if (stat) ov.append(stat);
+  t.leaf = layer();
+  if (mode !== "back") snap(t.leaf, old, oh, lx0, t.lw);
   if (mode === "spread") {
    var gut = el("div", "pk-gut");
    gut.style.cssText = "left:" + ax + "px;z-index:0";
    ov.append(gut);
   }
-  ov.append(shR, shL, leaf);
+  t.shU = layer("pk-shw");
+  t.shUg = el("div", "pk-shg");
+  t.shU.append(t.shUg);
+  t.flap = layer("pk-flap");
+  t.shF = layer("pk-shw");
+  t.shFg = el("div", "pk-shg f");
+  t.shF.append(t.shFg);
   document.body.append(ov);
   /* neue Seite darunter */
   pkNav(dir);
   window.scrollTo(x0, y0);
   var nw = pkSrcs(L, T), nh = pkHead(pg, L, T);
-  strips.forEach(function(sp) {
-   if (mode === "back") pkFace(sp.fr, nw, nh, sp.x0f, w + .8, H, bg);
-   if (mode === "spread" && PK.spread > 0) pkFace(sp.bk, nw, nh, sp.x0b, w + .8, H, bg);
-  });
-  var t = {
-   dir: dir,
-   ov: ov,
-   strips: strips,
-   s: s,
-   ax: ax,
-   lw: lw,
-   W: W,
-   mode: mode,
-   q: mode === "back" ? 1 : 0,
-   p: 0,
-   d: Math.max(1400, 2.4 * lw),
-   shR: shR,
-   shL: shL
-  };
-  pkTurnPose(t);
+  if (mode === "back") snap(t.leaf, nw, nh, 0, W);
+  if (mode === "spread") snap(t.flap, nw, nh, s > 0 ? 0 : ax, s > 0 ? ax : W - ax); else t.flap.style.background = bg;
+  t.G = [ gx, gy ];
+  t.F0 = mode === "back" ? [ 2 * ax - gx, gy ] : [ gx, gy ];
+  t.F = t.F0.slice();
+  pkCurlPose(t);
   return t;
  }
- /* Blatt in Form bringen (q: 0 = liegt, 1 = umgeblättert) */
- function pkTurnPose(t) {
-  var n = t.strips.length, w = t.lw / n, X = 0, Z = 0, q = t.q, ax = t.ax, s = t.s, d = t.d;
-  var xmin = Infinity, xmax = -Infinity, lift = 0;
-  var th0 = function(u) {
-   return pkTh(u, q);
-  };
-  var dark = function(th, back) {
-   var c = Math.cos(th);
-   return back ? .05 + .32 * Math.max(0, 1 + c) : .36 * Math.pow(Math.max(0, 1 - c), .85);
-  };
-  var proj = function(x, z) {
-   return ax + (x - ax) * d / Math.max(1, d - z);
-  };
-  for (var i = 0; i < n; i++) {
-   var sp = t.strips[i], th = th0((i + .5) / n), ta = th0(i / n), tb = th0((i + 1) / n);
-   var tf = s > 0 ? "translate3d(" + X.toFixed(2) + "px,0," + Z.toFixed(2) + "px) rotateY(" + (-th).toFixed(4) + "rad)" : "translate3d(" + (-X).toFixed(2) + "px,0," + Z.toFixed(2) + "px) rotateY(" + th.toFixed(4) + "rad)";
-   sp.el.style.transform = tf;
-   var fa = dark(ta, false), fb = dark(tb, false), ba = dark(ta, true), bb = dark(tb, true);
-   var dirF = s > 0 ? "90deg" : "270deg";
-   sp.fr.lastChild.style.background = "linear-gradient(" + dirF + ", rgba(35,22,10," + fa.toFixed(3) + "), rgba(35,22,10," + fb.toFixed(3) + "))";
-   sp.bk.lastChild.style.background = "linear-gradient(" + (s > 0 ? "270deg" : "90deg") + ", rgba(35,22,10," + ba.toFixed(3) + "), rgba(35,22,10," + bb.toFixed(3) + "))";
-   var px = proj(ax + s * X, Z);
-   if (px < xmin) xmin = px;
-   if (px > xmax) xmax = px;
-   X += Math.cos(th) * w;
-   Z += Math.sin(th) * w;
-   if (Z > lift) lift = Z;
+ /* Blatt knicken: G = Ausgangspunkt am Rand, F = wohin er gezogen ist */
+ function pkCurlPose(t) {
+  var G = t.G, F = t.F, ax = t.ax, H = t.H;
+  [ 0, 1 ].forEach(function() {
+   [ [ ax, 0 ], [ ax, H ] ].forEach(function(S) {
+    var r = Math.hypot(G[0] - S[0], G[1] - S[1]), dx = F[0] - S[0], dy = F[1] - S[1], d = Math.hypot(dx, dy);
+    if (d > r && d > 0) {
+     F[0] = S[0] + dx * r / d;
+     F[1] = S[1] + dy * r / d;
+    }
+   });
+  });
+  var dx = G[0] - F[0], dy = G[1] - F[1], len = Math.hypot(dx, dy);
+  t.p = Math.max(0, Math.min(1, t.s * dx / (2 * t.lw)));
+  if (len < .5) {
+   t.leaf.style.clipPath = "";
+   t.flap.style.clipPath = t.shU.style.clipPath = t.shF.style.clipPath = "polygon(0 0, 0 0, 0 0)";
+   return;
   }
-  var pe = proj(ax + s * X, Z);
-  xmin = Math.min(xmin, pe);
-  xmax = Math.max(xmax, pe);
-  var lf = Math.min(1, lift / (t.lw * .5)), cw = Math.round(18 + 70 * lf), op = (.34 * Math.min(1, lf * 1.6)).toFixed(3);
-  /* Schatten auf die Seite neben dem Blatt */
-  var outer = s > 0 ? xmax : xmin, inner = s > 0 ? xmin : xmax;
-  t.shR.style.cssText = "left:" + (s > 0 ? outer : outer - cw) + "px;width:" + cw + "px;opacity:" + op + ";transform:scaleX(" + (s > 0 ? 1 : -1) + ")";
-  var over = s > 0 ? inner < ax - 2 : inner > ax + 2;
-  t.shL.style.cssText = "left:" + (s > 0 ? inner - cw : inner) + "px;width:" + cw + "px;opacity:" + (over ? op : 0) + ";transform:scaleX(" + (s > 0 ? -1 : 1) + ")";
-  t.p = t.mode === "back" ? 1 - q : q;
+  var nx = dx / len, ny = dy / len, mx = (G[0] + F[0]) / 2, my = (G[1] + F[1]) / 2;
+  var leaf = [ [ t.lx0, 0 ], [ t.lx1, 0 ], [ t.lx1, H ], [ t.lx0, H ] ];
+  var A = pkClipHalf(leaf, mx, my, nx, ny, -1), P = pkClipHalf(leaf, mx, my, nx, ny, 1);
+  var Fp = P.map(function(p) {
+   var d = 2 * ((p[0] - mx) * nx + (p[1] - my) * ny);
+   return [ p[0] - d * nx, p[1] - d * ny ];
+  });
+  t.leaf.style.clipPath = pkPoly(A);
+  if (t.mode === "spread") {
+   /* Rückseite = neue andere Hälfte: erst am Bund spiegeln, dann am Knick → zusammen eine Drehung */
+   var a11 = 1 - 2 * nx * nx, a12 = -2 * nx * ny, a22 = 1 - 2 * ny * ny, c = 2 * (mx * nx + my * ny);
+   t.flap.style.clipPath = pkPoly(P.map(function(p) {
+    return [ 2 * ax - p[0], p[1] ];
+   }));
+   t.flap.style.transform = "matrix(" + [ -a11, -a12, a12, a22, 2 * ax * a11 + c * nx, 2 * ax * a12 + c * ny ].map(function(v) {
+    return v.toFixed(5);
+   }).join(",") + ")";
+  } else t.flap.style.clipPath = pkPoly(Fp);
+  /* Schatten auf der freigelegten Seite (vom Knick weg Richtung Ausgangspunkt) und Licht/Schatten auf der Rückseite */
+  var th = Math.atan2(ny, nx), big = 2 * (t.W + H), sw = Math.min(90, 14 + len * .35), fade = Math.min(1, len / 40) * Math.min(1, (2 * t.lw - t.s * dx) / 60 + .15);
+  t.shU.style.clipPath = pkPoly(P);
+  t.shUg.style.cssText = "left:" + mx.toFixed(1) + "px;top:" + (my - big / 2).toFixed(1) + "px;width:" + sw.toFixed(1) + "px;height:" + big + "px;transform:rotate(" + th.toFixed(4) + "rad);opacity:" + fade.toFixed(3);
+  t.shF.style.clipPath = pkPoly(Fp);
+  t.shFg.style.cssText = "left:" + mx.toFixed(1) + "px;top:" + (my - big / 2).toFixed(1) + "px;width:" + Math.max(20, len * .55).toFixed(1) + "px;height:" + big + "px;transform:rotate(" + (th + Math.PI).toFixed(4) + "rad)";
  }
- function pkTurnMove(t, dx) {
-  var p = Math.max(0, Math.min(1, (t.mode === "back" ? dx : -t.s * dx) / (t.lw * (t.mode === "spread" ? 1.2 : .85))));
-  t.q = t.mode === "back" ? 1 - p : p;
-  pkTurnPose(t);
+ function pkTurnMove(t, dx, dy) {
+  dy = dy || 0;
+  t.F = t.mode === "back" ? [ t.F0[0] + 2 * dx, t.F0[1] + dy ] : [ t.G[0] + dx, t.G[1] + dy ];
+  pkCurlPose(t);
  }
  function pkTurnEnd(t, vx, cancel) {
-  var done = !cancel && (t.p > .33 || -t.dir * vx > .35);
-  var q0 = t.q, q1 = t.mode === "back" ? done ? 0 : 1 : done ? 1 : 0, ms = Math.round(140 + 360 * Math.abs(q1 - q0)), t0 = performance.now();
+  var tr = t.s * (t.G[0] - t.F[0]), back = t.mode === "back";
+  var done = !cancel && ((back ? 2 * t.lw - tr : tr) > .33 * t.lw || -t.dir * vx > .35);
+  var F0 = t.F.slice(), flipped = [ 2 * t.ax - t.G[0], t.G[1] ], F1 = back ? done ? t.G : flipped : done ? flipped : t.G;
+  var dist = Math.hypot(F1[0] - F0[0], F1[1] - F0[1]), ms = Math.round(160 + 320 * Math.min(1, dist / (2 * t.lw))), t0 = performance.now();
   var step = function(now) {
    var k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
-   t.q = q0 + (q1 - q0) * e;
-   pkTurnPose(t);
+   t.F = [ F0[0] + (F1[0] - F0[0]) * e, F0[1] + (F1[1] - F0[1]) * e ];
+   pkCurlPose(t);
    if (k < 1) return requestAnimationFrame(step);
    if (!done) {
     var y = window.scrollY;
@@ -20181,6 +20208,51 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    window.visualViewport.addEventListener("scroll", PK.barsSync);
    window.visualViewport.addEventListener("resize", PK.barsSync);
   }
+  /* Umblättern auch von der Kopfzeile aus (12.12.2026, 19:15): wer die obere Ecke greift, landet oft auf Datum/Schaltern.
+     Nahe am Seitenrand (äußere 22 %) startet ein waagerechtes oder schräges Wischen dort ebenfalls das Umblättern; Antippen bleibt normal. */
+  var hdT = null;
+  document.addEventListener("touchstart", function(e) {
+   hdT = null;
+   if (!pkShown() || e.touches.length !== 1 || PK.zoom > 1.01 || Date.now() - Math.max(PK.lastPen || 0, PK.lastHover || 0) < 700) return;
+   if (!(e.target.closest && e.target.closest(".page > .head"))) return;
+   var tc = e.touches[0], r = PK.el.getBoundingClientRect(), side = tc.clientX > r.right - r.width * .22 ? 1 : tc.clientX < r.left + r.width * .22 ? -1 : 0;
+   if (side) hdT = {
+    x0: tc.clientX,
+    y0: tc.clientY,
+    side: side,
+    turn: null,
+    lx: tc.clientX,
+    lt: performance.now(),
+    vx: 0
+   };
+  }, {
+   passive: true
+  });
+  document.addEventListener("touchmove", function(e) {
+   if (!hdT) return;
+   var tc = e.touches[0], dx = tc.clientX - hdT.x0, dy = tc.clientY - hdT.y0;
+   if (!hdT.turn) {
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    if (Math.abs(dx) < .6 * Math.abs(dy) || (dx < 0 ? 1 : -1) !== hdT.side || !(hdT.turn = pkTurnStart(hdT.side, hdT.x0, hdT.y0))) {
+     hdT = null;
+     return;
+    }
+   }
+   e.preventDefault();
+   pkTurnMove(hdT.turn, dx, dy);
+   var now = performance.now(), dt = now - hdT.lt;
+   if (dt > 0) hdT.vx = .6 * hdT.vx + .4 * (tc.clientX - hdT.lx) / dt;
+   hdT.lt = now;
+   hdT.lx = tc.clientX;
+  }, {
+   passive: false
+  });
+  var hdEnd = function(e) {
+   if (hdT && hdT.turn) pkTurnEnd(hdT.turn, performance.now() - hdT.lt < 90 ? hdT.vx : 0, e.type === "touchcancel");
+   hdT = null;
+  };
+  document.addEventListener("touchend", hdEnd);
+  document.addEventListener("touchcancel", hdEnd);
   var box = PK.el;
   /* Handballen (12.12.2026, 12:52, ihr Hinweis: „Ich glaube das Problem ist, dass mein Handballen da immer was markiert“ – Screenshot:
      Textauswahl mit „Kopieren / Nachschlagen“ auf der Datumsleiste). Bei Schreiben an: keine Textauswahl, kein Lange-drücken-Menü;
@@ -20546,10 +20618,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      sc.moved = true;
      clearTimeout(sc.lp);
      /* Seitlich (und nicht gezoomt) = umblättern */
-     if (PK.zoom <= 1.01 && Math.abs(dx) > 1.5 * Math.abs(dy)) sc.turn = pkTurnStart(dx < 0 ? 1 : -1, sc.x0);
+     /* Nahe am Seitenrand angesetzt darf es auch schräg losgehen (Ecke nach unten/oben ziehen) */
+     var br = PK.el.getBoundingClientRect(), edge = dx < 0 ? sc.x0 > br.right - br.width * .2 : sc.x0 < br.left + br.width * .2;
+     if (PK.zoom <= 1.01 && Math.abs(dx) > (edge ? .6 : 1.5) * Math.abs(dy)) sc.turn = pkTurnStart(dx < 0 ? 1 : -1, sc.x0, sc.y0);
     }
     if (sc.turn) {
-     pkTurnMove(sc.turn, dx);
+     pkTurnMove(sc.turn, dx, dy);
      if (dt > 0) sc.vx = .6 * sc.vx + .4 * (e.clientX - sc.lx) / dt;
      sc.lt = now;
      sc.lx = e.clientX;
