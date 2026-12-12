@@ -3856,6 +3856,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   return out;
  }
  function render() {
+  var ev = window.event;
+  if (typeof pkInking === "function" && pkInking() && !(ev && ev.isTrusted && /^(click|pointerup|pointerdown|keydown|keyup|touchend|change|input|submit)$/.test(ev.type))) {
+   PK.renderLater = true;
+   pkInkWait();
+   return;
+  }
   var v = S.view, wk = v === "week", mo = v === "month";
   applyLook();
   var page = document.querySelector(".page");
@@ -18206,6 +18212,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    pkRetry(key, c.saving ? 1500 : 5e3);
    return Promise.resolve();
   }
+  if (c.day && PK.writing && key === PK.key && !document.hidden && pkInking()) {
+   pkRetry(key, 3e3);
+   return Promise.resolve();
+  }
   PK.dirtyKey = "";
   if (c.day) return pkDaySave(key, c);
   var at = isoNow(), kind = key.charAt(0);
@@ -18268,7 +18278,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    });
    e0 = Math.floor(Math.max(e0, -w));
    e1 = Math.ceil(Math.min(e1, 2 * w));
-   var ew = e1 - e0, f = Math.min(2.5, 1600 / ew);
+   var ew = e1 - e0, f = Math.min(2, 1400 / ew);
    if (ew * h * f * f > 14e6) f = Math.sqrt(14e6 / (ew * h));
    var cv = document.createElement("canvas");
    cv.width = Math.round(ew * f);
@@ -19265,11 +19275,32 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  }
 
  /* ---------- Stift-Knopf, Werkzeuge, Reiter ---------- */
+ /* Aussetzer beim Schreiben (12.12.2026, 10:25, ihr Hinweis: „Beim Schreiben gibt’s immer noch Aussetzer“): Während sie schreibt
+    (Strich läuft oder letzter Strich < 2,5 s her), wartet alles im Hintergrund – Neuzeichnen der App nach neuen Daten (eigene Speicherung,
+    Wetter, andere Geräte), der Minuten-Takt und das Speichern der Tagesseite. Was sie selbst antippt, läuft sofort. */
+ function pkInking() {
+  return !!(PK && PK.on && PK.writing && pkShown() && (PK.pid != null && (PK.cur || PK.erased || PK.lasso) || Date.now() - (PK.lastInk || 0) < 2500));
+ }
+ function pkInkWait() {
+  if (PK.inkT) return;
+  PK.inkT = setTimeout(function() {
+   PK.inkT = null;
+   if (pkInking()) return pkInkWait();
+   if (PK.renderLater) {
+    PK.renderLater = false;
+    render();
+   }
+  }, 700);
+ }
  function pkWrite(on) {
   PK.writing = !!on;
   if (!on) {
    pkToolsClose();
    if (PK.dirtyKey) pkSave(true);
+   if (PK.renderLater) {
+    PK.renderLater = false;
+    setTimeout(render, 0);
+   }
   }
   if (PK.el) PK.el.classList.toggle("is-writing", PK.writing);
   pkFabSync();
@@ -20616,7 +20647,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     return;
    }
    if (!PK.cur) return;
-   if (e.pointerType === "pen") PK.lastPen = Date.now();
+   PK.lastInk = Date.now();
+   if (e.pointerType === "pen") PK.lastPen = PK.lastInk;
    var q = PK.cur.p, add = false, ictx = PK.inc ? pkCtx(PK.cp) : null;
    evs.forEach(function(ev) {
     var p = pt(ev), n = q.length, ddx = p[0] - q[n - 2], ddy = p[1] - q[n - 1];
@@ -20730,6 +20762,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    } else if (PK.cur) {
     var s = PK.cur, sp0 = s.p, ext = 0;
     PK.cur = null;
+    PK.lastInk = Date.now();
     for (var q = 2; q + 1 < sp0.length; q += 2) ext = Math.max(ext, Math.abs(sp0[q] - sp0[0]), Math.abs(sp0[q + 1] - sp0[1]));
     var th = PK.key.charAt(0) === "d" && Date.now() - (PK.curT0 || 0) < 400 && ext < 3 ? ppHitAt([ sp0[0], sp0[1] ], PK.hits) : null;
     if (th && th.toggle) {
@@ -21503,7 +21536,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }, 200);
  });
  setInterval(function() {
-  if (!S.loaded || busy() || !$("#scrim").hidden) return;
+  if (!S.loaded || busy() || !$("#scrim").hidden || pkOn() && PK.writing) return;
   if (S.view === "week") renderWeek(); else if (S.view === "month") {
    if (monthRange(S.date).first === monthRange(today()).first) renderMonth();
   } else {
