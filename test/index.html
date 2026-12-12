@@ -17141,7 +17141,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function ppLoad(doc, retry) {
   if (!doc) return null;
   var c = PAP.data[doc.ink];
-  if (c && c.err && retry) c = null;
+  /* Nach einem Fehler nicht für immer leer bleiben (12.12.2026, ihre Meldung: „Warum sind die Einträge weg?“ – nach dem Neuöffnen
+     kamen nicht alle Journal-Seiten wieder): nach 5 s wird bei jedem Anzeigen neu geladen, dazu bis zu viermal von selbst. */
+  if (c && c.err && (retry || Date.now() - (c.errAt || 0) > 5e3)) c = null;
   if (c) return c.d;
   c = PAP.data[doc.ink] = {
    d: null,
@@ -17158,6 +17160,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    return inkImgsReady(c.imgs);
   }).catch(function() {
    c.err = true;
+   c.errAt = Date.now();
+   var tr = PAP.tries || (PAP.tries = {}), n = tr[doc.ink] = (tr[doc.ink] || 0) + 1;
+   if (n <= 4) setTimeout(function() {
+    if (PAP.data[doc.ink] !== c) return;
+    delete PAP.data[doc.ink];
+    if (ppShown()) renderPaper(); else if (pkShown()) renderPk();
+   }, 1500 * n);
   }).then(function() {
    if (ppShown()) renderPaper(); else if (pkShown()) renderPk();
   });
@@ -19719,7 +19728,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var c = PK.cache[PK.key];
   if (!c || !PK.tpl) return;
   PK.cDrawn = c;
-  PK.parts.forEach(function(pt) {
+  PK.parts.forEach(function(pt, pi) {
    var ctx = pt.cv.getContext("2d"), f = PK.f;
    ctx.setTransform(1, 0, 0, 1, 0, 0);
    ctx.drawImage(PK.tpl, Math.round((pt.x0 - (PK.tplX0 || 0)) * f), Math.round(PK.top * f), pt.cv.width, pt.cv.height, 0, 0, pt.cv.width, pt.cv.height);
@@ -19735,6 +19744,16 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (PK.tool === "img" && PK.writing) {
     var si = pkImgSel();
     if (si) inkSelDraw(ctx, si, PK.k);
+   }
+   /* Solange die Schrift lädt, steht das auf der Seite (sonst sieht eine Seite mit Claudes Kästen kurz leer aus) */
+   if (!pi && (c.loading || c.err)) {
+    ctx.save();
+    ctx.font = "italic 400 15px Lora, Georgia, serif";
+    ctx.fillStyle = "rgba(80, 86, 114, 0.9)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(c.err ? "Lädt nicht – neuer Versuch gleich …" : "Deine Schrift lädt …", (Math.max(pt.x0, 0) + Math.min(pt.x1, c.w)) / 2, PK.top + 96);
+    ctx.restore();
    }
   });
  }
@@ -19913,7 +19932,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    $("#tallyText").textContent = "";
    $("#moBtn").hidden = true;
   }
-  if (c.err) toast("Deine Seite ließ sich nicht laden. Wechsel kurz die Seite und komm zurück.");
+  if (c.err) toast("Deine Seite ließ sich nicht laden – ich versuche es gleich nochmal.");
   if (PK.talkGo && key === "j-" + PK.talkGo.ds + "-" + PK.talkGo.n) {
    var tg = PK.talkGo;
    PK.talkGo = null;
