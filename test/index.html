@@ -19164,6 +19164,16 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   };
   step();
  }
+ /* Nachbar-Doppelseiten im Hintergrund laden, damit Umblättern sofort die Schrift zeigt (12.12.2026, 22:01, ihre Frage: „Warum ist die
+    erste Seite sofort da und die zweite dauert so lange?“ – bisher lud jede Doppelseite ihre Striche erst, wenn sie angezeigt wurde).
+    Auf der Tagesseite wird die erste Journal-Doppelseite vorgeladen. */
+ function pkJrPrefetch(ds, n) {
+  [ n + 1, n - 1 ].forEach(function(k) {
+   if (k < 1) return;
+   var d = PK.docs["j-" + ds + "-" + k];
+   if (d && typeof d.ink === "string" && d.ink && !PAP.data[d.ink]) ppLoad(d);
+  });
+ }
  /* Stand fürs Zurücknehmen eines abgebrochenen Umblätterns */
  function pkNavState() {
   return {
@@ -19942,6 +19952,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }
   pkFabSync();
   pkGutSync();
+  if (key.charAt(0) === "j") pkJrPrefetch(S.date, PK.jr); else if (key.charAt(0) === "d") pkJrPrefetch(S.date, 0);
   if (PK.barsSync) {
    PK.barsSync();
    /* Safari meldet den sichtbaren Ausschnitt nach dem Zoomen manchmal erst später (12.12.2026, 17:10: „Hatte gezoomt, dann war’s ganz weg“) */
