@@ -2020,6 +2020,8 @@ html.pb .pkv canvas { touch-action: none; }
 html.pb .page.pk-hc { position: absolute !important; display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; min-height: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 html.pb #book { margin-top: -10px; }
 html.pb .pkv { padding-top: 0; touch-action: none; }
+html.pk-w body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.pk-w input, html.pk-w textarea, html.pk-w [contenteditable] { -webkit-user-select: text; user-select: text; }
 .pkv.is-split { display: flex; justify-content: center; align-items: flex-start; }
 .pkv.is-split.is-zoom { justify-content: flex-start; }
 .pkv.is-split canvas { margin: 0; flex: none; }
@@ -19060,6 +19062,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    pkDraw();
   } else if (c !== PK.cDrawn) pkDraw();
   PK.el.classList.toggle("is-writing", PK.writing);
+  document.documentElement.classList.toggle("pk-w", PK.writing);
   if (key.charAt(0) === "y") {
    $("#dt").textContent = "Jahresübersicht";
    $("#rel").hidden = true;
@@ -19096,6 +19099,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkHint() {}
 
  function pkHide() {
+  document.documentElement.classList.remove("pk-w");
   if (!PK.fab) return;
   PK.fab.hidden = true;
   PK.ub.hidden = true;
@@ -19303,6 +19307,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    }
   }
   if (PK.el) PK.el.classList.toggle("is-writing", PK.writing);
+  document.documentElement.classList.toggle("pk-w", PK.writing && pkShown());
   pkFabSync();
   pkIbarSync();
  }
@@ -20281,6 +20286,44 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    });
   });
   var box = PK.el;
+  /* Handballen (12.12.2026, 12:52, ihr Hinweis: „Ich glaube das Problem ist, dass mein Handballen da immer was markiert“ – Screenshot:
+     Textauswahl mit „Kopieren / Nachschlagen“ auf der Datumsleiste). Bei Schreiben an: keine Textauswahl, kein Lange-drücken-Menü;
+     solange der Stift schreibt oder gerade über dem Display schwebt (< 0,7 s), lösen Finger/Handballen außerhalb der Buchseite nichts aus
+     (kein Antippen, kein Scrollen). Die Knöpfe des Buchs selbst bleiben bedienbar. */
+  var penNear = function() {
+   return pkShown() && PK.writing && Date.now() - Math.max(PK.lastPen || 0, PK.lastHover || 0) < 700;
+  };
+  document.addEventListener("pointermove", function(e) {
+   if (e.pointerType !== "pen") return;
+   if (e.buttons) PK.lastPen = Date.now(); else PK.lastHover = Date.now();
+  }, {
+   capture: true,
+   passive: true
+  });
+  document.addEventListener("pointerdown", function(e) {
+   if (e.pointerType !== "pen" || !pkShown() || !PK.writing) return;
+   PK.lastPen = Date.now();
+   var sel = window.getSelection && window.getSelection();
+   if (sel && sel.rangeCount && !sel.isCollapsed) sel.removeAllRanges();
+  }, true);
+  document.addEventListener("selectstart", function(e) {
+   if (pkShown() && PK.writing && !(e.target.closest && e.target.closest("input, textarea, [contenteditable]"))) e.preventDefault();
+  }, true);
+  document.addEventListener("contextmenu", function(e) {
+   if (pkShown() && PK.writing && !(e.target.closest && e.target.closest("input, textarea, [contenteditable]"))) e.preventDefault();
+  }, true);
+  document.addEventListener("click", function(e) {
+   if (e.pointerType !== "touch" || !penNear()) return;
+   if (e.target.closest && e.target.closest(".pk-fab, .pk-ub, .pk-tools, .pk-lbar, .pk-stk")) return;
+   e.preventDefault();
+   e.stopPropagation();
+  }, true);
+  document.addEventListener("touchmove", function(e) {
+   if (penNear() && !(e.target.closest && e.target.closest(".pk-tools, .pk-stk"))) e.preventDefault();
+  }, {
+   capture: true,
+   passive: false
+  });
   box.addEventListener("scroll", function() {
    if (PK.split) pkGutSync();
   }, {
