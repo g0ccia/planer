@@ -2009,6 +2009,7 @@ html.pb .page.pk-hc { position: absolute !important; display: block !important; 
 html.pb #book { margin-top: -10px; }
 html.pb .pkv { padding-top: 0; touch-action: none; }
 html.pb, html.pb body { touch-action: pan-x pan-y; }
+html.pb #book { overflow-x: hidden; overflow-x: clip; }
 html.pk-w body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html.pk-w input, html.pk-w textarea, html.pk-w [contenteditable] { -webkit-user-select: text; user-select: text; }
 .pkv.is-split { display: flex; justify-content: center; align-items: flex-start; }
@@ -18919,7 +18920,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (c.err) toast("Deine Seite ließ sich nicht laden. Wechsel kurz die Seite und komm zurück.");
   pkFabSync();
   pkGutSync();
-  if (PK.barsSync) PK.barsSync();
+  if (PK.barsSync) {
+   PK.barsSync();
+   /* Safari meldet den sichtbaren Ausschnitt nach dem Zoomen manchmal erst später (12.12.2026, 17:10: „Hatte gezoomt, dann war’s ganz weg“) */
+   clearTimeout(PK.barsT);
+   PK.barsT = setTimeout(PK.barsSync, 350);
+   clearTimeout(PK.barsT2);
+   PK.barsT2 = setTimeout(PK.barsSync, 1000);
+  }
  }
  /* Bund über die ganze Seite, auch über Kopfzeile und unteren Rand (11.12.2026, 21:38, ihr Wunsch: „der Strich von der Mitte im Buch,
     sieht komisch aus, wenn es nicht bis oben und unten geht“). Gezoomt zeichnet ihn das Canvas. */
