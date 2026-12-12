@@ -18651,9 +18651,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     stack: true
    };
   }
+  /* Woche zugeklappt wie der Monat als ganze Doppelseite (12.12.2026, 09:56, ihr Wunsch: „Kann die Wochenansicht im kleinen Display auch so sein
+     wie der Monat? Ist zwar klein, aber ich kann ja zur Not zoomen … ist übersichtlicher“); nur das Jahr kommt zugeklappt untereinander */
   return {
    x: c.w / 2,
-   stack: kd !== "m"
+   stack: kd !== "m" && kd !== "w"
   };
  }
  /* Tagesseite: Der leere Streifen oben (dort steht in der normalen Papier-Ansicht Datum und Wetter) wird im Buch abgeschnitten
