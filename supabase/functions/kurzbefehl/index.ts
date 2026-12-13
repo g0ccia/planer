@@ -7,7 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const ACTS = new Set(["aufgabe", "termin", "notiz", "habit", "handschrift"]);
+const ACTS = new Set(["aufgabe", "termin", "notiz", "habit", "handschrift", "journal"]);
 
 function text(s: string, status = 200) {
   return new Response(s, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });

@@ -18586,6 +18586,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   return c;
  }
  function pkDocs(snap) {
+  PK.gotDocs = true;
   snap.forEach(function(doc) {
    var d = doc.data(), key = doc.id;
    if (!d) return;
@@ -23514,12 +23515,51 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    sec.classList.remove("swipe-in-l", "swipe-in-r");
   }, 260);
  }
+ /* Kurzbefehl „Journal“ (13.12.2026, ihr Wunsch: „Kannst du mir einen Kurzbefehl erstellen mit dem ich auf das Journal komme? Am besten auf
+    eine neue freie Seite.“): öffnet das Journal von heute auf der nächsten leeren Seite und schaltet den Stift gleich ein. Leer ist die rechte
+    Seite der letzten beschriebenen Doppelseite, solange dort weder Schrift noch ein Kasten von Claude steht – sonst kommt eine neue Doppelseite.
+    Ist das Papierbuch auf dem Gerät aus, wird es eingeschaltet (das Journal gibt es nur dort). Auch im Browser mit #journal. */
+ function pkJrFree(ds) {
+  var n = pkJrLast(ds);
+  if (!n) return Promise.resolve(1);
+  return pkJrReady("j-" + ds + "-" + n).then(function(c) {
+   var b = pkJrBottoms(c, pkJrGeo(c.w, c.h));
+   pkJrTalks(ds).forEach(function(m) {
+    if (m.pl && m.pl.n === n) b[m.pl.col ? 1 : 0] = 1;
+   });
+   return b[1] < 0 ? n : n + 1;
+  }, function() {
+   return n + 1;
+  });
+ }
+ function pkJrOpenFree(tries) {
+  if (!pkOn()) pkToggle(true); else if (!PK.sub) render();
+  if (!PK.gotDocs) {
+   if ((tries || 0) < 60) setTimeout(function() {
+    pkJrOpenFree((tries || 0) + 1);
+   }, 150);
+   return;
+  }
+  var ds = today();
+  pkJrFree(ds).then(function(n) {
+   if (!$("#scrim").hidden || !$("#ink").hidden) return;
+   PK.year = false;
+   PK.jr = n;
+   PK.jrDs = ds;
+   setView("day", ds);
+   window.scrollTo(0, 0);
+   setTimeout(function() {
+    if (pkShown() && PK.jr && !PK.writing) pkWrite(true);
+   }, 0);
+  });
+ }
  var HASH_ACTS = {
   aufgabe: "aufgabe",
   termin: "termin",
   notiz: "notiz",
   habit: "habit",
-  handschrift: "ink"
+  handschrift: "ink",
+  journal: "journal"
  };
  function runHash(tries, forced) {
   var key = (location.hash || "").replace(/^#/, "").toLowerCase();
@@ -23544,6 +23584,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   if (act === "ink") {
    startInk({});
+   return;
+  }
+  if (act === "journal") {
+   pkJrOpenFree(0);
    return;
   }
   openSheet(null, {
