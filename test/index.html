@@ -1995,6 +1995,10 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-lbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 22; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 8px 10px; border-radius: 14px; background: #F1E6CF; border: 1px solid rgba(110, 84, 50, 0.3); box-shadow: 0 6px 20px rgba(20, 20, 40, 0.3); color: #2B3A67; }
 .pk-lbar[hidden] { display: none; }
 .pk-lbar .pk-lbl { font-size: 11.5px; line-height: 1.25; }
+.pk-lbar:not(.pk-ibar) { flex-wrap: wrap; justify-content: center; }
+.pk-lbar:not(.pk-ibar) .pk-lbl0 { flex: 1 1 100%; text-align: center; }
+.pk-lb[hidden] { display: none; }
+@media (max-width: 480px) { .pk-lbar:not(.pk-ibar) { gap: 6px; padding: 8px; } .pk-lbar:not(.pk-ibar) .pk-lb { padding: 0 9px; font-size: 12.5px; } }
 .pk-lb { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: 500 13px Lora, Georgia, serif; touch-action: manipulation; white-space: nowrap; }
 .pk-lb.danger { color: #A3342C; border-color: rgba(163, 52, 44, 0.45); }
 .pk-more { margin-left: auto; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: italic 400 12.5px Lora, Georgia, serif; touch-action: manipulation; }
@@ -17466,7 +17470,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     if (i.kind === "aufgabe" && !ppOff(i, ds) && i.done && i.date && i.date < ds && i.doneAt && ymd(new Date(i.doneAt)) === ds) todos.push(i);
    });
   }
-  return todos;
+  /* Mit dem Lasso aus Handschrift angelegte Aufgaben kommen ans Ende der Liste (13.12.2026, ihr Wunsch: „unter die, die schon da stehen“) */
+  var hwNew = function(t) {
+   return !!(t.hw && t.date === ds && t.createdAt && ymd(new Date(t.createdAt)) === ds);
+  };
+  return todos.filter(function(t) {
+   return !hwNew(t);
+  }).concat(todos.filter(hwNew));
  }
  /* Schriftfarbe aus der Tag-Farbe (06.12.2026, Vanessas Wunsch); helle Farben dunkler, damit sie auf Creme lesbar bleiben */
  function ppTagInk(tags) {
@@ -17480,17 +17490,27 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   return "#" + h2(r) + h2(g) + h2(b);
  }
  /* Eine Aufgabe: Kästchen und Text in der Tag-Farbe; gibt die Höhe zurück. Lässt sich beim Schreiben verschieben (marks = linke obere Ecke). */
- function ppTodo(ctx, t, ds, x, y, w, s, hit) {
-  var fs = 18 * s, lh = 15.5 * s, bs = 11 * s, col = ppTagInk(t.tags);
-  var txt = (t.start ? t.start + " " : "") + (label(t) || "Aufgabe") + (t.date && t.date < ds ? " (seit " + shortDate(t.date) + ")" : "");
-  ctx.save();
-  ctx.font = ppHandFont(fs);
-  var lines = ppWrap(ctx, txt, Math.max(40 * s, w - bs - 9 * s), 2), tw = 0;
-  lines.forEach(function(l) {
-   tw = Math.max(tw, ctx.measureText(l).width);
-  });
-  ctx.restore();
-  var rowH = Math.max(bs + 7 * s, lines.length * lh + 6 * s), by = y + 3 * s;
+ function ppTodo(ctx, t, ds, x, y, w, s, hit, small) {
+  /* small = auf die Zeitleiste gezogen (13.12.2026, ihre Idee: „Symbole kleiner + ToDo? – oder variabel, wenn es nach links verschoben wird“) */
+  var z = small ? .74 : 1, fs = 18 * s * z, lh = 15.5 * s * z, bs = 11 * s * z, col = ppTagInk(t.tags), hd = ppHwData(t), lines = [], tw = 0, hk = 1, hh = 0;
+  if (hd) {
+   /* Handschrift-Aufgabe (13.12.2026, ihre Idee: „Lasso Text zu Aufgabe – vielleicht einfach nur ein Kästchen davor dran, dass man abhaken kann?“):
+      ihre eigene Schrift mit Kästchen statt Druckschrift, höchstens so breit wie die Spalte */
+   hk = Math.min(1.25, Math.max(40 * s, w - bs - 9 * s) / hd.w, (small ? 22 : 34) * s / hd.h);
+   tw = hd.w * hk;
+   hh = hd.h * hk;
+  } else {
+   var txt = (t.start ? t.start + " " : "") + (label(t) || "Aufgabe") + (t.date && t.date < ds ? " (seit " + shortDate(t.date) + ")" : "");
+   ctx.save();
+   ctx.font = ppHandFont(fs);
+   lines = ppWrap(ctx, txt, Math.max(40 * s, w - bs - 9 * s), 2);
+   lines.forEach(function(l) {
+    tw = Math.max(tw, ctx.measureText(l).width);
+   });
+   ctx.restore();
+  }
+  var by = y + 3 * s, hx = x + bs + 8 * s, hy = hd ? Math.max(y, by + bs / 2 - hh / 2) : y;
+  var rowH = Math.max(bs + 7 * s, hd ? hy - y + hh + 4 * s : lines.length * lh + 6 * s);
   ctx.save();
   ctx.globalAlpha = t.done ? .55 : 1;
   ctx.strokeStyle = col;
@@ -17498,11 +17518,34 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   ctx.strokeRect(x + .5, by + .5, bs, bs);
   ctx.restore();
   if (t.done) ppTick(ctx, x, by, bs, s, col);
-  lines.forEach(function(l, k) {
+  if (hd) {
+   ctx.save();
+   ctx.translate(hx, hy);
+   ctx.scale(hk, hk);
+   if (t.done) ctx.globalAlpha = .5;
+   hd.strokes.forEach(function(st) {
+    if (st.t === "m") inkStroke(ctx, st);
+   });
+   hd.strokes.forEach(function(st) {
+    if (st.t !== "m") inkStroke(ctx, st);
+   });
+   ctx.restore();
+   if (t.done) {
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = .6;
+    ctx.lineWidth = 1.1 * s;
+    ctx.beginPath();
+    ctx.moveTo(hx - 2 * s, hy + hh * .58);
+    ctx.lineTo(hx + tw + 2 * s, hy + hh * .5);
+    ctx.stroke();
+    ctx.restore();
+   }
+  } else lines.forEach(function(l, k) {
    var ly = y + (k + 1) * lh - .5 * s;
    ctx.save();
    ctx.globalAlpha = t.done ? .55 : 1;
-   ppHand(ctx, l, x + bs + 8 * s, ly, fs, col);
+   ppHand(ctx, l, hx, ly, fs, col);
    ctx.restore();
    if (t.done) {
     ctx.save();
@@ -17531,6 +17574,20 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ay: y
   });
   return rowH;
+ }
+ /* Striche einer Handschrift-Aufgabe (hw.ink = JSON-Anhang wie eine Handschrift-Seite); null, solange sie lädt */
+ function ppHwData(t) {
+  var h = t && t.hw;
+  if (!h || typeof h.ink !== "string" || !h.ink) return null;
+  var d = ppLoad({
+   ink: h.ink
+  });
+  return d && d.w > 0 && d.h > 0 && Array.isArray(d.strokes) ? d : null;
+ }
+ function ppHwSig(todos) {
+  return todos.map(function(t) {
+   return t.hw ? ppHwData(t) ? "1" : "0" : "";
+  }).join("");
  }
  function ppRight(ctx, ds, list, x, y, w, h, s, hit, marks, todos) {
   var cy = y + 2 * s, free0 = todos.filter(function(t) {
@@ -17563,8 +17620,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  }
  /* Ein Habit-Symbol: Kreis in der Tag-Farbe (erledigt gefüllt, offen gestrichelt), Symbol (psym, sonst Emoji, sonst Anfangsbuchstaben)
     und Name darunter (pname, sonst Titel). Antippen = abhaken; beim Schreiben lässt es sich wie ein Sticker verschieben (marks). */
- function ppSym(ctx, hb, cx, cy, s, hit) {
-  var r = 14.5 * s, cw = 60 * s, col = ppHex(tagColor(hb.tags) || PAP.muted), sym = String(hb.psym || hb.emoji || "").trim();
+ function ppSym(ctx, hb, cx, cy, s, hit, small) {
+  /* small = auf die Zeitleiste gezogen (13.12.2026, ihre Idee): Kreis gut halb so groß, Name daneben statt darunter */
+  var z = small ? .6 : 1, r = 14.5 * s * z, cw = 60 * s, col = ppHex(tagColor(hb.tags) || PAP.muted), sym = String(hb.psym || hb.emoji || "").trim();
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, 2 * Math.PI);
@@ -17579,23 +17637,45 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ctx.fill();
    ctx.strokeStyle = ppRgba(col, .8);
    ctx.lineWidth = 1.1;
-   ctx.setLineDash([ 3 * s, 2.5 * s ]);
+   ctx.setLineDash([ 3 * s * z, 2.5 * s * z ]);
    ctx.stroke();
   }
   ctx.restore();
   ctx.save();
   ctx.globalAlpha = hb.done ? 1 : .5;
   var ic = PP_ICON[sym.toLowerCase()];
-  if (ic) ic(ctx, cx, cy, r, s); else if (sym) ppEmoji(ctx, sym, cx, cy + s, 15 * s); else {
-   ctx.font = "500 " + Math.round(10.5 * s * 10) / 10 + "px Lora, Georgia, serif";
+  if (ic) ic(ctx, cx, cy, r, s * z); else if (sym) ppEmoji(ctx, sym, cx, cy + s * z, 15 * s * z); else {
+   ctx.font = "500 " + Math.round(10.5 * s * z * 10) / 10 + "px Lora, Georgia, serif";
    ctx.fillStyle = PAP.ink;
    ctx.textAlign = "center";
    ctx.textBaseline = "middle";
-   ctx.fillText(String(hb.title || "?").replace(/\s+/g, "").slice(0, 3), cx, cy + s);
+   ctx.fillText(String(hb.title || "?").replace(/\s+/g, "").slice(0, 3), cx, cy + s * z);
   }
   ctx.restore();
-  var nm = String(hb.pname || hb.title || "").trim();
-  if (nm) ppHand(ctx, nm, cx + 2 * s, cy + r + 13 * s, 13 * s, hb.done ? PAP.ink : "#6E7391", cw - 2 * s, true);
+  var nm = String(hb.pname || hb.title || "").trim(), ncol = hb.done ? PAP.ink : "#6E7391";
+  if (small) {
+   var nfs = 12.5 * s, nw = 0;
+   if (nm) {
+    ctx.save();
+    ctx.font = ppHandFont(nfs);
+    nw = Math.min(72 * s, ctx.measureText(nm).width);
+    ctx.restore();
+    ppHand(ctx, nm, cx + r + 4 * s, cy + nfs * .3, nfs, ncol, 72 * s, false);
+   }
+   hit({
+    x: cx - r - 6 * s,
+    y: cy - r - 6 * s,
+    w: 2 * r + 12 * s + (nw ? nw + 4 * s : 0),
+    h: 2 * r + 12 * s,
+    toggle: hb.id,
+    sym: true,
+    drag: true,
+    ax: cx,
+    ay: cy
+   });
+   return;
+  }
+  if (nm) ppHand(ctx, nm, cx + 2 * s, cy + r + 13 * s, 13 * s, ncol, cw - 2 * s, true);
   hit({
    x: cx - cw / 2,
    y: cy - r - 3 * s,
@@ -17648,19 +17728,20 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   ctx.fill();
   ctx.restore();
  }
- /* Verschobene Habit-Symbole an ihrer Stelle zeichnen (über der Zeitleiste) */
+ /* Verschobene Habit-Symbole und Aufgaben an ihrer Stelle zeichnen (über der Zeitleiste). Links von der rechten Spalte – also auf der
+    Zeitleiste oder im Rand – kleiner (13.12.2026, ihre Idee „Symbole kleiner … oder variabel, wenn es nach links verschoben wird“) */
  function ppMarks(ctx, ds, list, todos, marks, s, hit, rw, right) {
   if (!marks) return;
-  var ok = function(m) {
+  var xR = right - rw, ok = function(m) {
    return Array.isArray(m) && isNum(m[0]) && isNum(m[1]);
   };
   todos.forEach(function(t) {
    var m = marks[t.id];
-   if (ok(m)) ppTodo(ctx, t, ds, m[0], m[1], Math.min(rw, right - m[0]), s, hit);
+   if (ok(m)) ppTodo(ctx, t, ds, m[0], m[1], Math.min(rw, right - m[0]), s, hit, m[0] < xR - 4 * s);
   });
   list.forEach(function(i) {
    var m = i.kind === "habit" && !ppOff(i, ds) && marks[i.id];
-   if (ok(m)) ppSym(ctx, i, m[0], m[1], s, hit);
+   if (ok(m)) ppSym(ctx, i, m[0], m[1], s, hit, m[0] < xR - 4 * s);
   });
  }
  /* Lange drücken auf eine Aufgabe oder ein Habit = Uhrzeit wählen (06.12.2026, Vanessas Wunsch), damit es in der Zeitleiste richtig steht.
@@ -18363,6 +18444,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    var d = doc.data(), key = doc.id;
    if (!d) return;
    PK.docs[key] = d;
+   if (key.charAt(0) === "j" && key === PK.key && pkShown() && pkJrRibbonSig(key) !== PK.ribbonSig) {
+    /* Lesezeichen gesetzt oder entfernt */
+    PK.ribbonSig = pkJrRibbonSig(key);
+    if (pkInking()) {
+     PK.renderLater = true;
+     pkInkWait();
+    } else setTimeout(renderPk, 0);
+   }
    if (key.slice(0, 2) === "t-") {
     /* Papier-Gespräch im Journal: neue Antwort von Claude */
     var tds = key.slice(2), seen = PK.talkSeen || (PK.talkSeen = {}), fresh = 0;
@@ -18487,6 +18576,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (x.t) o.t = x.t;
   if (x.w) o.w = x.w;
   if (x.x) o.x = x.x;
+  if (x.tm) o.tm = x.tm;
   return o;
  }
  /* Tagesseite speichern wie paperInkSave: Bild + JSON als Anhang, days/<Datum>.paper zeigt darauf */
@@ -18618,6 +18708,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   ppSerif(ctx, WD[d.getDay()] + ", " + d.getDate() + ". " + MON[d.getMonth()] + " " + d.getFullYear(), inO, tm - 12 * s, 15 * s, n > 1 ? PAP.lab : PAP.ink, true, "left", half - inO - inI);
   ppSerif(ctx, n > 1 ? "Journal · Fortsetzung" : "Journal", w - inO, tm - 12 * s, 11 * s, PAP.lab, true, "right");
   pkJrTalkDraw(ctx, arg, w, h);
+  pkJrRibbon(ctx, arg, w, h);
  }
  function pkJrPage(key) {
   var doc = PK.docs[key], c = PK.cache[key];
@@ -18700,6 +18791,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    cv.height = Math.round(h * f);
    inkPaint(cv.getContext("2d"), f, w, h, data.strokes, false, "", c.imgs, function(g) {
     pkTplJournal(g, arg, w, h);
+    pkJrTimes(g, data.strokes, w, h);
    }, "creme", 0);
    return new Promise(function(ok, no) {
     cv.toBlob(function(b) {
@@ -18738,10 +18830,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     err: false
    };
    c.ink = ids.ink;
+   c.png = ids.png;
    c.at = at;
    c.saving = false;
    PK.mine[key] = at;
-   return S.db.doc("pkal/" + key).set({
+   var jd = {
     v: 1,
     kind: "journal",
     key: arg,
@@ -18753,6 +18846,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     png: ids.png,
     at: at,
     updatedAt: at
+   }, bmk = pkJrBm(key), li = (PK.jrInk || {})[ds], pd = PK.docs[key];
+   if (bmk && bmk.note) jd.bm = bmk;
+   /* Zeitpunkt des letzten eigenen Strichs (für die Uhrzeit im Rand); ins Journal Verschobenes zählt nicht */
+   jd.inkAt = li ? new Date(li).toISOString() : pd && pd.hasOwnProperty("inkAt") ? pd.inkAt || null : pd ? pd.at || null : null;
+   return S.db.doc("pkal/" + key).set(jd).then(function() {
+    pkBmSync(key, ids.png);
    });
   }).catch(function(err) {
    c.saving = false;
@@ -19718,7 +19817,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    } finally {
     PAP.bare = false;
    }
-  } else if (kd === "j") pkTplJournal(g, arg, c.w, c.h); else if (kd === "y") pkTplYear(g, +arg, c.w, c.h, hit); else if (kd === "m") pkTplMonth(g, arg + "-01", c.w, c.h, hit); else pkTplWeek(g, arg, c.w, c.h, hit);
+  } else if (kd === "j") {
+   pkTplJournal(g, arg, c.w, c.h);
+   hit(pkJrRibbonHit(arg, c.w, c.h));
+   PK.ribbonSig = pkJrRibbonSig(PK.key);
+  } else if (kd === "y") pkTplYear(g, +arg, c.w, c.h, hit); else if (kd === "m") pkTplMonth(g, arg + "-01", c.w, c.h, hit); else pkTplWeek(g, arg, c.w, c.h, hit);
   /* Bund in der Mitte, nur aufgeklappt und gezoomt – sonst liegt er als .pk-gut über der ganzen Seite */
   if (PK.spread && !PK.split && PK.zoom > 1.01) {
    var x = PK.spread, bw = 16;
@@ -19743,6 +19846,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ctx.setTransform(1, 0, 0, 1, 0, 0);
    ctx.drawImage(PK.tpl, Math.round((pt.x0 - (PK.tplX0 || 0)) * f), Math.round(PK.top * f), pt.cv.width, pt.cv.height, 0, 0, pt.cv.width, pt.cv.height);
    ctx.setTransform(f, 0, 0, f, -pt.x0 * f, -PK.top * f);
+   if (c.jr) pkJrTimes(ctx, c.strokes, c.w, c.h);
    if (c.imgs && c.imgs.length) inkImgsDraw(ctx, c.imgs);
    c.strokes.forEach(function(x) {
     if (x.t === "m") inkStroke(ctx, x);
@@ -19777,7 +19881,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkSig(key, c) {
   var kd = key.charAt(0), arg = key.slice(2), days = [], i;
   if (kd === "y") return "y" + Math.random();
-  if (kd === "j") return "j" + arg + "|" + pkJrTalkSig(arg);
+  if (kd === "j") return "j" + arg + "|" + pkJrTalkSig(arg) + "|" + pkJrRibbonSig("j-" + arg);
   if (kd === "d") days = [ arg ]; else if (kd === "w") for (i = 0; i < 7; i++) days.push(addDays(arg, i)); else {
    var f = arg + "-01", st = weekStart(f), n = Math.ceil((pkDays(st, monthRange(f).last) + 1) / 7) * 7;
    for (i = 0; i < n; i++) days.push(addDays(st, i));
@@ -19786,7 +19890,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    var td = today(), live = kd !== "m" && days.indexOf(td) >= 0 ? Math.floor(nowMin()) : "";
    return td + "|" + live + "|" + JSON.stringify(days.map(function(ds) {
     var dd = S.days.get(ds) || {}, list = S.loaded ? itemsFor(ds) : [];
-    return [ list, dd.wake, dd.bed, dd.bedNextDay, wxOf(ds), kd === "d" ? [ ppTodos(ds, list), (S.days.get(addDays(ds, -1)) || {}).bed, ouraOf(ds).sleepMin ] : 0 ];
+    var tds = kd === "d" ? ppTodos(ds, list) : null;
+    return [ list, dd.wake, dd.bed, dd.bedNextDay, wxOf(ds), tds ? [ tds, (S.days.get(addDays(ds, -1)) || {}).bed, ouraOf(ds).sleepMin, ppHwSig(tds) ] : 0 ];
    })) + "|" + JSON.stringify(c.marks || 0);
   } catch (e) {
    return String(Math.random());
@@ -20015,6 +20120,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (PK.dirtyKey) pkSave(true);
  }
  function pkGo(h) {
+  if (h.bm) {
+   pkBmTap(h.bm);
+   return;
+  }
   if (h.toggle) {
    toggle(h.toggle);
    return;
@@ -20522,6 +20631,513 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   pkFabSync();
   pkToolsRender();
  }
+
+ /* ---------- Ideen vom 13.12.2026 (auf ihrer Tagesseite gesammelt) ---------- */
+ /* Lasso → Aufgabe im Buch („Lasso Text zu Aufgabe – vielleicht einfach nur ein Kästchen davor dran, dass man abhaken kann? Und natürlich in die
+    Aufgabenliste rein, also unter die, die schon da stehen.“). Die Handschrift bleibt Handschrift: Sie wandert von der Seite in eine neue Aufgabe
+    des Tages (hw = JSON-Anhang mit den Strichen, dazu ein Bild für Claude und die normale Ansicht) und steht auf dem Papier mit Kästchen unter den
+    anderen Aufgaben. Titel „Handschrift“, Emoji ✍️ – Claude tippt ihn beim nächsten Eintrag ab. Geht auf der Tagesseite und im Journal. */
+ function pkLselTask() {
+  var sel = PK.lsel, key = PK.key, kd = key ? key.charAt(0) : "", c = PK.cache[key];
+  if (!sel || !c || !sel.strokes.length || !(kd === "d" || kd === "j")) return;
+  if (!S.db || !S.assets) {
+   toast("Gerade lässt sich nichts speichern. Lade die Seite neu.");
+   return;
+  }
+  var ds = key.slice(2, 12), hw = pkHwPack(sel.strokes), now = isoNow(), ref = newItemRef(ds, "handschrift");
+  var data = {
+   kind: "aufgabe",
+   title: "Handschrift",
+   emoji: "✍️",
+   date: ds,
+   start: null,
+   end: null,
+   est: null,
+   until: null,
+   tags: [],
+   note: "Claude: bitte die Handschrift abtippen und als Titel setzen.",
+   order: nextOrder(ds),
+   done: false,
+   createdAt: now,
+   updatedAt: now,
+   source: "planer"
+  };
+  if (sel.imgs.length) sel.imgs = [];
+  pkLselDelete();
+  pkHwUpload(hw).then(function(ids) {
+   PAP.data[ids.ink] = {
+    d: hw,
+    imgs: [],
+    err: false
+   };
+   data.hw = {
+    ink: ids.ink,
+    w: hw.w,
+    h: hw.h
+   };
+   data.attachments = [ {
+    id: ids.png,
+    name: "Aufgabe-Handschrift.png",
+    type: "image/png",
+    size: ids.size
+   } ];
+   return ref.set(data);
+  }).then(function() {
+   toast(kd === "j" ? "Aufgabe angelegt – sie steht auf der Tagesseite unter den anderen Aufgaben." : "Aufgabe angelegt – Claude tippt sie ab.");
+  }, function(e) {
+   toast(e && e.code ? errText(e) : "Die Aufgabe ließ sich nicht anlegen. Mit Rückgängig holst du die Schrift zurück.");
+  });
+ }
+ /* Striche auf ihre eigene Box verschieben (oben links = 0,0) */
+ function pkHwPack(strokes) {
+  var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  strokes.forEach(function(st) {
+   var r = (st.s || 2) / 2;
+   for (var i = 0; i + 1 < st.p.length; i += 2) {
+    x0 = Math.min(x0, st.p[i] - r);
+    x1 = Math.max(x1, st.p[i] + r);
+    y0 = Math.min(y0, st.p[i + 1] - r);
+    y1 = Math.max(y1, st.p[i + 1] + r);
+   }
+  });
+  x0 -= 2;
+  y0 -= 2;
+  x1 += 2;
+  y1 += 2;
+  return {
+   v: 1,
+   w: r1(x1 - x0),
+   h: r1(y1 - y0),
+   hw: true,
+   strokes: strokes.map(function(st) {
+    var o = pkClean(st);
+    o.p = st.p.map(function(v, i) {
+     return r1(v - (i % 2 ? y0 : x0));
+    });
+    if (o.w) o.w = o.w.slice();
+    delete o.tm;
+    return o;
+   })
+  };
+ }
+ /* Bild (für Claude und die normale Ansicht) und Striche (fürs Papier) hochladen */
+ function pkHwUpload(hw) {
+  var f = Math.min(3, 800 / Math.max(1, hw.w));
+  if (hw.w * hw.h * f * f > 4e6) f = Math.sqrt(4e6 / (hw.w * hw.h));
+  var cv = document.createElement("canvas"), g = cv.getContext("2d");
+  cv.width = Math.max(1, Math.round(hw.w * f));
+  cv.height = Math.max(1, Math.round(hw.h * f));
+  g.fillStyle = INK_CREAM;
+  g.fillRect(0, 0, cv.width, cv.height);
+  g.setTransform(f, 0, 0, f, 0, 0);
+  hw.strokes.forEach(function(st) {
+   if (st.t === "m") inkStroke(g, st);
+  });
+  hw.strokes.forEach(function(st) {
+   if (st.t !== "m") inkStroke(g, st);
+  });
+  return new Promise(function(ok, no) {
+   cv.toBlob(function(b) {
+    if (b) ok(b); else no(new Error("png"));
+   }, "image/png");
+  }).then(function(png) {
+   try {
+    png = new File([ png ], "Aufgabe-Handschrift.png", {
+     type: "image/png"
+    });
+   } catch (e) {}
+   return S.assets.upload(png, {
+    type: "image/png"
+   }).then(function(a1) {
+    var js = new Blob([ JSON.stringify(hw) ], {
+     type: "application/json"
+    });
+    try {
+     js = new File([ js ], "Aufgabe-Handschrift.json", {
+      type: "application/json"
+     });
+    } catch (e) {}
+    return S.assets.upload(js, {
+     type: "application/json"
+    }).then(function(a2) {
+     return {
+      png: a1.id,
+      ink: a2.id,
+      size: a1.sizeBytes || png.size || 0
+     };
+    });
+   });
+  });
+ }
+ /* Lasso → ins Journal („Lasso in Journal verschieben“): Auswahl von der Tagesseite ausschneiden und im Journal desselben Tages auf die
+    nächste freie Zeile setzen – unter das zuletzt Geschriebene (rechte Seite, wenn dort schon etwas steht), sonst rechte Seite bzw. nächste
+    Doppelseite. Die Schrift wird auf Journal-Größe gebracht (dort schreibt sie etwa doppelt so groß), höchstens so breit wie eine Journalseite. */
+ function pkLselToJr() {
+  var sel = PK.lsel, key = PK.key, c = PK.cache[key];
+  if (!sel || !c || key.charAt(0) !== "d") return;
+  if (!S.db || !S.assets) {
+   toast("Gerade lässt sich nichts speichern. Lade die Seite neu.");
+   return;
+  }
+  var ds = key.slice(2), cp = {
+   strokes: sel.strokes.map(function(st) {
+    var o = pkClean(st);
+    o.p = st.p.slice();
+    if (o.w) o.w = o.w.slice();
+    if (o.x) o.x = JSON.parse(JSON.stringify(o.x));
+    delete o.tm;
+    return o;
+   }),
+   imgs: inkImgsClone(sel.imgs)
+  };
+  pkLselDelete();
+  pkJrPut(ds, Math.max(1, pkJrLast(ds)), cp, 0).then(function(res) {
+   toast("Ins Journal verschoben" + (res.n > 1 ? " (Doppelseite " + res.n + ")" : "") + " – oben auf „Journal“ tippen zum Ansehen.");
+  }, function() {
+   toast("Das Journal ließ sich gerade nicht laden. Mit Rückgängig holst du die Auswahl zurück.");
+  });
+ }
+ /* Journalseite laden (und warten, bis sie nicht mehr lädt oder speichert) */
+ function pkJrReady(key) {
+  return new Promise(function(ok, no) {
+   var t0 = Date.now();
+   (function go() {
+    var c = pkJrPage(key);
+    if (c && !c.loading && !c.err && !c.saving) return ok(c);
+    if (c && c.err || Date.now() - t0 > 12e3) return no(new Error("load"));
+    setTimeout(go, 150);
+   })();
+  });
+ }
+ function pkCpBox(cp) {
+  var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  cp.strokes.forEach(function(st) {
+   var r = (st.s || 2) / 2;
+   for (var i = 0; i + 1 < st.p.length; i += 2) {
+    x0 = Math.min(x0, st.p[i] - r);
+    x1 = Math.max(x1, st.p[i] + r);
+    y0 = Math.min(y0, st.p[i + 1] - r);
+    y1 = Math.max(y1, st.p[i + 1] + r);
+   }
+  });
+  cp.imgs.forEach(function(im) {
+   x0 = Math.min(x0, im.x);
+   x1 = Math.max(x1, im.x + im.w);
+   y0 = Math.min(y0, im.y);
+   y1 = Math.max(y1, im.y + im.h);
+  });
+  return x0 === Infinity ? null : {
+   x0: x0,
+   y0: y0,
+   w: Math.max(1, x1 - x0),
+   h: Math.max(1, y1 - y0)
+  };
+ }
+ /* Vergrößerung auf Journal-Größe: im Journal ist die mittlere Strichhöhe etwa 0,31 Zeilen (gemessen an ihrer Seite vom 13.12.) */
+ function pkHwScale(strokes, lh) {
+  var hs = [];
+  strokes.forEach(function(st) {
+   var a = Infinity, b = -Infinity;
+   for (var i = 1; i < st.p.length; i += 2) {
+    a = Math.min(a, st.p[i]);
+    b = Math.max(b, st.p[i]);
+   }
+   if (b - a > .5) hs.push(b - a);
+  });
+  if (hs.length < 3) return 1.6;
+  hs.sort(function(a, b) {
+   return a - b;
+  });
+  return Math.max(.6, Math.min(3, .31 * lh / hs[hs.length >> 1]));
+ }
+ function pkJrPut(ds, n, cp, tries) {
+  var jkey = "j-" + ds + "-" + n;
+  return pkJrReady(jkey).then(function(jc) {
+   if (!(jc.w > 0 && jc.h > 0)) {
+    var sz = pkSize();
+    jc.w = sz.w;
+    jc.h = sz.h;
+   }
+   var g = pkJrGeo(jc.w, jc.h), b = pkJrBottoms(jc, g), bx = pkCpBox(cp);
+   if (!bx) throw new Error("leer");
+   pkJrTalks(ds).forEach(function(m) {
+    if (!m.pl || m.pl.n !== n) return;
+    var cl = m.pl.col ? 1 : 0, y = g.tm + (m.pl.r + m.pl.m) * g.lh - 3 * g.s;
+    if (y > b[cl]) b[cl] = y;
+   });
+   var cw = g.cols[0][1] - g.cols[0][0] - 6 * g.s, k = Math.min(pkHwScale(cp.strokes, g.lh), cw / bx.w, (g.rows * g.lh - 8 * g.s) / bx.h);
+   var hk = bx.h * k, need = Math.max(1, Math.ceil((hk + 6 * g.s) / g.lh));
+   var col = b[1] >= 0 ? 1 : 0, r = b[col] < 0 ? 0 : Math.max(0, Math.ceil((b[col] - 6 * g.s - g.tm) / g.lh));
+   if (r + need > g.rows) {
+    if (col === 0 && b[1] < 0) {
+     col = 1;
+     r = 0;
+    } else if (tries < 40) return pkJrPut(ds, n + 1, cp, tries + 1);
+   }
+   var ox = g.cols[col][0] + 3 * g.s, oy = need === 1 ? g.tm + (r + 1) * g.lh - hk * .8 : g.tm + r * g.lh + 5 * g.s;
+   var tx = function(x) {
+    return r1(ox + (x - bx.x0) * k);
+   }, ty = function(y) {
+    return r1(oy + (y - bx.y0) * k);
+   };
+   cp.strokes.forEach(function(st) {
+    for (var i = 0; i + 1 < st.p.length; i += 2) {
+     st.p[i] = tx(st.p[i]);
+     st.p[i + 1] = ty(st.p[i + 1]);
+    }
+    jc.strokes.push(st);
+   });
+   if (cp.imgs.length) jc.imgs = (jc.imgs || []).concat(inkImgsFrom(cp.imgs.map(function(im) {
+    return Object.assign({}, im, {
+     x: tx(im.x),
+     y: ty(im.y),
+     w: r1(im.w * k),
+     h: r1(im.h * k)
+    });
+   })));
+   if (PK.key === jkey && pkShown()) pkDraw();
+   return pkJrSave(jkey, jc).then(function() {
+    return {
+     n: n,
+     col: col
+    };
+   });
+  });
+ }
+ /* Uhrzeit im Rand („Journaleintrag in Margin klein eine Uhrzeit“; links auf der linken Seite, rechts auf der rechten – im vorhandenen Rand,
+    ihr Hinweis: „noch weniger Platz zum Schreiben wäre doof“). Der erste Strich nach 20 Minuten Pause (oder der erste des Tages) bekommt
+    tm = "HH:MM"; gezeichnet wird die Uhrzeit klein neben der Zeile, in der er steht. Rückgängig oder Radieren nimmt sie mit dem Strich weg. */
+ function pkJrLastInk(ds) {
+  var t = (PK.jrInk || {})[ds] || 0, re = /^j-(\d{4}-\d\d-\d\d)-\d+$/;
+  Object.keys(PK.docs).forEach(function(k) {
+   var m = re.exec(k), d = PK.docs[k];
+   if (m && m[1] === ds && d && d.ink) {
+    var a = Date.parse((d.hasOwnProperty("inkAt") ? d.inkAt : d.at) || "") || 0;
+    if (a > t) t = a;
+   }
+  });
+  return t;
+ }
+ function pkJrTimes(ctx, strokes, w, h) {
+  var g = pkJrGeo(w, h), inO = 22 * g.s, seen = {};
+  (strokes || []).forEach(function(st) {
+   if (!st || !st.tm || !Array.isArray(st.p) || st.p.length < 2) return;
+   var a = Infinity, b = -Infinity;
+   for (var i = 1; i < st.p.length; i += 2) {
+    a = Math.min(a, st.p[i]);
+    b = Math.max(b, st.p[i]);
+   }
+   var right = st.p[0] >= g.half, row = Math.max(0, Math.min(g.rows - 1, Math.floor(((a + b) / 2 - g.tm) / g.lh))), id = (right ? "r" : "l") + row;
+   if (seen[id]) return;
+   seen[id] = 1;
+   /* Passt die Uhrzeit nicht ganz in den Rand, wird sie kleiner (nie abgeschnitten) */
+   var fs = 7.4 * g.s, mw = inO - 4 * g.s, txt = String(st.tm), font = function(z) {
+    return "italic 400 " + Math.round(z * 10) / 10 + "px Lora, Georgia, serif";
+   };
+   ctx.save();
+   ctx.font = font(fs);
+   var tw = ctx.measureText(txt).width;
+   if (tw > mw) ctx.font = font(fs * mw / tw);
+   ctx.fillStyle = PAP.lab;
+   ctx.textAlign = right ? "left" : "right";
+   ctx.textBaseline = "alphabetic";
+   ctx.fillText(txt, right ? w - inO + 3 * g.s : inO - 3 * g.s, g.tm + (row + 1) * g.lh - 3 * g.s);
+   ctx.restore();
+  });
+ }
+ /* Lesezeichen („Lesezeichen im Journal – Lesezeichen könnte ne Funktion haben, die ganze Seite in eine Notiz zu verwandeln“): ein Bändchen oben
+    auf der rechten Seite jeder Doppelseite. Blass = frei; antippen legt die Doppelseite als Notiz ab (Formular wie gewohnt: Titel, „Gehört zu“,
+    Tags). Danach hängt es dunkelrot herunter; antippen = Notiz öffnen oder Lesezeichen entfernen. Die Doppelseite bleibt im Journal, die Notiz
+    zeigt ihr Bild (Anhang mit jr = Seite) und wird nach jedem Speichern der Seite nachgezogen. pkal/j-…: bm = { note, at }; Notiz: jr = Seite. */
+ function pkJrBm(key) {
+  /* Eigene Änderung gilt sofort, bis sie in den Daten angekommen ist */
+  var d = PK.docs[key], db = d && d.bm && typeof d.bm === "object" ? d.bm : null, loc = PK.bmLocal && PK.bmLocal.hasOwnProperty(key) ? PK.bmLocal[key] : undefined;
+  if (loc !== undefined) {
+   if ((loc && loc.note || "") !== (db && db.note || "")) return loc;
+   delete PK.bmLocal[key];
+  }
+  return db;
+ }
+ function pkJrRibbonSig(key) {
+  var bm = pkJrBm(key);
+  return bm && bm.note && (!S.loaded || S.items.has(bm.note)) ? String(bm.note) : "";
+ }
+ function pkJrRibbonGeo(w, h, key) {
+  var g = pkJrGeo(w, h), on = !!pkJrRibbonSig(key), rw = 11 * g.s;
+  return {
+   g: g,
+   on: on,
+   x: g.cols[1][0] + 12 * g.s,
+   rw: rw,
+   L: on ? g.tm + .9 * g.lh : g.tm * .62
+  };
+ }
+ function pkJrRibbon(ctx, arg, w, h) {
+  var R = pkJrRibbonGeo(w, h, "j-" + arg), g = R.g, x = R.x, rw = R.rw, L = R.L;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x, 0);
+  ctx.lineTo(x + rw, 0);
+  ctx.lineTo(x + rw, L);
+  ctx.lineTo(x + rw / 2, L - rw * .55);
+  ctx.lineTo(x, L);
+  ctx.closePath();
+  if (R.on) {
+   ctx.shadowColor = "rgba(70, 25, 25, 0.28)";
+   ctx.shadowBlur = 3 * g.s;
+   ctx.shadowOffsetX = .8 * g.s;
+   ctx.shadowOffsetY = 1 * g.s;
+   ctx.fillStyle = "#8E2B3C";
+   ctx.fill();
+   ctx.shadowColor = "transparent";
+   ctx.strokeStyle = "rgba(255, 228, 214, 0.4)";
+   ctx.lineWidth = .6;
+   ctx.setLineDash([ 2 * g.s, 1.6 * g.s ]);
+   ctx.beginPath();
+   ctx.moveTo(x + 2.2 * g.s, 0);
+   ctx.lineTo(x + 2.2 * g.s, L - rw * .5);
+   ctx.moveTo(x + rw - 2.2 * g.s, 0);
+   ctx.lineTo(x + rw - 2.2 * g.s, L - rw * .5);
+   ctx.stroke();
+  } else {
+   ctx.fillStyle = "rgba(190, 112, 132, 0.14)";
+   ctx.fill();
+   ctx.strokeStyle = "rgba(190, 112, 132, 0.55)";
+   ctx.lineWidth = .8;
+   ctx.setLineDash([ 2.5 * g.s, 2 * g.s ]);
+   ctx.stroke();
+  }
+  ctx.restore();
+ }
+ function pkJrRibbonHit(arg, w, h) {
+  var R = pkJrRibbonGeo(w, h, "j-" + arg), s = R.g.s;
+  /* Nur über der Kopflinie: ein Punkt in der ersten Zeile bleibt ein Punkt */
+  return {
+   x: R.x - 9 * s,
+   y: 0,
+   w: R.rw + 18 * s,
+   h: R.g.tm,
+   bm: arg
+  };
+ }
+ function pkBmSet(key, bm) {
+  (PK.bmLocal || (PK.bmLocal = {}))[key] = bm;
+  if (PK.key === key && pkShown()) renderPk();
+  return S.db.doc("pkal/" + key).update({
+   bm: bm,
+   updatedAt: isoNow()
+  });
+ }
+ function pkBmTap(arg) {
+  var key = "j-" + arg, bm = pkJrBm(key), note = bm && bm.note && S.items.get(bm.note);
+  if (note) {
+   pkBmMenu(key, note);
+   return;
+  }
+  if (!pkJrHas(key)) {
+   toast("Schreib erst etwas auf die Doppelseite – dann kannst du sie mit dem Lesezeichen als Notiz ablegen.");
+   return;
+  }
+  var go = function() {
+   var c = PK.cache[key], d = PK.docs[key], png = c && c.png || d && d.png;
+   if (!png || PK.dirtyKey === key) {
+    toast("Die Seite wird noch gespeichert – tipp gleich nochmal aufs Lesezeichen.");
+    return;
+   }
+   var ds = arg.slice(0, 10), n = +arg.slice(11) || 1;
+   openSheet(null, {
+    kind: "notiz",
+    date: ""
+   });
+   $("#f-title").value = "Journal " + shortDate(ds) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "");
+   $("#f-emoji").value = "🔖";
+   S.att = [ {
+    id: png,
+    name: "Journal.png",
+    type: "image/png",
+    jr: key
+   } ];
+   renderAtt();
+   S.afterCreate = function(nid) {
+    if (!nid) return;
+    S.db.doc("items/" + nid).update({
+     jr: key,
+     updatedAt: isoNow()
+    }).catch(function() {});
+    pkBmSet(key, {
+     note: nid,
+     at: isoNow()
+    }).catch(function(e) {
+     toast(errText(e));
+    });
+   };
+  };
+  /* Ungespeichertes zuerst sichern – auch wenn gerade geschrieben wurde (der Tipp mit dem Stift zählt sonst als Schreiben) */
+  var c0 = PK.cache[key];
+  if (PK.dirtyKey === key && c0 && !c0.saving && S.assets) {
+   clearTimeout(PK.saveT);
+   PK.saveT = null;
+   PK.dirtyKey = "";
+   pkJrSave(key, c0).then(go);
+  } else if (c0 && c0.saving) pkJrReady(key).then(go, go); else go();
+ }
+ function pkBmMenu(key, note) {
+  var old = $("#ppTime");
+  if (old) old.remove();
+  var bg = el("div", "pp-time-bg"), box = el("div", "pp-time");
+  bg.id = "ppTime";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-label", "Lesezeichen");
+  box.append(el("p", "pp-time-t", label(note) || "🔖 Notiz"), el("p", "ink-task-hint", "Diese Doppelseite liegt als Notiz bei deinen Notizen. Was du hier weiterschreibst, kommt in der Notiz von selbst mit."));
+  var close = function() {
+   bg.remove();
+  };
+  var r3 = el("div", "pp-time-b"), rm = el("button", "btn", "Lesezeichen entfernen"), op = el("button", "btn primary", "Notiz öffnen");
+  rm.type = op.type = "button";
+  rm.addEventListener("click", function() {
+   close();
+   pkBmSet(key, null).then(function() {
+    toast("Lesezeichen entfernt – die Notiz bleibt.");
+   }, function(e) {
+    toast(errText(e));
+   });
+  });
+  op.addEventListener("click", function() {
+   close();
+   openSheet(note.id);
+  });
+  r3.append(rm, op);
+  box.append(r3);
+  bg.append(box);
+  bg.addEventListener("click", function(e) {
+   if (e.target === bg) close();
+  });
+  bg.addEventListener("keydown", function(e) {
+   if (e.key === "Escape") {
+    e.stopPropagation();
+    close();
+   }
+  });
+  document.body.append(bg);
+ }
+ /* Nach dem Speichern der Doppelseite: Bild in der Notiz nachziehen */
+ function pkBmSync(key, png) {
+  var bm = pkJrBm(key), it = bm && bm.note && S.items.get(bm.note);
+  if (!it || !Array.isArray(it.attachments)) return;
+  var att = it.attachments.slice(), i = -1;
+  att.forEach(function(a, j) {
+   if (a && a.jr === key) i = j;
+  });
+  if (i < 0 || att[i].id === png) return;
+  att[i] = Object.assign({}, att[i], {
+   id: png
+  });
+  delete att[i].size;
+  S.db.doc("items/" + it.id).update({
+   attachments: att,
+   updatedAt: isoNow()
+  }).catch(function() {});
+ }
  /* Bilder, Sticker und Washi direkt im Buch (11.12.2026, 21:09, ihr Wunsch: „dass ich da dann auch auf Sticker und Washi zugreifen kann
     oder ein Bild einfügen kann und nicht nochmal ne extra Ansicht geöffnet wird“). Werkzeug „Bild“: antippen = auswählen, ziehen = verschieben,
     Ecken = Größe, Seitenmitten = zuschneiden, Kreis = drehen (wie im Editor). Geht auf Tag, Woche, Monat und Jahr. */
@@ -20793,8 +21409,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  }
  function pkLbarSync() {
   if (!PK.lbar) return;
-  var on = !!PK.lsel && pkShown();
+  var on = !!PK.lsel && pkShown(), kd = PK.key ? PK.key.charAt(0) : "";
   PK.lbar.hidden = !on;
+  if (PK.lbTask) PK.lbTask.hidden = !(kd === "d" || kd === "j") || !(PK.lsel && PK.lsel.strokes.length);
+  if (PK.lbJr) PK.lbJr.hidden = kd !== "d";
  }
  function pkSelDraw(ctx) {
   var b = PK.lsel && PK.lsel.key === PK.key ? pkLselBox() : null;
@@ -21163,11 +21781,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.ub.setAttribute("aria-label", "Rückgängig");
   PK.tools = el("div", "pk-tools");
   PK.lbar = el("div", "pk-lbar");
-  var lbDel = el("button", "pk-lb danger", "Löschen"), lbOff = el("button", "pk-lb", "Fertig");
-  lbDel.type = lbOff.type = "button";
+  var lbDel = el("button", "pk-lb danger", "Löschen"), lbOff = el("button", "pk-lb", "Fertig"), lbTask = el("button", "pk-lb", "Als Aufgabe"), lbJr = el("button", "pk-lb", "Ins Journal");
+  lbDel.type = lbOff.type = lbTask.type = lbJr.type = "button";
   lbDel.addEventListener("click", pkLselDelete);
   lbOff.addEventListener("click", pkLselClear);
-  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Auswahl: ziehen = verschieben, Farbe antippen = umfärben"), lbDel, lbOff);
+  lbTask.addEventListener("click", pkLselTask);
+  lbJr.addEventListener("click", pkLselToJr);
+  PK.lbTask = lbTask;
+  PK.lbJr = lbJr;
+  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Auswahl: ziehen = verschieben, Farbe antippen = umfärben"), lbTask, lbJr, lbDel, lbOff);
   PK.lbar.hidden = true;
   document.body.append(PK.lbar);
   PK.ibar = el("div", "pk-lbar pk-ibar");
@@ -21608,6 +22230,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (kd.t === "p" && e.pointerType === "pen" && INK_PRS) PK.cur.w = [ inkPrs(e) ];
    PK.prsLo = PK.prsHi = e.pointerType === "pen" ? e.pressure : null;
    PK.curT0 = Date.now();
+   if (PK.key.charAt(0) === "j" && Date.now() - pkJrLastInk(PK.key.slice(2, 12)) >= 12e5) PK.cur.tm = hhmm(nowMin());
    /* Stift und Füller: nur das neue Stück zeichnen (schnell); Bleistift und Textmarker sind durchscheinend → Ausschnitt neu aufbauen */
    PK.inc = (!PK.cur.t || PK.cur.t === "f" || PK.cur.t === "p") && !PK.cur.x;
    if (!PK.inc) {
@@ -21846,7 +22469,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     PK.lastInk = Date.now();
     if (PK.prsLo != null) inkPrsNote(PK.prsLo, PK.prsHi);
     for (var q = 2; q + 1 < sp0.length; q += 2) ext = Math.max(ext, Math.abs(sp0[q] - sp0[0]), Math.abs(sp0[q + 1] - sp0[1]));
-    var th = PK.key.charAt(0) === "d" && Date.now() - (PK.curT0 || 0) < 400 && ext < 3 ? ppHitAt([ sp0[0], sp0[1] ], PK.hits) : null;
+    var th = /^[dj]/.test(PK.key) && Date.now() - (PK.curT0 || 0) < 400 && ext < 3 ? ppHitAt([ sp0[0], sp0[1] ], PK.hits) : null;
+    if (th && th.bm) {
+     /* Kurzer Stift-Tipp aufs Lesezeichen = Lesezeichen (kein Punkt) */
+     pkDraw();
+     pkBmTap(th.bm);
+     if (PK.later) renderPk(); else pkFabSync();
+     return;
+    }
     if (th && th.toggle) {
      /* Kurzer Stift-Tipp auf Kästchen oder Habit = abhaken statt Punkt (wie im Editor) */
      pkDraw();
@@ -21861,8 +22491,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     });
     PK.redo = [];
     pkDirty();
-    /* Nur wo nötig neu zeichnen: Textmarker gehört unter die Schrift, ein Punkt ist noch nicht zu sehen */
-    if (s.t === "m") pkDraw(); else if (inkDot(s.p)) inkStroke(pkCtx(PK.cp), s);
+    if (PK.key.charAt(0) === "j") (PK.jrInk || (PK.jrInk = {}))[PK.key.slice(2, 12)] = Date.now();
+    /* Nur wo nötig neu zeichnen: Textmarker gehört unter die Schrift, ein Punkt ist noch nicht zu sehen, die Uhrzeit steht im Rand */
+    if (s.t === "m" || s.tm) pkDraw(); else if (inkDot(s.p)) inkStroke(pkCtx(PK.cp), s);
    }
    if (PK.later) renderPk(); else pkFabSync();
    pkToolsRender();
