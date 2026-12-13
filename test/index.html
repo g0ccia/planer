@@ -21863,30 +21863,189 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      nicht immer mit, wenn die Seite per Skript scrollt oder der sichtbare Ausschnitt verrutscht; dann werden sie hier an den unteren Rand
      des sichtbaren Ausschnitts (visualViewport) geschoben. Auf anderen Geräten ist der Abstand 0 und es passiert nichts. */
   var BARS = ".daybar, .pk-fab, .pk-ub, .pk-send, .pk-tools, .pk-lbar, .pk-stk";
-  var barsSync = function() {
-   PK.vvRaf = 0;
-   var vv = window.visualViewport, bar = document.querySelector(".daybar"), dy = 0;
-   if (vv && pkShown() && bar && bar.getClientRects().length) {
-    var cur = parseFloat(bar.getAttribute("data-vvy") || "0") || 0;
-    dy = Math.round(vv.offsetTop + vv.height - (bar.getBoundingClientRect().bottom - cur));
-    if (Math.abs(dy) < 2) dy = 0;
+  /* Nach dem Auf- oder Zuklappen (13.12.2026, 21:27, ihr Screenshot: Datumsleiste und Stift-Knopf oben auf der Seite, Kopfzeile weg –
+     „Passiert immer noch, wenn ich zwischendrin auf dem kleinen Display war und dann aufklappe. Muss dann den ganzen Planer schließen und neu
+     öffnen, dass die Leiste wieder richtig ist.“). Vermutung: Safari behält nach dem Wechsel des Displays einen veralteten Ausschnitt für feste
+     und klebende Teile (Leisten, Kopfzeile). Deshalb nach jedem Wechsel: Verschiebung zurücksetzen, Safari den Ausschnitt neu berechnen
+     lassen (Viewport-Angabe kurz ändern, 1 px scrollen), mehrmals nachmessen; dazu alle 2 s nachmessen. Was das Duo dabei meldet, steht
+     in config/debug-viewport (für Claude, falls es wieder passiert). */
+  var VP = PK.vp = {
+   w: window.innerWidth,
+   h: window.innerHeight,
+   sw: screen.width,
+   sh: screen.height,
+   at: 0,
+   fix: 0,
+   fixAt: 0,
+   oddAt: 0,
+   scrollAt: 0,
+   tm: [],
+   log: []
+  };
+  try {
+   VP.log = JSON.parse(localStorage.getItem("planer.vvlog") || "[]") || [];
+  } catch (x) {
+   VP.log = [];
+  }
+  var vpR = function(n) {
+   return Math.round(n * 10) / 10;
+  };
+  var vpUpload = function() {
+   if (!S.db || !VP.log.length) return;
+   S.db.doc("config/debug-viewport").set({
+    v: 1,
+    at: new Date().toISOString(),
+    ua: navigator.userAgent,
+    dpr: window.devicePixelRatio,
+    standalone: !!navigator.standalone,
+    meta: VP.meta || "",
+    log: VP.log.slice(-80)
+   }).catch(function() {});
+  };
+  var vpLog = function(ev) {
+   if (!pkShown()) return;
+   var vv = window.visualViewport, de = document.documentElement, bar = document.querySelector(".daybar"), hd = document.querySelector(".page > .head");
+   var e = {
+    t: new Date().toISOString().slice(5, 23),
+    ev: ev,
+    iw: window.innerWidth,
+    ih: window.innerHeight,
+    cw: de.clientWidth,
+    ch: de.clientHeight,
+    sw: screen.width,
+    sh: screen.height,
+    sx: vpR(window.scrollX),
+    sy: vpR(window.scrollY),
+    pk: pkShown() ? PK.key : 0
+   };
+   if (vv) {
+    e.vw = vpR(vv.width);
+    e.vh = vpR(vv.height);
+    e.vot = vpR(vv.offsetTop);
+    e.vol = vpR(vv.offsetLeft);
+    e.vpt = vpR(vv.pageTop);
+    e.vs = Math.round(vv.scale * 1e3) / 1e3;
    }
+   if (bar && bar.getClientRects().length) {
+    e.bb = vpR(bar.getBoundingClientRect().bottom);
+    e.dy = parseFloat(bar.getAttribute("data-vvy") || "0") || 0;
+   }
+   if (hd && hd.getClientRects().length) e.ht = vpR(hd.getBoundingClientRect().top);
+   VP.log.push(e);
+   if (VP.log.length > 80) VP.log.splice(0, VP.log.length - 80);
+   try {
+    localStorage.setItem("planer.vvlog", JSON.stringify(VP.log));
+   } catch (x) {}
+   clearTimeout(VP.upT);
+   VP.upT = setTimeout(vpUpload, 5e3);
+  };
+  var vpBusy = function() {
+   return !!(PK.cur || INK || document.querySelector(".pk-turn") || Date.now() - Math.max(PK.lastPen || 0, PK.lastHover || 0) < 1500);
+  };
+  var barsSet = function(dy) {
    document.querySelectorAll(BARS).forEach(function(el) {
     var v = dy ? "0 " + dy + "px" : "";
     if (el.style.translate !== v) el.style.translate = v;
-    el.setAttribute("data-vvy", dy);
+    if (el.getAttribute("data-vvy") !== String(dy)) el.setAttribute("data-vvy", dy);
    });
+  };
+  /* Safari den sichtbaren Ausschnitt neu berechnen lassen: Viewport-Angabe kurz ändern und zurück, dann 1 px hin und zurück scrollen */
+  var vpRefresh = function(why) {
+   var meta = document.querySelector('meta[name="viewport"]');
+   VP.fix++;
+   VP.fixAt = Date.now();
+   vpLog("refresh:" + why);
+   if (!meta) return;
+   if (!VP.meta) VP.meta = meta.getAttribute("content") || "";
+   meta.setAttribute("content", VP.meta + ",minimum-scale=1");
+   requestAnimationFrame(function() {
+    meta.setAttribute("content", VP.meta);
+    var x = window.scrollX, y = window.scrollY, y2 = y > 0 ? y - 1 : y + 1;
+    window.scrollTo(x, y2);
+    requestAnimationFrame(function() {
+     if (Math.abs(window.scrollY - y2) < 2) window.scrollTo(x, y);
+     PK.barsSync();
+    });
+   });
+  };
+  /* Stimmt der Ausschnitt nicht (bei normaler Größe, ohne Tastatur, nicht beim Scrollen), Safari neu rechnen lassen – höchstens alle 4 s,
+     nach drei Versuchen nur noch einmal pro Minute */
+  var vpCheck = function(vv, nb) {
+   var now = Date.now(), ae = document.activeElement;
+   if (Math.abs(vv.scale - 1) > .02 || now - VP.scrollAt < 700 || vpBusy()) return;
+   if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable)) return;
+   var ih = window.innerHeight, odd = Math.abs(vv.offsetTop) > 8 || Math.abs(vv.height - ih) > 24 || Math.abs(nb - ih) > 24 || Math.abs(document.documentElement.clientHeight - ih) > 24;
+   if (!odd) return;
+   if (now - VP.oddAt > 1e4) {
+    VP.oddAt = now;
+    vpLog("odd");
+   }
+   if (now - VP.fixAt > 4e3 && (VP.fix < 3 || now - VP.fixAt > 6e4)) vpRefresh("odd");
+  };
+  var barsSync = function() {
+   PK.vvRaf = 0;
+   var vv = window.visualViewport, bar = document.querySelector(".daybar"), dy = 0, nb = 0;
+   if (vv && pkShown() && bar && bar.getClientRects().length) {
+    var cur = parseFloat(bar.getAttribute("data-vvy") || "0") || 0;
+    nb = bar.getBoundingClientRect().bottom - cur;
+    dy = Math.round(vv.offsetTop + vv.height - nb);
+    if (Math.abs(dy) < 2) dy = 0;
+   }
+   barsSet(dy);
+   if (nb) vpCheck(vv, nb);
   };
   PK.barsSync = function() {
    if (!PK.vvRaf) PK.vvRaf = requestAnimationFrame(barsSync);
   };
-  window.addEventListener("scroll", PK.barsSync, {
+  window.addEventListener("scroll", function() {
+   VP.scrollAt = Date.now();
+   PK.barsSync();
+  }, {
    passive: true
   });
   if (window.visualViewport) {
    window.visualViewport.addEventListener("scroll", PK.barsSync);
    window.visualViewport.addEventListener("resize", PK.barsSync);
   }
+  /* Wechsel zwischen kleinem und großem Display (oder Drehen): alte Verschiebung weg, neu rechnen lassen, mehrmals nachmessen */
+  var vpSwitch = function() {
+   var w = window.innerWidth, h = window.innerHeight, sw = screen.width, sh = screen.height;
+   var big = Math.abs(w - VP.w) > 60 || Math.abs(h - VP.h) > 120 || sw !== VP.sw || sh !== VP.sh;
+   VP.w = w;
+   VP.h = h;
+   VP.sw = sw;
+   VP.sh = sh;
+   if (!big) return;
+   VP.at = Date.now();
+   VP.fix = 0;
+   VP.fixAt = 0;
+   barsSet(0);
+   vpLog("switch");
+   VP.tm.forEach(clearTimeout);
+   VP.tm = [ 150, 600, 1200, 2e3, 3500 ].map(function(ms) {
+    return setTimeout(function() {
+     PK.barsSync();
+     if (ms === 600 || ms === 3500) vpLog("nach " + ms);
+    }, ms);
+   });
+   VP.tm.push(setTimeout(function() {
+    if (!vpBusy()) vpRefresh("switch"); else PK.barsSync();
+   }, 350));
+  };
+  window.addEventListener("resize", vpSwitch);
+  window.addEventListener("orientationchange", vpSwitch);
+  document.addEventListener("visibilitychange", function() {
+   if (!document.hidden) {
+    vpSwitch();
+    PK.barsSync();
+   }
+  });
+  setInterval(function() {
+   if (!document.hidden && pkShown() && !vpBusy()) PK.barsSync();
+  }, 2e3);
+  setTimeout(function() {
+   vpLog("start");
+  }, 4e3);
   /* Umblättern auch von der Kopfzeile und vom Seitenrand aus (12.12.2026, 19:15): wer die obere Ecke greift, landet oft auf Datum/Schaltern.
      Nahe am Seitenrand (äußere 22 %) startet ein waagerechtes oder schräges Wischen dort ebenfalls das Umblättern; Antippen bleibt normal. */
   var hdT = null;
