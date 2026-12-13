@@ -22209,6 +22209,29 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      };
      return;
     }
+    /* Mit dem Stift im Lasso-Modus Habits und Aufgaben verschieben (13.12.2026, ihr Wunsch: „Ja, im Lassomodus klingt gut“) – wie im Editor:
+       anfassen am Symbol bzw. bei Aufgaben am Kästchen und Emoji (links von gx); wer auf dem Text losläuft, kreist ein.
+       Tippen = abhaken, lange drücken = Uhrzeit, anderer Tag, vom Papier nehmen. */
+    var gh = PK.key.charAt(0) === "d" ? pkDragHit(p) : null;
+    if (gh && !(gh.gx != null && p[0] > gh.gx)) {
+     if (PK.lsel) pkLselClear();
+     c.marks = c.marks || {};
+     var gm = PK.mdrag = {
+      id: gh.toggle,
+      p0: p,
+      c0: [ gh.ax, gh.ay ],
+      before: JSON.parse(JSON.stringify(c.marks)),
+      moved: false,
+      t0: Date.now()
+     };
+     gm.lp = setTimeout(function() {
+      if (PK.mdrag !== gm || gm.moved) return;
+      PK.mdrag = null;
+      PK.pid = null;
+      ppTimeDialog(gm.id, PK.key.slice(2));
+     }, 550);
+     return;
+    }
     if (PK.lsel) pkLselClear();
     PK.lasso = [ r1(p[0]), r1(p[1]) ];
     pkSnapTake(part);
