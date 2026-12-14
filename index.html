@@ -2068,6 +2068,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .ppt-row > span { flex: none; width: 54px; font-size: 12px; color: var(--fg-soft); }
 .pp-time .ppt-row input { flex: 1 1 auto; min-width: 0; font-size: 17px; }
 .ppt-row2 { display: flex; justify-content: flex-end; margin-top: -4px; }
+.ppt-tags { display: flex; align-items: flex-start; gap: 8px; }
+.ppt-tags > span { flex: none; width: 54px; font-size: 12px; color: var(--fg-soft); padding-top: 5px; }
+.ppt-tags .tagpick { flex: 1 1 auto; min-width: 0; margin-top: 0; gap: 5px; }
+.ppt-tags .tagpick button { padding: 5px 9px 4px; font-size: 11.5px; }
+.ppt-act { display: flex; gap: 8px; }
+.ppt-act .btn { flex: 1 1 0; }
 .pp-time .pp-off { align-self: stretch; margin-top: 4px; border-top: 1px solid var(--line); padding-top: 12px; border-radius: 0; background: transparent; color: var(--fg-soft); }
 .pswitch { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13.5px; color: var(--fg-soft); cursor: pointer; }
 .pswitch input { width: 18px; height: 18px; margin: 0; accent-color: var(--red); }
@@ -6855,6 +6861,44 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var box = $("#tagPick");
   box.replaceChildren();
   var exp = kindVal() === "ausgabe";
+  var cur = $("#f-tags").value.split(",").map(function(x) {
+   return x.trim();
+  }).filter(Boolean);
+  var low = function(x) {
+   return String(x).toLowerCase();
+  };
+  var hasTag = function(list, t) {
+   return list.some(function(x) {
+    return low(x) === low(t);
+   });
+  };
+  tagPickNames(exp).forEach(function(t) {
+   var b = el("button", null, t);
+   b.type = "button";
+   var tcol = tagColor([ t ]);
+   if (tcol) {
+    var dot = el("i");
+    dot.style.background = tcol;
+    b.prepend(dot);
+   }
+   b.setAttribute("aria-pressed", hasTag(cur, t) ? "true" : "false");
+   b.addEventListener("click", function() {
+    var now = $("#f-tags").value.split(",").map(function(x) {
+     return x.trim();
+    }).filter(Boolean);
+    var k = now.findIndex(function(x) {
+     return low(x) === low(t);
+    });
+    if (k >= 0) now.splice(k, 1); else now.push(t);
+    $("#f-tags").value = now.join(", ");
+    renderTagPick();
+   });
+   box.append(b);
+  });
+  box.hidden = !box.childNodes.length;
+ }
+ /* Vorschläge für Tags (meistbenutzte + config/tags.suggest, höchstens 12) – im Formular und im Papier-Dialog (14.12.2026) */
+ function tagPickNames(exp) {
   var cnt = exp ? {
    Abo: 0
   } : {};
@@ -6870,9 +6914,6 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   S.series.forEach(function(sr) {
    if ((sr.kind === "ausgabe") === exp) add(sr.tags);
   });
-  var cur = $("#f-tags").value.split(",").map(function(x) {
-   return x.trim();
-  }).filter(Boolean);
   var low = function(x) {
    return String(x).toLowerCase();
   };
@@ -6919,30 +6960,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    }
    if (list.length < 12) list.push(p);
   });
-  list.forEach(function(t) {
-   var b = el("button", null, t);
-   b.type = "button";
-   var tcol = tagColor([ t ]);
-   if (tcol) {
-    var dot = el("i");
-    dot.style.background = tcol;
-    b.prepend(dot);
-   }
-   b.setAttribute("aria-pressed", hasTag(cur, t) ? "true" : "false");
-   b.addEventListener("click", function() {
-    var now = $("#f-tags").value.split(",").map(function(x) {
-     return x.trim();
-    }).filter(Boolean);
-    var k = now.findIndex(function(x) {
-     return low(x) === low(t);
-    });
-    if (k >= 0) now.splice(k, 1); else now.push(t);
-    $("#f-tags").value = now.join(", ");
-    renderTagPick();
-   });
-   box.append(b);
-  });
-  box.hidden = !box.childNodes.length;
+  return list;
  }
  var RDAYS = [ 1, 2, 3, 4, 5, 6, 0 ];
  function repKindOk(k) {
@@ -7807,21 +7825,25 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     skip: sk,
     updatedAt: isoNow()
    });
-  } else {
-   var ch = kids(S.editing), up = it.parent && S.items.has(it.parent) ? it.parent : null, did = S.editing;
-   p = Promise.all(ch.map(function(c) {
-    return S.db.doc("items/" + c.id).update({
-     parent: up,
-     updatedAt: isoNow()
-    });
-   })).then(function() {
-    return S.db.doc("items/" + did).delete();
-   }).then(function() {
-    if (ch.length) toast(ch.length + (ch.length === 1 ? " Unterpunkt hängt" : " Unterpunkte hängen") + " jetzt eine Ebene höher.");
-   });
-  }
+  } else p = delItem(S.editing);
   p.then(closeSheet).catch(function(err) {
    formMsg(errText(err));
+  });
+ }
+ /* Einzel-Eintrag löschen; Unterpunkte rutschen eine Ebene höher (aus del(), seit 14.12.2026 auch vom Papier aus) */
+ function delItem(did) {
+  var it = S.items.get(did);
+  if (!it || !S.db) return Promise.resolve();
+  var ch = kids(did), up = it.parent && S.items.has(it.parent) ? it.parent : null;
+  return Promise.all(ch.map(function(c) {
+   return S.db.doc("items/" + c.id).update({
+    parent: up,
+    updatedAt: isoNow()
+   });
+  })).then(function() {
+   return S.db.doc("items/" + did).delete();
+  }).then(function() {
+   if (ch.length) toast(ch.length + (ch.length === 1 ? " Unterpunkt hängt" : " Unterpunkte hängen") + " jetzt eine Ebene höher.");
   });
  }
  function delSeries() {
@@ -17678,10 +17700,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ctx.translate(hx, hy);
    ctx.scale(hk, hk);
    if (t.done) ctx.globalAlpha = .5;
-   hd.strokes.forEach(function(st) {
+   /* Mit Tag: Schrift in der Tag-Farbe wie gedruckte Aufgaben (14.12.2026, ihr Wunsch); ohne Tag bleibt ihre eigene Tinte */
+   var hs = tagColor(t.tags) ? ppHwInk(hd, col) : hd.strokes;
+   hs.forEach(function(st) {
     if (st.t === "m") inkStroke(ctx, st);
    });
-   hd.strokes.forEach(function(st) {
+   hs.forEach(function(st) {
     if (st.t !== "m") inkStroke(ctx, st);
    });
    ctx.restore();
@@ -17738,6 +17762,26 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ink: h.ink
   });
   return d && d.w > 0 && d.h > 0 && Array.isArray(d.strokes) ? d : null;
+ }
+ /* Striche einer Handschrift-Aufgabe in der Tag-Farbe (Textmarker bleibt, Effekt-Tinte wird zur schlichten Tag-Farbe); gemerkt je Daten und Farbe */
+ var PP_HWC = typeof WeakMap === "function" ? new WeakMap : null;
+ function ppHwInk(hd, col) {
+  var c = PP_HWC && PP_HWC.get(hd);
+  if (c && c.col === col) return c.strokes;
+  var out = hd.strokes.map(function(st) {
+   if (!st || st.t === "m") return st;
+   var n = Object.assign({}, st, {
+    c: col
+   });
+   delete n.x;
+   delete n._fx;
+   return n;
+  });
+  if (PP_HWC) PP_HWC.set(hd, {
+   col: col,
+   strokes: out
+  });
+  return out;
  }
  function ppHwSig(todos) {
   return todos.map(function(t) {
@@ -17993,7 +18037,28 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    });
   });
  }
- /* Lange drücken auf eine Aufgabe oder ein Habit: Uhrzeit, anderer Tag, heute vom Papier nehmen */
+ /* Tags vom Papier aus setzen (14.12.2026): Einzel-Einträge direkt, Wiederholungen an der Serie */
+ function ppSetTags(id, tags) {
+  var it = getEntry(id);
+  if (!it || !S.db) return Promise.resolve();
+  var u = {
+   tags: tags,
+   updatedAt: isoNow()
+  };
+  return S.db.doc(it.isOcc ? "series/" + it.sid : "items/" + id).update(u);
+ }
+ /* Dieses Mal einer Wiederholung überspringen – wie „Diesmal überspringen“ im Formular (skip[Datum] = true) */
+ function ppSkip(id) {
+  var it = getEntry(id);
+  if (!it || !it.isOcc || !S.db) return Promise.resolve();
+  var sk = {};
+  sk[it.date] = true;
+  return S.db.doc("series/" + it.sid).update({
+   skip: sk,
+   updatedAt: isoNow()
+  });
+ }
+ /* Lange drücken auf eine Aufgabe oder ein Habit: Uhrzeit, anderer Tag, Tags, überspringen/löschen, heute vom Papier nehmen */
  function ppTimeDialog(id, ds, after) {
   var it = getEntry(id);
   if (!it) return;
@@ -18044,6 +18109,73 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (din.value && din.value !== it.date) run(ppSetDate(id, din.value), nm + " steht jetzt am " + shortDate(din.value) + ".");
   }));
   box.append(r2);
+  /* Tags = Farbe (14.12.2026, ihr Wunsch: Handschrift-Aufgaben in die Farben der Tags). Antippen = dieser Tag kommt nach vorn und gibt die Farbe,
+     ein gesetzter Tag nochmal angetippt = weg. Bei Wiederholungen gilt es für die ganze Serie (wie im Formular). */
+  if (it.kind === "aufgabe" || it.kind === "habit") {
+   var rt = el("div", "ppt-tags"), tp = el("div", "tagpick"), tg = (it.tags || []).slice();
+   var lowT = function(x) {
+    return String(x).toLowerCase();
+   };
+   var tagIdx = function(t) {
+    return tg.findIndex(function(x) {
+     return lowT(x) === lowT(t);
+    });
+   };
+   var names = tagPickNames(false);
+   tg.slice().reverse().forEach(function(t) {
+    if (!names.some(function(x) {
+     return lowT(x) === lowT(t);
+    })) names.unshift(t);
+   });
+   var drawTags = function() {
+    tp.replaceChildren();
+    names.forEach(function(t) {
+     var b = el("button", null, t), tc = tagColor([ t ]);
+     b.type = "button";
+     if (tc) {
+      var dot = el("i");
+      dot.style.background = tc;
+      b.prepend(dot);
+     }
+     b.setAttribute("aria-pressed", tagIdx(t) >= 0 ? "true" : "false");
+     b.addEventListener("click", function() {
+      var k = tagIdx(t);
+      if (k >= 0) tg.splice(k, 1); else tg.unshift(t);
+      drawTags();
+      ppSetTags(id, tg.slice()).then(function() {
+       if (after) after();
+      }).catch(function(e) {
+       toast(errText(e));
+      });
+     });
+     tp.append(b);
+    });
+   };
+   drawTags();
+   rt.append(el("span", null, "Tags"), tp);
+   box.append(rt);
+  }
+  /* Überspringen und Löschen auch vom Papier aus (14.12.2026, ihre Fragen: „Wie kann ich im Papierplanermodus Aufgaben oder Habits überspringen?“,
+     „löschen kann ich auch keine Aufgabe“) – wie im Formular: Wiederholungen überspringen (skip[Tag]), Einzel-Einträge löschen; je zweimal tippen */
+  var ra = el("div", "ppt-act");
+  var armBtn = function(text, sure, fn) {
+   var b = btn("btn", text, function() {
+    if (!b.classList.contains("danger")) {
+     b.classList.add("danger");
+     b.textContent = sure;
+     return;
+    }
+    fn();
+   });
+   return b;
+  };
+  if (it.isOcc && !it.done) ra.append(armBtn("⏭ Überspringen", "Wirklich überspringen?", function() {
+   run(ppSkip(id), nm + " ist diesmal übersprungen." + (nextOnly(S.series.get(it.sid)) ? " Das nächste Mal steht wieder im Planer." : ""));
+  }));
+  if (!it.isOcc) ra.append(armBtn("🗑 Löschen", "Wirklich löschen?", function() {
+   run(delItem(id), nm + " ist gelöscht.");
+  }));
+  if (ra.childNodes.length) box.append(ra);
   box.append(btn("btn pp-off", "📄 Heute vom Papier nehmen", function() {
    run(ppSetOff(id, ds, true), nm + " steht heute nur in der Tagesansicht. Zurück aufs Papier: im Eintrag den Haken setzen.");
   }));
