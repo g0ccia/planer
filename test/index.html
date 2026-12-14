@@ -1998,7 +1998,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-lbar:not(.pk-ibar) { flex-wrap: wrap; justify-content: center; }
 .pk-lbar:not(.pk-ibar) .pk-lbl0 { flex: 1 1 100%; text-align: center; }
 .pk-lb[hidden] { display: none; }
-@media (max-width: 480px) { .pk-lbar:not(.pk-ibar) { gap: 6px; padding: 8px; } .pk-lbar:not(.pk-ibar) .pk-lb { padding: 0 9px; font-size: 12.5px; } }
+@media (max-width: 480px) { .pk-lbar:not(.pk-ibar) { gap: 5px; padding: 7px; } .pk-lbar:not(.pk-ibar) .pk-lb { padding: 0 8px; font-size: 12px; height: 32px; } }
 .pk-lb { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: 500 13px Lora, Georgia, serif; touch-action: manipulation; white-space: nowrap; }
 .pk-lb.danger { color: #A3342C; border-color: rgba(163, 52, 44, 0.45); }
 .pk-more { margin-left: auto; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: italic 400 12.5px Lora, Georgia, serif; touch-action: manipulation; }
@@ -2062,6 +2062,23 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .ppt-tags .tagpick button { padding: 5px 9px 4px; font-size: 11.5px; }
 .ppt-act { display: flex; gap: 8px; }
 .ppt-act .btn { flex: 1 1 0; }
+.viewsw #vHaft { padding: 3px 6px 2px; font-size: 12px; letter-spacing: 0; }
+.hn-prev { align-self: center; max-width: 100%; max-height: 130px; object-fit: contain; border-radius: 4px; box-shadow: 0 2px 8px var(--shadow); transform: rotate(-1deg); }
+.hn-quick { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-top: -4px; }
+.hn-quick .btn { padding: 6px 10px; font-size: 13px; }
+.hn-list { width: min(420px, 100%); max-height: calc(100vh - 32px); }
+.hn-rows { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: min(62vh, 560px); margin: 0 -4px; padding: 2px 4px; }
+.hn-row { display: flex; align-items: stretch; gap: 6px; }
+.hn-go { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); padding: 6px; font: inherit; }
+.hn-go img { flex: none; width: 96px; height: 60px; object-fit: contain; border-radius: 4px; background: #FBE9A0; }
+.hn-row.bm .hn-go img { object-fit: cover; object-position: top; background: #F4EBDD; }
+.hn-noimg { flex: none; width: 96px; height: 60px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: #FBE9A0; font-size: 22px; }
+.hn-row.bm .hn-noimg { background: #F4EBDD; }
+.hn-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; line-height: 1.3; }
+.hn-tx b { font-weight: 600; }
+.hn-on { font-size: 12px; color: var(--red); }
+.hn-on.old { color: var(--fg-soft); }
+.hn-more { flex: none; width: 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg-soft); font-size: 18px; line-height: 1; }
 .pp-time .pp-off { align-self: stretch; margin-top: 4px; border-top: 1px solid var(--line); padding-top: 12px; border-radius: 0; background: transparent; color: var(--fg-soft); }
 .pswitch { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13.5px; color: var(--fg-soft); cursor: pointer; }
 .pswitch input { width: 18px; height: 18px; margin: 0; accent-color: var(--red); }
@@ -2094,6 +2111,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
         <button type="button" id="vWeek" aria-pressed="false">Woche</button>
         <button type="button" id="vMonth" aria-pressed="false">Monat</button>
         <button type="button" id="vYear" aria-pressed="false" hidden>Jahr</button>
+        <button type="button" id="vHaft" aria-pressed="false" aria-label="Haftnotizen und Lesezeichen" title="Haftnotizen und Lesezeichen" hidden>📌</button>
       </div>
     </div>
     <div class="mlist" id="moneyList" aria-label="Ausgaben an diesem Tag, einzeln" hidden></div>
@@ -3758,6 +3776,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   $("#vMonth").setAttribute("aria-pressed", mo && !(bk && PK.year) ? "true" : "false");
   $("#vYear").setAttribute("aria-pressed", mo && bk && PK.year ? "true" : "false");
   $("#vYear").hidden = !bk;
+  $("#vHaft").hidden = !bk;
   $("#vPaper").hidden = bk;
   $("#tally").disabled = mo;
   var list = S.loaded && v === "day" ? itemsFor(S.date) : [];
@@ -6638,6 +6657,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   return "Das hat nicht geklappt. Versuch es gleich noch einmal.";
  }
  function toggle(id) {
+  /* Kopie einer Haftnotiz auf der Tagesseite antippen = zur Stelle springen, wo sie geschrieben wurde */
+  if (typeof id === "string" && id.slice(0, 3) === "hn:") {
+   hnGo(id.slice(3));
+   return;
+  }
   if (!S.db || S.pending.has(id)) return;
   var it = getEntry(id);
   if (!it) return;
@@ -13525,7 +13549,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  /* Eine eingekreiste Auswahl gewinnt vor den Papier-Symbolen darunter: in den Rahmen tippen und ziehen verschiebt immer die Auswahl. */
  function inkInLsel(pt) {
   var b = INK.lsel && inkLassoBox(INK.lsel);
-  return !!b && pt[0] >= b.x0 && pt[0] <= b.x1 && pt[1] >= b.y0 && pt[1] <= b.y1;
+  return !!b && (pt[0] >= b.x0 && pt[0] <= b.x1 && pt[1] >= b.y0 && pt[1] <= b.y1 || !!lxHit(b, pt, INK.k, 0));
  }
  function inkImgUnder(pt) {
   var so = INK.sel != null ? INK.imgs[INK.sel] : null;
@@ -15008,7 +15032,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  /* Füller: Federkante schräg (30°), Strich je nach Richtung dünner oder breiter, sanft geglättet */
  var INK_NIB = -Math.PI / 6;
  function inkNib(s, dx, dy, prev) {
-  var tgt = dx || dy ? s.s * (.42 + .58 * Math.abs(Math.sin(Math.atan2(dy, dx) - INK_NIB))) : prev == null ? s.s * .7 : prev;
+  /* ra = mit dem Lasso gedreht (Grad): die Feder bleibt so schräg wie beim Schreiben */
+  var tgt = dx || dy ? s.s * (.42 + .58 * Math.abs(Math.sin(Math.atan2(dy, dx) - INK_NIB - (s.ra || 0) * Math.PI / 180))) : prev == null ? s.s * .7 : prev;
   return prev == null ? tgt : prev + (tgt - prev) * .4;
  }
  function inkFountain(ctx, s) {
@@ -15077,6 +15102,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }
   if (!i) return s.s * .3;
   var dx = p[2 * i] - p[2 * i - 2], dy = p[2 * i + 1] - p[2 * i - 1], d = Math.hypot(dx, dy) || 1;
+  if (s.ra) {
+   /* Mit dem Lasso gedreht: Ab- und Aufstriche wie beim Schreiben */
+   var ar = -s.ra * Math.PI / 180, ndy = dx * Math.sin(ar) + dy * Math.cos(ar);
+   dy = ndy;
+  }
   var dir = (1 + dy / d) / 2, sp = Math.exp(-d / (.8 + .3 * s.s));
   raw = s.s * (.14 + .86 * Math.min(1, .72 * dir * dir + .28 * sp + .06));
   if (i < 4) raw *= .45 + .55 * i / 4;
@@ -15244,6 +15274,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    p: p,
    t: s.t,
    w: s.w,
+   ra: s.ra,
    _fx: 1
   });
   var W = inkWidths(s), i, j;
@@ -15499,6 +15530,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    var hs = [];
    INK.paper.lay = ppTpl(g, INK.paper.ds, INK.w, INK.h, hs, INK.pages[INK.pi].marks);
    INK.paper.hits = hs;
+   pkHnBg(g, INK.strokes, INK.w, true);
   } : null, INK.pdf ? "" : INK.pages[INK.pi].tone);
   if (INKP.tool === "img" && INK.sel != null && INK.imgs[INK.sel]) inkSelDraw(ctx, INK.imgs[INK.sel]);
   if (INKP.tool === "lasso" && (INK.lsel || INK.lasso)) inkLassoDraw(ctx);
@@ -15559,7 +15591,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   } else if (a.a === "add") {
    var k = INK.strokes.lastIndexOf(a.s);
    if (k >= 0) INK.strokes.splice(k, 1);
-  } else if (a.a === "bulk") inkBulkSet(a.sb, a.ib, a.mb); else if (a.a === "move") inkLassoSet(a, a.b); else if (a.a === "color") a.s.forEach(function(x, k) {
+  } else if (a.a === "bulk") inkBulkSet(a.sb, a.ib, a.mb); else if (a.a === "move") inkLassoSet(a, a.b); else if (a.a === "xf") lxSet(a.s, a.im.map(function(i) {
+   return INK.imgs[i] || null;
+  }), a.b); else if (a.a === "color") a.s.forEach(function(x, k) {
    inkSetTok(x, a.b[k]);
   }); else if (a.a === "marks") INK.pages[INK.pi].marks = JSON.parse(JSON.stringify(a.b)); else for (var j = a.list.length - 1; j >= 0; j--) INK.strokes.splice(Math.min(a.list[j].i, INK.strokes.length), 0, a.list[j].s);
   INK.redo.push(a);
@@ -15573,7 +15607,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (a.a === "img") {
    INK.imgs = inkImgsClone(a.after);
    INK.sel = null;
-  } else if (a.a === "add") INK.strokes.push(a.s); else if (a.a === "bulk") inkBulkSet(a.sa, a.ia, a.ma); else if (a.a === "move") inkLassoSet(a, a.f); else if (a.a === "color") a.s.forEach(function(x) {
+  } else if (a.a === "add") INK.strokes.push(a.s); else if (a.a === "bulk") inkBulkSet(a.sa, a.ia, a.ma); else if (a.a === "move") inkLassoSet(a, a.f); else if (a.a === "xf") lxSet(a.s, a.im.map(function(i) {
+   return INK.imgs[i] || null;
+  }), a.f); else if (a.a === "color") a.s.forEach(function(x) {
    inkSetTok(x, a.f);
   }); else if (a.a === "marks") INK.pages[INK.pi].marks = JSON.parse(JSON.stringify(a.f)); else a.list.forEach(function(x) {
    var k = INK.strokes.indexOf(x.s);
@@ -15940,7 +15976,17 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    }
    if (INKP.tool === "lasso") {
     if (e.pointerType === "touch" && palm(e)) return;
-    var lp = inkPt(e), lbx = INK.lsel && inkLassoBox(INK.lsel);
+    var lp = inkPt(e), lbx = INK.lsel && inkLassoBox(INK.lsel), lxh = lxHit(lbx, lp, INK.k, 0);
+    if (lxh) {
+     INK.pid = e.pointerId;
+     try {
+      cv.setPointerCapture(e.pointerId);
+     } catch (x) {}
+     INK.ldrag = {
+      xf: lxStart(lxh, lbx, lp, INK.lsel.s, inkLassoImgs(INK.lsel), INK.k, 0)
+     };
+     return;
+    }
     if (lbx && lp[0] >= lbx.x0 && lp[0] <= lbx.x1 && lp[1] >= lbx.y0 && lp[1] <= lbx.y1) {
      INK.pid = e.pointerId;
      try {
@@ -16364,6 +16410,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     if (s.t) o.t = s.t;
     if (s.w) o.w = s.w;
     if (s.x) o.x = s.x;
+    if (s.ra) o.ra = s.ra;
+    if (s.hn) o.hn = s.hn;
     return o;
    })
   };
@@ -16637,7 +16685,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var parts = [];
   if (ss.length) parts.push(ss.length === 1 ? "1 Strich" : ss.length + " Striche");
   if (ii.length) parts.push(ii.length === 1 ? "1 Bild" : ii.length + " Bilder");
-  inkMsg(parts.join(" und ") + " ausgewählt. Ziehen = verschieben, Farbe = umfärben; unten kopieren, als Aufgabe anlegen oder löschen.");
+  inkMsg(parts.join(" und ") + " ausgewählt. Ziehen = verschieben, Kreis = drehen, Ecke = Größe, Farbe = umfärben; unten kopieren, als Aufgabe anlegen oder löschen.");
  }
  /* Farbe der eingekreisten Schrift ändern (06.12.2026, ihr Wunsch): Lasso-Auswahl, dann eine Farbe antippen */
  function inkLassoColor(col) {
@@ -16981,6 +17029,224 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (INK) inkMsg("Die Aufgabe ließ sich nicht anlegen.");
   });
  }
+ /* Lasso: drehen und Größe ändern (14.12.2026, 21:28, ihr Wunsch: „Wenn ich was mit Lasso einkreise, wäre es auch gut, wenn ich’s drehen und
+    die Größe ändern könnte“). Zwei Griffe am Auswahlrahmen: Kreis über der Mitte = drehen (um die Mitte, rastet bei 0/90/180° ein),
+    Punkt an der Ecke unten rechts = Größe (Seitenverhältnis bleibt, die Ecke oben links bleibt stehen). Striche: Punkte, Strichbreite und ra
+    (Drehung in Grad, damit Füller und Pinsel ihre dicken und dünnen Stellen behalten); Bilder und Sticker: Lage, Größe, Drehung.
+    Genutzt vom Papierbuch und vom Editor; Rückgängig über die Aktion „xf“ (Lage vorher/nachher). */
+ function lxDeg(d) {
+  d = (d % 360 + 540) % 360 - 180;
+  d = Math.round(d * 10) / 10;
+  if (d <= -180) d += 360;
+  return Math.abs(d) < .05 ? 0 : d;
+ }
+ function lxGeo(strokes, imgs) {
+  return {
+   s: strokes.map(function(st) {
+    return {
+     p: st.p.slice(),
+     s: st.s,
+     ra: st.ra || 0
+    };
+   }),
+   im: imgs.map(function(im) {
+    return im ? {
+     x: im.x,
+     y: im.y,
+     w: im.w,
+     h: im.h,
+     r: im.r || 0
+    } : null;
+   })
+  };
+ }
+ function lxSet(strokes, imgs, g) {
+  strokes.forEach(function(st, k) {
+   var o = g.s[k];
+   if (!o) return;
+   st.p = o.p.slice();
+   st.s = o.s;
+   if (o.ra) st.ra = o.ra; else delete st.ra;
+   INK_BW.delete(st);
+  });
+  imgs.forEach(function(im, k) {
+   var o = g.im[k];
+   if (!im || !o) return;
+   im.x = o.x;
+   im.y = o.y;
+   im.w = o.w;
+   im.h = o.h;
+   if (o.r) im.r = o.r; else delete im.r;
+  });
+ }
+ /* Erst um (ax, ay) vergrößern, dann um (cx, cy) drehen */
+ function lxFn(t) {
+  var a = (t.deg || 0) * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), k = t.k || 1;
+  return function(x, y) {
+   x = t.ax + (x - t.ax) * k;
+   y = t.ay + (y - t.ay) * k;
+   var dx = x - t.cx, dy = y - t.cy;
+   return [ t.cx + dx * co - dy * si, t.cy + dx * si + dy * co ];
+  };
+ }
+ function lxApply(strokes, imgs, g, t) {
+  var f = lxFn(t), k = t.k || 1, dg = t.deg || 0;
+  strokes.forEach(function(st, j) {
+   var o = g.s[j];
+   if (!o) return;
+   var p = new Array(o.p.length);
+   for (var i = 0; i + 1 < o.p.length; i += 2) {
+    var q = f(o.p[i], o.p[i + 1]);
+    p[i] = r1(q[0]);
+    p[i + 1] = r1(q[1]);
+   }
+   st.p = p;
+   st.s = Math.max(.3, Math.round(o.s * k * 100) / 100);
+   var ra = lxDeg(o.ra + dg);
+   if (ra) st.ra = ra; else delete st.ra;
+   INK_BW.delete(st);
+  });
+  imgs.forEach(function(im, j) {
+   var o = g.im[j];
+   if (!im || !o) return;
+   var c = f(o.x + o.w / 2, o.y + o.h / 2), w = o.w * k, h = o.h * k, r = lxDeg(o.r + dg);
+   im.w = r1(w);
+   im.h = r1(h);
+   im.x = r1(c[0] - w / 2);
+   im.y = r1(c[1] - h / 2);
+   if (r) im.r = r; else delete im.r;
+  });
+ }
+ /* Griffe: Drehkreis über der Mitte (liegt die Auswahl ganz oben, darunter), Größe an der Ecke unten rechts */
+ function lxKnobs(b, k, minY) {
+  var d = 28 / k, cx = (b.x0 + b.x1) / 2, up = b.y0 - d >= (minY || 0) + 12 / k;
+  return {
+   rot: [ cx, up ? b.y0 - d : b.y1 + d ],
+   rotE: [ cx, up ? b.y0 : b.y1 ],
+   size: [ b.x1, up ? b.y1 : b.y0 ],
+   up: up
+  };
+ }
+ function lxHit(b, p, k, minY) {
+  if (!b) return null;
+  var kn = lxKnobs(b, k, minY), r = 20 / k;
+  if (Math.hypot(p[0] - kn.rot[0], p[1] - kn.rot[1]) <= r) return "rot";
+  if (Math.hypot(p[0] - kn.size[0], p[1] - kn.size[1]) <= r) return "size";
+  return null;
+ }
+ function lxStart(h, b, p0, strokes, imgs, k, minY) {
+  var kn = lxKnobs(b, k, minY);
+  return {
+   h: h,
+   p0: p0,
+   b: b,
+   kn: kn,
+   cx: (b.x0 + b.x1) / 2,
+   cy: (b.y0 + b.y1) / 2,
+   g: lxGeo(strokes, imgs),
+   t: null,
+   moved: false
+  };
+ }
+ function lxMove(d, p, strokes, imgs) {
+  var t;
+  if (d.h === "rot") {
+   var deg = lxDeg((Math.atan2(p[1] - d.cy, p[0] - d.cx) - Math.atan2(d.p0[1] - d.cy, d.p0[0] - d.cx)) * 180 / Math.PI), sn = Math.round(deg / 90) * 90;
+   if (Math.abs(deg - sn) < 4) deg = lxDeg(sn);
+   t = {
+    k: 1,
+    deg: deg,
+    ax: d.cx,
+    ay: d.cy,
+    cx: d.cx,
+    cy: d.cy
+   };
+  } else {
+   /* Fester Punkt = die gegenüberliegende Ecke; Maß = wie weit der Griff entlang der Diagonale gezogen ist */
+   var ax = d.b.x0, ay = d.kn.up ? d.b.y0 : d.b.y1, vx = d.kn.size[0] - ax, vy = d.kn.size[1] - ay, L = vx * vx + vy * vy;
+   var k0 = L ? ((d.p0[0] - ax) * vx + (d.p0[1] - ay) * vy) / L : 1, k1 = L ? ((p[0] - ax) * vx + (p[1] - ay) * vy) / L : 1;
+   t = {
+    k: Math.max(.15, Math.min(6, k1 / Math.max(.2, k0))),
+    deg: 0,
+    ax: ax,
+    ay: ay,
+    cx: ax,
+    cy: ay
+   };
+  }
+  if (Math.abs(t.k - 1) > .004 || t.deg) d.moved = true;
+  d.t = t;
+  lxApply(strokes, imgs, d.g, t);
+ }
+ /* Rahmen mit Griffen; während des Ziehens der gedrehte bzw. vergrößerte Rahmen vom Anfang */
+ function lxDraw(ctx, b, k, d, col, minY) {
+  if (!b) return;
+  var kn = d ? d.kn : lxKnobs(b, k, minY), pts = [ [ b.x0, b.y0 ], [ b.x1, b.y0 ], [ b.x1, b.y1 ], [ b.x0, b.y1 ] ], rot = kn.rot, rotE = kn.rotE, sz = kn.size;
+  if (d && d.t) {
+   var f = lxFn(d.t), tf = function(q) {
+    return f(q[0], q[1]);
+   };
+   pts = pts.map(tf);
+   rot = tf(rot);
+   rotE = tf(rotE);
+   sz = tf(sz);
+  }
+  ctx.save();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1.4 / k;
+  ctx.setLineDash([ 5 / k, 4 / k ]);
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (var i = 1; i < 4; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineWidth = 1.5 / k;
+  ctx.beginPath();
+  ctx.moveTo(rotE[0], rotE[1]);
+  ctx.lineTo(rot[0], rot[1]);
+  ctx.stroke();
+  ctx.fillStyle = "#FFFDFA";
+  ctx.beginPath();
+  ctx.arc(rot[0], rot[1], 10 / k, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.stroke();
+  var er = 5 / k, ea = -.3 * Math.PI;
+  ctx.beginPath();
+  ctx.arc(rot[0], rot[1], er, ea, ea + 1.55 * Math.PI);
+  ctx.stroke();
+  var hx = rot[0] + er * Math.cos(ea), hy = rot[1] + er * Math.sin(ea);
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(hx + 3.2 / k, hy - .4 / k);
+  ctx.lineTo(hx - 1.2 / k, hy - 3.4 / k);
+  ctx.lineTo(hx - 1 / k, hy + 2.4 / k);
+  ctx.closePath();
+  ctx.fill();
+  /* Größe: Punkt mit kleinem Doppelpfeil */
+  ctx.fillStyle = "#FFFDFA";
+  ctx.beginPath();
+  ctx.arc(sz[0], sz[1], 8.5 / k, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.stroke();
+  var u = 3.6 / k, sg = kn.up ? 1 : -1;
+  ctx.beginPath();
+  ctx.moveTo(sz[0] - u, sz[1] - u * sg);
+  ctx.lineTo(sz[0] + u, sz[1] + u * sg);
+  ctx.moveTo(sz[0] + u, sz[1] + u * sg - 2.4 / k * sg);
+  ctx.lineTo(sz[0] + u, sz[1] + u * sg);
+  ctx.lineTo(sz[0] + u - 2.4 / k, sz[1] + u * sg);
+  ctx.moveTo(sz[0] - u, sz[1] - u * sg + 2.4 / k * sg);
+  ctx.lineTo(sz[0] - u, sz[1] - u * sg);
+  ctx.lineTo(sz[0] - u + 2.4 / k, sz[1] - u * sg);
+  ctx.stroke();
+  ctx.restore();
+ }
+ function inkLassoImgs(sel) {
+  return sel.im.map(function(i) {
+   return INK.imgs[i] || null;
+  });
+ }
  function inkLassoBox(sel) {
   var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   var add = function(x, y, r) {
@@ -17025,6 +17291,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function inkLassoMove(pt) {
   var d = INK.ldrag, sel = INK.lsel;
   if (!d || !sel) return;
+  if (d.xf) {
+   lxMove(d.xf, pt, sel.s, inkLassoImgs(sel));
+   if (!d.raf) d.raf = requestAnimationFrame(function() {
+    d.raf = 0;
+    if (INK) inkDraw();
+   });
+   return;
+  }
   if (!d.o) d.o = {
    s: sel.s.map(function(s) {
     return s.p.slice();
@@ -17059,6 +17333,22 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var d = INK.ldrag, sel = INK.lsel;
   INK.ldrag = null;
   if (d && d.raf) cancelAnimationFrame(d.raf);
+  if (d && d.xf) {
+   if (sel && d.xf.moved) {
+    INK.undo.push({
+     a: "xf",
+     s: sel.s.slice(),
+     im: sel.im.slice(),
+     b: d.xf.g,
+     f: lxGeo(sel.s, inkLassoImgs(sel))
+    });
+    INK.redo = [];
+    INK.changed = true;
+   }
+   inkDraw();
+   renderInkTools();
+   return;
+  }
   if (d && d.o && sel && (Math.abs(d.dx) > .05 || Math.abs(d.dy) > .05)) {
    INK.undo.push({
     a: "move",
@@ -17107,16 +17397,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var f = INK.dpr * INK.k;
   ctx.setTransform(f, 0, 0, f, 0, 0);
   if (INK.lasso) inkLassoPath(ctx, INK.lasso);
-  var b = INK.lsel && inkLassoBox(INK.lsel);
+  var xd = INK.ldrag && INK.ldrag.xf, b = xd ? xd.b : INK.lsel && inkLassoBox(INK.lsel);
   if (!b) return;
-  ctx.save();
-  ctx.fillStyle = "rgba(91, 123, 196, 0.08)";
-  ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-  ctx.strokeStyle = "#5B7BC4";
-  ctx.lineWidth = 1.5 / INK.k;
-  ctx.setLineDash([ 6 / INK.k, 4 / INK.k ]);
-  ctx.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-  ctx.restore();
+  if (!xd) {
+   ctx.save();
+   ctx.fillStyle = "rgba(91, 123, 196, 0.08)";
+   ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+   ctx.restore();
+  }
+  lxDraw(ctx, b, INK.k, xd, "#5B7BC4", 0);
  }
  /* Papierplaner (seit 06.12.2026, Vanessas Wunsch „so ähnlich wie Penbook“): Tagesseite auf Creme-Papier mit Zeitleiste 6–24 Uhr,
     Terminen in Tag-Farben, Fahrten als Strich, Aktivitäten (Gassi …) am Rand, Schlaf aus Oura, To-dos mit „Auf den Papierplaner“
@@ -17517,8 +17806,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var z = small ? .74 : 1, fs = 18 * s * z, lh = 15.5 * s * z, bs = 11 * s * z, col = ppTagInk(t.tags), hd = ppHwData(t), lines = [], tw = 0, hk = 1, hh = 0;
   if (hd) {
    /* Handschrift-Aufgabe (13.12.2026, ihre Idee: „Lasso Text zu Aufgabe – vielleicht einfach nur ein Kästchen davor dran, dass man abhaken kann?“):
-      ihre eigene Schrift mit Kästchen statt Druckschrift, höchstens so breit wie die Spalte */
-   hk = Math.min(1.25, Math.max(40 * s, w - bs - 9 * s) / hd.w, (small ? 22 : 34) * s / hd.h);
+      ihre eigene Schrift mit Kästchen statt Druckschrift, höchstens so breit wie die Spalte.
+      Immer etwa gleich groß (14.12.2026, ihre Frage: „kann es dann immer ungefähr die gleiche Größe haben egal wie groß oder klein ich schreibe?“):
+      gemessen an der mittleren Strichhöhe (wie beim Verschieben ins Journal) statt am ganzen eingekreisten Kasten – so bleiben auch zwei Zeilen lesbar. */
+   hk = ppHwFit(hd, w - bs - 9 * s, s, small);
    tw = hd.w * hk;
    hh = hd.h * hk;
   } else {
@@ -17546,7 +17837,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ctx.scale(hk, hk);
    if (t.done) ctx.globalAlpha = .5;
    /* Mit Tag: Schrift in der Tag-Farbe wie gedruckte Aufgaben (14.12.2026, ihr Wunsch); ohne Tag bleibt ihre eigene Tinte */
-   var hs = tagColor(t.tags) ? ppHwInk(hd, col) : hd.strokes;
+   var hs = ppHwWeight(tagColor(t.tags) ? ppHwInk(hd, col) : hd.strokes, hk);
    hs.forEach(function(st) {
     if (st.t === "m") inkStroke(ctx, st);
    });
@@ -17599,6 +17890,55 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   return rowH;
  }
+ /* Mittlere Strichhöhe (Median) einer eingekreisten Schrift; null bei weniger als drei Strichen. Gemerkt je Daten. */
+ var PP_HWM = typeof WeakMap === "function" ? new WeakMap : null;
+ function ppHwMid(hd) {
+  if (PP_HWM && PP_HWM.has(hd)) return PP_HWM.get(hd);
+  var hs = [];
+  (hd.strokes || []).forEach(function(st) {
+   if (!st || st.t === "m" || !Array.isArray(st.p)) return;
+   var a = Infinity, b = -Infinity;
+   for (var i = 1; i < st.p.length; i += 2) {
+    a = Math.min(a, st.p[i]);
+    b = Math.max(b, st.p[i]);
+   }
+   if (b - a > .5) hs.push(b - a);
+  });
+  hs.sort(function(a, b) {
+   return a - b;
+  });
+  var m = hs.length >= 3 ? hs[hs.length >> 1] : null;
+  if (PP_HWM) PP_HWM.set(hd, m);
+  return m;
+ }
+ /* Maßstab für Handschrift in der Aufgabenspalte: mittlere Strichhöhe 4,8 × s (so groß wie ihre Schrift auf der Tagesseite, gut ein Viertel größer –
+    wie es vorher bei einzeiligen Aufgaben aussah), auf der Zeitleiste kleiner; höchstens so breit wie der Platz, höchstens etwa drei Zeilen hoch */
+ var PP_HW_X = 4.8;
+ function ppHwFit(hd, maxW, s, small) {
+  var z = small ? .74 : 1, m = ppHwMid(hd), k = m ? PP_HW_X * s * z / m : Math.min(1.25, (small ? 22 : 34) * s / hd.h);
+  return Math.max(.2, Math.min(k, 4, Math.max(40 * s, maxW) / hd.w, (small ? 46 : 84) * s / hd.h));
+ }
+ /* Strichstärke beim Vergrößern bzw. Verkleinern nur halb mitgehen lassen – sonst wird winzige Schrift fett und große ganz dünn */
+ var PP_HWW = typeof WeakMap === "function" ? new WeakMap : null;
+ function ppHwWeight(strokes, hk) {
+  var f = Math.round(Math.pow(hk, -.5) * 20) / 20;
+  if (!(hk > 0) || Math.abs(f - 1) < .06) return strokes;
+  var c = PP_HWW && PP_HWW.get(strokes);
+  if (c && c.f === f) return c.out;
+  var out = strokes.map(function(st) {
+   if (!st || !(st.s > 0)) return st;
+   var n = Object.assign({}, st, {
+    s: Math.max(.3, st.s * f)
+   });
+   delete n._fx;
+   return n;
+  });
+  if (PP_HWW) PP_HWW.set(strokes, {
+   f: f,
+   out: out
+  });
+  return out;
+ }
  /* Striche einer Handschrift-Aufgabe (hw.ink = JSON-Anhang wie eine Handschrift-Seite); null, solange sie lädt */
  function ppHwData(t) {
   var h = t && t.hw;
@@ -17647,6 +17987,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    });
    cy += 10 * s;
   }
+  /* Haftnotizen, die heute wieder auftauchen sollen (noch nicht verschoben) */
+  var hnf = hnOn(ds).filter(function(q) {
+   return !(marks && marks["hn:" + q.id]);
+  });
+  hnf.forEach(function(q) {
+   if (cy > y + h * .8) return;
+   cy += ppHn(ctx, q, ds, x + 2 * s, cy + 4 * s, w - 6 * s, s, hit) + 10 * s;
+  });
+  if (hnf.length) cy += 4 * s;
   var habs = list.filter(function(i) {
    return i.kind === "habit" && !ppOff(i, ds);
   }).sort(ppSort), free = habs.filter(function(hb) {
@@ -17787,6 +18136,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    var m = i.kind === "habit" && !ppOff(i, ds) && marks[i.id];
    if (ok(m)) ppSym(ctx, i, m[0], m[1], s, hit, m[0] < xR - 4 * s);
   });
+  hnOn(ds).forEach(function(q) {
+   var m = marks["hn:" + q.id];
+   if (ok(m)) ppHn(ctx, q, ds, m[0], m[1], rw - 6 * s, s, hit, m[0] < xR - 4 * s);
+  });
  }
  /* Lange drücken auf eine Aufgabe oder ein Habit = Uhrzeit wählen (06.12.2026, Vanessas Wunsch), damit es in der Zeitleiste richtig steht.
     Einzel-Einträge: start/end (Dauer bleibt; liegengebliebene Aufgaben kommen dabei auf den Tag). Serien: ov[Datum] wie im Formular. */
@@ -17905,6 +18258,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  }
  /* Lange drücken auf eine Aufgabe oder ein Habit: Uhrzeit, anderer Tag, Tags, überspringen/löschen, heute vom Papier nehmen */
  function ppTimeDialog(id, ds, after) {
+  if (typeof id === "string" && id.slice(0, 3) === "hn:") {
+   hnDialog(id.slice(3), ds);
+   return;
+  }
   var it = getEntry(id);
   if (!it) return;
   var old = $("#ppTime");
@@ -18087,6 +18444,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }) : [];
   inkPaint(cv.getContext("2d"), dpr * k, sz.w, sz.h, strokes, false, "", data && c.imgs || null, function(g) {
    ppTpl(g, ds, sz.w, sz.h, hits, data && data.marks);
+   pkHnBg(g, strokes, sz.w, true);
   }, "creme");
   PAP.hits = hits;
   hint.textContent = c && c.err ? "Deine Seite ließ sich nicht laden. Tippe aufs Papier, um es nochmal zu versuchen." : doc && !data ? "Lädt deine Seite …" : doc ? "" : "Mit dem Stift aufs Papier tippen (oder eine freie Stelle antippen) = schreiben. Kästchen und Habit-Symbole antippen = abhaken, lange drücken = Uhrzeit, anderer Tag oder vom Papier nehmen.";
@@ -18153,6 +18511,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     if (x.t) o.t = x.t;
     if (x.w) o.w = x.w;
     if (x.x) o.x = x.x;
+    if (x.ra) o.ra = x.ra;
+    if (x.hn) o.hn = x.hn;
     return o;
    })
   };
@@ -18576,7 +18936,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   snap.forEach(function(doc) {
    var d = doc.data(), key = doc.id;
    if (!d) return;
+   /* Haftnotiz, die gerade noch hochlädt: die eigene Fassung behalten */
+   if (key.slice(0, 2) === "h-" && PK.hnPend && PK.hnPend[key.slice(2)]) return;
    PK.docs[key] = d;
+   if (key.slice(0, 2) === "h-") return;
    if (key.charAt(0) === "j" && key === PK.key && pkShown() && pkJrRibbonSig(key) !== PK.ribbonSig) {
     /* Lesezeichen gesetzt oder entfernt */
     PK.ribbonSig = pkJrRibbonSig(key);
@@ -18649,6 +19012,20 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     if (pkShown()) renderPk();
    }
   });
+  /* Haftnotizen geändert (auch von einem anderen Gerät oder von Claude): Seite neu zeichnen */
+  var hs = hnSig();
+  if (hs !== PK.hnSigV) {
+   PK.hnSigV = hs;
+   if (pkShown()) {
+    if (pkInking()) {
+     PK.renderLater = true;
+     pkInkWait();
+    } else setTimeout(function() {
+     renderPk();
+     pkDraw();
+    }, 0);
+   }
+  }
  }
  function pkDirty() {
   if (PK.dirtyKey && PK.dirtyKey !== PK.key) pkSave(true);
@@ -18710,6 +19087,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (x.w) o.w = x.w;
   if (x.x) o.x = x.x;
   if (x.tm) o.tm = x.tm;
+  if (x.ra) o.ra = x.ra;
+  if (x.hn) o.hn = x.hn;
   return o;
  }
  /* Tagesseite speichern wie paperInkSave: Bild + JSON als Anhang, days/<Datum>.paper zeigt darauf */
@@ -18752,6 +19131,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    cv.height = Math.round(h * f);
    inkPaint(cv.getContext("2d"), f, w, h, data.strokes, false, "", c.imgs, function(g) {
     ppTpl(g, ds, w, h, null, data.marks);
+    pkHnBg(g, data.strokes, w, true);
    }, "creme", -e0);
    return new Promise(function(ok, no) {
     cv.toBlob(function(b) {
@@ -18925,6 +19305,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    inkPaint(cv.getContext("2d"), f, w, h, data.strokes, false, "", c.imgs, function(g) {
     pkTplJournal(g, arg, w, h);
     pkJrTimes(g, data.strokes, w, h);
+    pkHnBg(g, data.strokes, w, true);
    }, "creme", 0);
    return new Promise(function(ok, no) {
     cv.toBlob(function(b) {
@@ -19980,6 +20361,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ctx.drawImage(PK.tpl, Math.round((pt.x0 - (PK.tplX0 || 0)) * f), Math.round(PK.top * f), pt.cv.width, pt.cv.height, 0, 0, pt.cv.width, pt.cv.height);
    ctx.setTransform(f, 0, 0, f, -pt.x0 * f, -PK.top * f);
    if (c.jr) pkJrTimes(ctx, c.strokes, c.w, c.h);
+   /* Haftnotizen: Post-it hinter ihrer Schrift */
+   var hh = /^[dj]/.test(PK.key) ? pkHnBg(ctx, c.strokes, c.w) : [];
+   if (!pi) PK.hnHits = hh;
    if (c.imgs && c.imgs.length) inkImgsDraw(ctx, c.imgs);
    c.strokes.forEach(function(x) {
     if (x.t === "m") inkStroke(ctx, x);
@@ -20024,7 +20408,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    return td + "|" + live + "|" + JSON.stringify(days.map(function(ds) {
     var dd = S.days.get(ds) || {}, list = S.loaded ? itemsFor(ds) : [];
     var tds = kd === "d" ? ppTodos(ds, list) : null;
-    return [ list, dd.wake, dd.bed, dd.bedNextDay, wxOf(ds), tds ? [ tds, (S.days.get(addDays(ds, -1)) || {}).bed, ouraOf(ds).sleepMin, ppHwSig(tds) ] : 0 ];
+    return [ list, dd.wake, dd.bed, dd.bedNextDay, wxOf(ds), tds ? [ tds, (S.days.get(addDays(ds, -1)) || {}).bed, ouraOf(ds).sleepMin, ppHwSig(tds), hnOn(ds).map(function(q) {
+     return q.id + (ppHwData({
+      hw: {
+       ink: q.d.ink
+      }
+     }) ? "1" : "0");
+    }) ] : 0 ];
    })) + "|" + JSON.stringify(c.marks || 0);
   } catch (e) {
    return String(Math.random());
@@ -20286,7 +20676,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  }
  function pkTapAt(p) {
   var h = ppHitAt(p, PK.hits);
-  if (h) pkGo(h);
+  if (h) {
+   pkGo(h);
+   return;
+  }
+  /* Haftnotiz auf ihrer eigenen Seite antippen (Schreiben aus) = ihr Fenster */
+  var hh = ppHitAt(p, PK.hnHits || []);
+  if (hh && hh.hn) hnDialog(hh.hn);
  }
  function pkYear(dir) {
   PK.year = true;
@@ -20334,7 +20730,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   } else if (a.a === "move") pkShift({
    strokes: a.strokes,
    imgs: a.imgs
-  }, -a.dx, -a.dy); else if (a.a === "color") a.list.forEach(function(x) {
+  }, -a.dx, -a.dy); else if (a.a === "xf") lxSet(a.strokes, a.imgs, a.b); else if (a.a === "color") a.list.forEach(function(x) {
    inkSetTok(x[0], x[1]);
   }); else if (a.a === "add") {
    var i = st.indexOf(a.s);
@@ -20364,7 +20760,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   } else if (a.a === "move") pkShift({
    strokes: a.strokes,
    imgs: a.imgs
-  }, a.dx, a.dy); else if (a.a === "color") a.list.forEach(function(x) {
+  }, a.dx, a.dy); else if (a.a === "xf") lxSet(a.strokes, a.imgs, a.f); else if (a.a === "color") a.list.forEach(function(x) {
    inkSetTok(x[0], a.c);
   }); else if (a.a === "add") st.push(a.s); else {
    a.list.forEach(function(x) {
@@ -20682,6 +21078,19 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var b = pkLselBox();
   return !!b && p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1;
  }
+ /* Anfassen einer Auswahl: Griff = drehen bzw. Größe (lx…), sonst im Rahmen = verschieben */
+ function pkLselGrab(p) {
+  if (!PK.lsel || PK.lsel.key !== PK.key) return null;
+  var b = pkLselBox(), h = lxHit(b, p, PK.k, PK.top);
+  if (h) return {
+   xf: lxStart(h, b, p, PK.lsel.strokes, PK.lsel.imgs, PK.k, PK.top)
+  };
+  return b && p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1 ? {
+   last: p,
+   dx: 0,
+   dy: 0
+  } : null;
+ }
  function pkLassoEnd(poly) {
   var c = PK.cache[PK.key], sel = {
    key: PK.key,
@@ -20849,18 +21258,20 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     });
     if (o.w) o.w = o.w.slice();
     delete o.tm;
+    delete o.hn;
     return o;
    })
   };
  }
  /* Bild (für Claude und die normale Ansicht) und Striche (fürs Papier) hochladen */
- function pkHwUpload(hw) {
+ function pkHwUpload(hw, base, bgc) {
+  base = base || "Aufgabe-Handschrift";
   var f = Math.min(3, 800 / Math.max(1, hw.w));
   if (hw.w * hw.h * f * f > 4e6) f = Math.sqrt(4e6 / (hw.w * hw.h));
   var cv = document.createElement("canvas"), g = cv.getContext("2d");
   cv.width = Math.max(1, Math.round(hw.w * f));
   cv.height = Math.max(1, Math.round(hw.h * f));
-  g.fillStyle = INK_CREAM;
+  g.fillStyle = bgc || INK_CREAM;
   g.fillRect(0, 0, cv.width, cv.height);
   g.setTransform(f, 0, 0, f, 0, 0);
   hw.strokes.forEach(function(st) {
@@ -20875,7 +21286,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    }, "image/png");
   }).then(function(png) {
    try {
-    png = new File([ png ], "Aufgabe-Handschrift.png", {
+    png = new File([ png ], base + ".png", {
      type: "image/png"
     });
    } catch (e) {}
@@ -20886,7 +21297,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      type: "application/json"
     });
     try {
-     js = new File([ js ], "Aufgabe-Handschrift.json", {
+     js = new File([ js ], base + ".json", {
       type: "application/json"
      });
     } catch (e) {}
@@ -20925,6 +21336,16 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   };
   pkLselDelete();
   pkJrPut(ds, Math.max(1, pkJrLast(ds)), cp, 0).then(function(res) {
+   /* Haftnotizen ziehen mit um */
+   var ids = {};
+   cp.strokes.forEach(function(st) {
+    if (st.hn && hnGet(st.hn)) ids[st.hn] = 1;
+   });
+   Object.keys(ids).forEach(function(id) {
+    hnPatch(id, {
+     key: "j-" + ds + "-" + res.n
+    }).catch(function() {});
+   });
    toast("Ins Journal verschoben" + (res.n > 1 ? " (Doppelseite " + res.n + ")" : "") + " – oben auf „Journal“ tippen zum Ansehen.");
   }, function() {
    toast("Das Journal ließ sich gerade nicht laden. Mit Rückgängig holst du die Auswahl zurück.");
@@ -21085,15 +21506,21 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkJrBm(key) {
   /* Eigene Änderung gilt sofort, bis sie in den Daten angekommen ist */
   var d = PK.docs[key], db = d && d.bm && typeof d.bm === "object" ? d.bm : null, loc = PK.bmLocal && PK.bmLocal.hasOwnProperty(key) ? PK.bmLocal[key] : undefined;
+  var sg = function(b) {
+   return b ? (b.note || "") + "|" + (b.at || "") : "";
+  };
   if (loc !== undefined) {
-   if ((loc && loc.note || "") !== (db && db.note || "")) return loc;
+   if (sg(loc) !== sg(db)) return loc;
    delete PK.bmLocal[key];
   }
   return db;
  }
+ /* Gesetzt = mit Notiz (solange es sie gibt) oder ohne Notiz (seit 14.12.2026: nur Lesezeichen, steht in der Liste unter 📌) */
  function pkJrRibbonSig(key) {
   var bm = pkJrBm(key);
-  return bm && bm.note && (!S.loaded || S.items.has(bm.note)) ? String(bm.note) : "";
+  if (!bm) return "";
+  if (bm.note) return !S.loaded || S.items.has(bm.note) ? String(bm.note) : "";
+  return bm.at ? "bm" + bm.at : "";
  }
  function pkJrRibbonGeo(w, h, key) {
   var g = pkJrGeo(w, h), on = !!pkJrRibbonSig(key), rw = 11 * g.s;
@@ -21161,20 +21588,45 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    updatedAt: isoNow()
   });
  }
+ /* Lesezeichen ohne Notiz (14.12.2026, ihre Frage: „Lesezeichen ohne Notiz zu generieren?“): Antippen setzt es sofort, die Doppelseite steht dann
+    in der Liste unter 📌. Als Notiz ablegen geht weiter über das Fenster des gesetzten Lesezeichens. */
  function pkBmTap(arg) {
   var key = "j-" + arg, bm = pkJrBm(key), note = bm && bm.note && S.items.get(bm.note);
-  if (note) {
-   pkBmMenu(key, note);
+  if (pkJrRibbonSig(key)) {
+   pkBmMenu(key, note || null);
    return;
   }
   if (!pkJrHas(key)) {
-   toast("Schreib erst etwas auf die Doppelseite – dann kannst du sie mit dem Lesezeichen als Notiz ablegen.");
+   toast("Schreib erst etwas auf die Doppelseite – dann kannst du ein Lesezeichen setzen.");
    return;
   }
-  var go = function() {
+  pkBmSaved(key, function() {
+   pkBmSet(key, {
+    at: isoNow()
+   }).then(function() {
+    toast("🔖 Lesezeichen gesetzt – die Seite steht oben unter 📌.");
+   }, function(e) {
+    toast(errText(e));
+   });
+  });
+ }
+ /* Ungespeichertes zuerst sichern – auch wenn gerade geschrieben wurde (der Tipp mit dem Stift zählt sonst als Schreiben) */
+ function pkBmSaved(key, go) {
+  var c0 = PK.cache[key];
+  if (PK.dirtyKey === key && c0 && !c0.saving && S.assets) {
+   clearTimeout(PK.saveT);
+   PK.saveT = null;
+   PK.dirtyKey = "";
+   pkJrSave(key, c0).then(go);
+  } else if (c0 && c0.saving) pkJrReady(key).then(go, go); else go();
+ }
+ /* Doppelseite als Notiz ablegen (wie bisher: Formular mit Titel, „Gehört zu“, Tags; die Notiz zeigt das Bild der Seite) */
+ function pkBmAsNote(key) {
+  var arg = key.slice(2);
+  pkBmSaved(key, function() {
    var c = PK.cache[key], d = PK.docs[key], png = c && c.png || d && d.png;
    if (!png || PK.dirtyKey === key) {
-    toast("Die Seite wird noch gespeichert – tipp gleich nochmal aufs Lesezeichen.");
+    toast("Die Seite wird noch gespeichert – versuch es gleich nochmal.");
     return;
    }
    var ds = arg.slice(0, 10), n = +arg.slice(11) || 1;
@@ -21204,15 +21656,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      toast(errText(e));
     });
    };
-  };
-  /* Ungespeichertes zuerst sichern – auch wenn gerade geschrieben wurde (der Tipp mit dem Stift zählt sonst als Schreiben) */
-  var c0 = PK.cache[key];
-  if (PK.dirtyKey === key && c0 && !c0.saving && S.assets) {
-   clearTimeout(PK.saveT);
-   PK.saveT = null;
-   PK.dirtyKey = "";
-   pkJrSave(key, c0).then(go);
-  } else if (c0 && c0.saving) pkJrReady(key).then(go, go); else go();
+  });
  }
  function pkBmMenu(key, note) {
   var old = $("#ppTime");
@@ -21221,25 +21665,35 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   bg.id = "ppTime";
   bg.setAttribute("role", "dialog");
   bg.setAttribute("aria-label", "Lesezeichen");
-  box.append(el("p", "pp-time-t", label(note) || "🔖 Notiz"), el("p", "ink-task-hint", "Diese Doppelseite liegt als Notiz bei deinen Notizen. Was du hier weiterschreibst, kommt in der Notiz von selbst mit."));
+  var ds = key.slice(2, 12), n = +key.slice(13) || 1;
+  box.append(el("p", "pp-time-t", note ? label(note) || "🔖 Notiz" : "🔖 Lesezeichen · Journal " + shortDate(ds) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "")), el("p", "ink-task-hint", note ? "Diese Doppelseite liegt als Notiz bei deinen Notizen. Was du hier weiterschreibst, kommt in der Notiz von selbst mit." : "Die Doppelseite steht in der Liste unter 📌. Als Notiz abgelegt liegt sie zusätzlich bei deinen Notizen."));
   var close = function() {
    bg.remove();
   };
-  var r3 = el("div", "pp-time-b"), rm = el("button", "btn", "Lesezeichen entfernen"), op = el("button", "btn primary", "Notiz öffnen");
-  rm.type = op.type = "button";
-  rm.addEventListener("click", function() {
-   close();
+  var mk = function(cls, text, fn) {
+   var x = el("button", cls, text);
+   x.type = "button";
+   x.addEventListener("click", function() {
+    close();
+    fn();
+   });
+   return x;
+  };
+  if (!(pkShown() && PK.key === key)) box.append(mk("btn", "Hinblättern", function() {
+   hnJump(key, null);
+  }));
+  var r3 = el("div", "pp-time-b");
+  r3.append(mk("btn", "Lesezeichen entfernen", function() {
    pkBmSet(key, null).then(function() {
-    toast("Lesezeichen entfernt – die Notiz bleibt.");
+    toast(note ? "Lesezeichen entfernt – die Notiz bleibt." : "Lesezeichen entfernt.");
    }, function(e) {
     toast(errText(e));
    });
-  });
-  op.addEventListener("click", function() {
-   close();
+  }), note ? mk("btn primary", "Notiz öffnen", function() {
    openSheet(note.id);
-  });
-  r3.append(rm, op);
+  }) : mk("btn primary", "Als Notiz ablegen", function() {
+   pkBmAsNote(key);
+  }));
   box.append(r3);
   bg.append(box);
   bg.addEventListener("click", function(e) {
@@ -21270,6 +21724,538 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    attachments: att,
    updatedAt: isoNow()
   }).catch(function() {});
+ }
+ /* ---------- Haftnotizen (14.12.2026) ----------
+    Ihr Wunsch (21:24): „Ich hab ne Notiz, die ich später wieder mal sehen will … mit dem Lasso einkreisen und ne Funktion Haftnotiz erstellen?
+    Wird dann hervorgehoben irgendwie und ich kann irgendwo die Haftnotizen sehen und zum Tag springen, wenn ich’s anklicke?“ – dazu (21:28): an einem
+    Tag, den sie aussucht, wieder auf der Tagesseite auftauchen und sich dort wie Aufgaben verschieben lassen.
+    Lasso → „Haftnotiz“ (Tagesseite und Journal): Die Striche bleiben, wo sie sind, und bekommen hn = id; dahinter klebt ein Post-it (pkHnBg, auch im
+    gespeicherten Bild der Seite). pkal/h-<id> = { key: Seite ("d-<Tag>" oder "j-<Tag>-<n>"), ds, ink + png (Kopie der Striche wie bei den
+    Handschrift-Aufgaben), w, h, at, on: Tag zum Wiedersehen oder null, off: true = abgelöst }.
+    Liste: 📌 in der Ansichtsleiste (nur im Buch), zusammen mit den Lesezeichen; antippen = hinspringen, die Haftnotiz blinkt kurz.
+    Am Tag „on“ klebt eine Kopie in der Aufgabenspalte (verschiebbar wie Aufgaben über marks["hn:<id>"]); antippen = zur Stelle springen,
+    lange drücken = anderer Tag, nicht mehr zeigen, ablösen. Auf ihrer eigenen Seite (Schreiben aus) antippen = dasselbe Fenster.
+    Ablösen = Markierung weg (off), die Schrift bleibt stehen. */
+ var HN_COL = "#FBE9A0";
+ function hnGet(id) {
+  var d = typeof PK !== "undefined" && PK.docs ? PK.docs["h-" + id] : null;
+  return d && !d.off && d.key ? d : null;
+ }
+ function hnAll() {
+  var out = [];
+  if (typeof PK === "undefined" || !PK.docs) return out;
+  Object.keys(PK.docs).forEach(function(k) {
+   if (k.slice(0, 2) !== "h-") return;
+   var d = PK.docs[k];
+   if (d && !d.off && d.key) out.push({
+    id: k.slice(2),
+    d: d
+   });
+  });
+  return out;
+ }
+ /* Kopien für eine Tagesseite: am Tag „on“, nicht auf der Seite, auf der sie ohnehin steht */
+ function hnOn(ds) {
+  return hnAll().filter(function(x) {
+   return x.d.on === ds && x.d.ink && x.d.key !== "d-" + ds;
+  }).sort(function(a, b) {
+   return String(a.d.at || "").localeCompare(String(b.d.at || ""));
+  });
+ }
+ function hnSig() {
+  return JSON.stringify(hnAll().map(function(x) {
+   return [ x.id, x.d.key, x.d.on || "", x.d.ink || "" ];
+  }));
+ }
+ function hnNewId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+ }
+ /* Jede Haftnotiz hängt etwas anders schief (−1,5 bis +1,5 Grad), immer gleich */
+ function hnTilt(id) {
+  var h = 0;
+  for (var i = 0; i < id.length; i++) h = h * 31 + id.charCodeAt(i) | 0;
+  return ((h >>> 0) % 31 - 15) / 10;
+ }
+ function hnWhere(d) {
+  var n = d.key.charAt(0) === "j" ? +d.key.slice(13) || 1 : 0;
+  return n ? "Journal " + shortDate(d.ds) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "") : "Tagesseite " + shortDate(d.ds);
+ }
+ /* Post-it: Rechteck leicht schräg, weicher Schatten, unten etwas dunkler, rosé Klebestreifen oben; glow = Blinken nach dem Hinspringen */
+ function hnNote(ctx, id, x, y, w, h, s, glow) {
+  var a = hnTilt(id) * Math.PI / 180, cx = x + w / 2, cy = y + h / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(a);
+  ctx.translate(-cx, -cy);
+  ctx.shadowColor = "rgba(90, 70, 30, 0.22)";
+  ctx.shadowBlur = 5 * s;
+  ctx.shadowOffsetX = 1 * s;
+  ctx.shadowOffsetY = 2 * s;
+  ctx.fillStyle = HN_COL;
+  ctx.fillRect(x, y, w, h);
+  ctx.shadowColor = "transparent";
+  var gr = ctx.createLinearGradient(0, y + h * .55, 0, y + h);
+  gr.addColorStop(0, "rgba(255, 255, 255, 0)");
+  gr.addColorStop(1, "rgba(175, 135, 40, 0.12)");
+  ctx.fillStyle = gr;
+  ctx.fillRect(x, y + h * .55, w, h * .45);
+  if (glow > 0) {
+   ctx.strokeStyle = "rgba(232, 116, 42, " + (.9 * glow).toFixed(3) + ")";
+   ctx.lineWidth = 3.2 * s;
+   ctx.strokeRect(x - 2.5 * s, y - 2.5 * s, w + 5 * s, h + 5 * s);
+  }
+  var tw = Math.min(w * .42, 46 * s), th = 8.5 * s;
+  ctx.translate(cx, y + .5 * s);
+  ctx.rotate(-a * 2 - .035);
+  ctx.fillStyle = "rgba(226, 168, 182, 0.62)";
+  ctx.fillRect(-tw / 2, -th / 2, tw, th);
+  ctx.restore();
+ }
+ /* Rahmen je Haftnotiz aus den markierten Strichen der Seite */
+ function hnBoxes(strokes) {
+  var bx = {};
+  (strokes || []).forEach(function(st) {
+   if (!st || !st.hn || !Array.isArray(st.p)) return;
+   var b = bx[st.hn] || (bx[st.hn] = {
+    x0: Infinity,
+    y0: Infinity,
+    x1: -Infinity,
+    y1: -Infinity
+   }), r = (st.s || 2) / 2;
+   for (var i = 0; i + 1 < st.p.length; i += 2) {
+    b.x0 = Math.min(b.x0, st.p[i] - r);
+    b.x1 = Math.max(b.x1, st.p[i] + r);
+    b.y0 = Math.min(b.y0, st.p[i + 1] - r);
+    b.y1 = Math.max(b.y1, st.p[i + 1] + r);
+   }
+  });
+  return bx;
+ }
+ /* Post-its hinter die markierten Striche (vor dem Zeichnen der Striche aufrufen); still = ohne Blinken (fürs gespeicherte Bild) */
+ function pkHnBg(ctx, strokes, w, still) {
+  var hits = [];
+  if (typeof PK === "undefined" || !PK.docs) return hits;
+  var bx = hnBoxes(strokes), s = Math.max(.85, Math.min(1.3, (w || 540) / 540)), fl = still ? null : PK.hnFlash;
+  Object.keys(bx).forEach(function(id) {
+   if (!hnGet(id)) return;
+   var b = bx[id], pd = 6 * s, x = b.x0 - pd, y = b.y0 - pd - 3 * s, W = b.x1 - b.x0 + 2 * pd, H = b.y1 - b.y0 + 2 * pd + 3 * s, g = 0;
+   if (fl && fl.id === id && fl.t0) {
+    var t = (Date.now() - fl.t0) / 1600;
+    if (t >= 0 && t < 1) g = (1 - t * .7) * (.5 + .5 * Math.cos(t * Math.PI * 6));
+   }
+   hnNote(ctx, id, x, y, W, H, s, g);
+   hits.push({
+    x: x,
+    y: y,
+    w: W,
+    h: H,
+    hn: id
+   });
+  });
+  return hits;
+ }
+ /* Kopie auf der Tagesseite am Tag „on“: Post-it mit ihrer Schrift (so groß wie Handschrift-Aufgaben) und klein „vom …“ */
+ function ppHn(ctx, q, ds, X, Y, maxW, s, hit, small) {
+  var hd = ppHwData({
+   hw: {
+    ink: q.d.ink
+   }
+  }), pd = 7 * s, top = 4 * s, foot = 10 * s, k = 1, iw = 74 * s, ih = 14 * s;
+  if (hd) {
+   k = ppHwFit(hd, Math.max(30 * s, maxW - 2 * pd), s, small);
+   iw = hd.w * k;
+   ih = hd.h * k;
+  }
+  var W = Math.max(64 * s, iw + 2 * pd), H = ih + 2 * pd + top + foot, a = hnTilt(q.id) * Math.PI / 180, cx = X + W / 2, cy = Y + H / 2;
+  hnNote(ctx, q.id, X, Y, W, H, s, 0);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(a);
+  ctx.translate(-cx, -cy);
+  if (hd) {
+   ctx.save();
+   ctx.translate(X + (W - iw) / 2, Y + pd + top);
+   ctx.scale(k, k);
+   var hs = ppHwWeight(hd.strokes, k);
+   hs.forEach(function(st) {
+    if (st.t === "m") inkStroke(ctx, st);
+   });
+   hs.forEach(function(st) {
+    if (st.t !== "m") inkStroke(ctx, st);
+   });
+   ctx.restore();
+  } else ppSerif(ctx, "Haftnotiz lädt …", X + pd, Y + pd + top + 11 * s, 10 * s, PAP.muted, true);
+  ppSerif(ctx, "vom " + q.d.ds.slice(8, 10) + "." + q.d.ds.slice(5, 7) + ".", X + W - 5 * s, Y + H - 4 * s, 7.5 * s, "rgba(120, 95, 40, 0.75)", true, "right");
+  ctx.restore();
+  hit({
+   x: X,
+   y: Y,
+   w: W,
+   h: H,
+   toggle: "hn:" + q.id,
+   drag: true,
+   ax: X,
+   ay: Y
+  });
+  return H;
+ }
+ function hnRefresh() {
+  PK.hnSigV = hnSig();
+  if (!pkShown()) return;
+  if (pkInking()) {
+   PK.renderLater = true;
+   pkInkWait();
+   return;
+  }
+  renderPk();
+  pkDraw();
+ }
+ /* Ändern: sofort hier, dann gespeichert (solange sie noch hochlädt, kommt es mit dem ersten Speichern mit) */
+ function hnPatch(id, patch) {
+  var d = PK.docs["h-" + id];
+  if (d) Object.assign(d, patch);
+  hnRefresh();
+  if (PK.hnPend && PK.hnPend[id]) return Promise.resolve();
+  return S.db.doc("pkal/h-" + id).update(Object.assign({
+   updatedAt: isoNow()
+  }, patch));
+ }
+ /* Lasso → Haftnotiz */
+ function pkLselHaft() {
+  var sel = PK.lsel, key = PK.key, kd = key ? key.charAt(0) : "", c = PK.cache[key];
+  if (!sel || !c || !sel.strokes.length || !(kd === "d" || kd === "j")) return;
+  if (!S.db || !S.assets) {
+   toast("Gerade lässt sich nichts speichern. Lade die Seite neu.");
+   return;
+  }
+  /* Schon eine Haftnotiz eingekreist: ihr Fenster öffnen */
+  var ex = sel.strokes[0].hn;
+  if (ex && hnGet(ex) && sel.strokes.every(function(st) {
+   return st.hn === ex;
+  })) {
+   pkLselClear();
+   hnDialog(ex);
+   return;
+  }
+  var id = hnNewId(), ds = key.slice(2, 12), hw = pkHwPack(sel.strokes), now = isoNow();
+  sel.strokes.forEach(function(st) {
+   st.hn = id;
+  });
+  var data = {
+   key: key,
+   ds: ds,
+   w: hw.w,
+   h: hw.h,
+   at: now,
+   on: null,
+   createdAt: now,
+   updatedAt: now
+  };
+  (PK.hnPend || (PK.hnPend = {}))[id] = data;
+  PK.docs["h-" + id] = data;
+  pkLselClear();
+  pkDirty();
+  hnRefresh();
+  hnDialog(id, null, true);
+  pkHwUpload(hw, "Haftnotiz", HN_COL).then(function(ids) {
+   PAP.data[ids.ink] = {
+    d: hw,
+    imgs: [],
+    err: false
+   };
+   data.ink = ids.ink;
+   data.png = ids.png;
+   var out = Object.assign({}, data);
+   return S.db.doc("pkal/h-" + id).set(out).then(function() {
+    delete PK.hnPend[id];
+    /* Was sie in der Zwischenzeit gewählt hat, ist schon in out; falls nicht (Wettlauf), nachziehen */
+    if ((data.on || null) !== (out.on || null) || !!data.off !== !!out.off) return S.db.doc("pkal/h-" + id).update({
+     on: data.on || null,
+     off: !!data.off,
+     updatedAt: isoNow()
+    });
+   });
+  }).then(function() {
+   hnRefresh();
+  }, function(e) {
+   delete PK.hnPend[id];
+   delete PK.docs["h-" + id];
+   (PK.cache[key] && PK.cache[key].strokes || []).forEach(function(st) {
+    if (st.hn === id) delete st.hn;
+   });
+   if (PK.key === key) pkDirty();
+   hnRefresh();
+   toast(e && e.code ? errText(e) : "Die Haftnotiz ließ sich nicht anlegen. Versuch es nochmal.");
+  });
+ }
+ /* Ablösen: Markierung weg, die Schrift bleibt */
+ function hnOff(id) {
+  var d = PK.docs["h-" + id], c = d && PK.cache[d.key], ch = false;
+  if (c && c.strokes && !c.loading) c.strokes.forEach(function(st) {
+   if (st.hn === id) {
+    delete st.hn;
+    ch = true;
+   }
+  });
+  if (ch && PK.key === d.key) pkDirty();
+  hnPatch(id, {
+   off: true,
+   on: null
+  }).then(function() {
+   toast("Abgelöst – die Schrift bleibt stehen.");
+  }, function(e) {
+   toast(errText(e));
+  });
+ }
+ /* Fenster einer Haftnotiz: Tag zum Wiedersehen, nicht mehr zeigen, zur Stelle springen, ablösen */
+ function hnDialog(id, ds, fresh) {
+  var d = hnGet(id);
+  if (!d) return;
+  var old = $("#ppTime");
+  if (old) old.remove();
+  var bg = el("div", "pp-time-bg"), box = el("div", "pp-time hn-dlg");
+  bg.id = "ppTime";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-label", "Haftnotiz");
+  var close = function() {
+   bg.remove();
+  };
+  var btn = function(cls, text, fn) {
+   var x = el("button", cls, text);
+   x.type = "button";
+   x.addEventListener("click", fn);
+   return x;
+  };
+  box.append(el("p", "pp-time-t", fresh ? "📌 Haftnotiz angelegt" : "📌 Haftnotiz"), el("p", "ink-task-hint", hnWhere(d) + (d.on ? " · klebt am " + shortDate(d.on) + " auf der Tagesseite" : " · steht in der Liste unter 📌")));
+  if (d.png) {
+   var im = el("img", "hn-prev");
+   im.alt = "";
+   im.src = blobUrl(d.png);
+   box.append(im);
+  }
+  var setOn = function(v) {
+   close();
+   hnPatch(id, {
+    on: v
+   }).then(function() {
+    toast("📌 Die Haftnotiz klebt am " + shortDate(v) + " auf der Tagesseite.");
+   }, function(e) {
+    toast(errText(e));
+   });
+  };
+  var r2 = el("div", "ppt-row"), din = el("input");
+  din.type = "date";
+  din.value = d.on || addDays(today(), 1);
+  din.setAttribute("aria-label", "Tag, an dem die Haftnotiz wieder auftaucht");
+  r2.append(el("span", null, "Wieder am"), din, btn("btn primary", "Speichern", function() {
+   if (din.value) setOn(din.value);
+  }));
+  box.append(r2);
+  var qk = el("div", "hn-quick");
+  [ [ "Morgen", 1 ], [ "In 3 Tagen", 3 ], [ "In einer Woche", 7 ] ].forEach(function(q) {
+   qk.append(btn("btn", q[0], function() {
+    setOn(addDays(today(), q[1]));
+   }));
+  });
+  box.append(qk);
+  var ra = el("div", "ppt-act");
+  if (d.on) ra.append(btn("btn", "Nicht mehr zeigen", function() {
+   close();
+   hnPatch(id, {
+    on: null
+   }).then(function() {
+    toast("Die Haftnotiz steht nur noch in der Liste unter 📌.");
+   }, function(e) {
+    toast(errText(e));
+   });
+  }));
+  if (!(pkShown() && PK.key === d.key)) ra.append(btn("btn", "Zur Stelle", function() {
+   close();
+   hnGo(id);
+  }));
+  if (ra.childNodes.length) box.append(ra);
+  var off = btn("btn pp-off", "Ablösen", function() {
+   if (!off.classList.contains("danger")) {
+    off.classList.add("danger");
+    off.textContent = "Wirklich ablösen? Die Schrift bleibt stehen.";
+    return;
+   }
+   close();
+   hnOff(id);
+  });
+  box.append(off);
+  var r3 = el("div", "pp-time-b");
+  r3.append(btn("btn", fresh ? "Nur in die Liste" : "Fertig", function() {
+   close();
+   if (fresh) toast("📌 In der Liste – oben auf 📌 tippen zum Ansehen.");
+  }));
+  box.append(r3);
+  bg.append(box);
+  bg.addEventListener("click", function(e) {
+   if (e.target === bg) close();
+  });
+  bg.addEventListener("keydown", function(e) {
+   if (e.key === "Escape") {
+    e.stopPropagation();
+    close();
+   }
+  });
+  document.body.append(bg);
+ }
+ /* Hinspringen: Tagesseite oder Journal-Doppelseite öffnen; mit id blinkt danach die Haftnotiz */
+ function hnGo(id) {
+  var d = hnGet(id);
+  if (!d) return;
+  hnJump(d.key, id);
+ }
+ function hnJump(key, id) {
+  var old = $("#ppTime");
+  if (old) old.remove();
+  var ds = key.slice(2, 12);
+  PK.year = false;
+  if (key.charAt(0) === "j") {
+   PK.jr = +key.slice(13) || 1;
+   PK.jrDs = ds;
+  } else PK.jr = 0;
+  PK.hnFlash = id ? {
+   id: id,
+   key: key,
+   t0: 0,
+   until: Date.now() + 12e3
+  } : null;
+  setView("day", ds);
+  if (id) setTimeout(hnFlashWait, 120);
+ }
+ function hnFlashWait() {
+  var fl = PK.hnFlash;
+  if (!fl) return;
+  var c = PK.cache[fl.key];
+  if (pkShown() && PK.key === fl.key && c && !c.loading && !c.err && PK.parts.length) {
+   var b = hnBoxes(c.strokes)[fl.id];
+   if (!b) {
+    PK.hnFlash = null;
+    toast("Die Haftnotiz ist auf der Seite nicht mehr zu sehen – vielleicht wegradiert oder verschoben.");
+    return;
+   }
+   hnScrollTo(b);
+   fl.t0 = Date.now() + 300;
+   var step = function() {
+    if (PK.hnFlash !== fl) return;
+    if (PK.pid == null) pkDraw();
+    if (Date.now() - fl.t0 < 1650) requestAnimationFrame(step); else {
+     PK.hnFlash = null;
+     pkDraw();
+    }
+   };
+   requestAnimationFrame(step);
+   return;
+  }
+  if (Date.now() > fl.until) {
+   PK.hnFlash = null;
+   return;
+  }
+  setTimeout(hnFlashWait, 150);
+ }
+ function hnScrollTo(b) {
+  var mx = (b.x0 + b.x1) / 2, pt = PK.parts.filter(function(q) {
+   return mx >= q.x0 && mx <= q.x1;
+  })[0] || PK.parts[0];
+  if (!pt || !pt.cv.isConnected) return;
+  var rc = pt.cv.getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  var y0 = rc.top + (b.y0 - PK.top) * PK.k, y1 = rc.top + (b.y1 - PK.top) * PK.k;
+  var hd = document.querySelector(".page > .head"), top0 = hd && hd.getClientRects().length ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
+  if (y0 >= top0 + 12 && y1 <= vh - 90) return;
+  window.scrollBy({
+   top: y0 - top0 - Math.max(24, (vh - top0) * .25),
+   behavior: "smooth"
+  });
+ }
+ /* Liste: Haftnotizen und Lesezeichen, neueste zuerst */
+ function hnList() {
+  pkEnsure();
+  var old = $("#ppTime");
+  if (old) old.remove();
+  var bg = el("div", "pp-time-bg"), box = el("div", "pp-time hn-list");
+  bg.id = "ppTime";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-label", "Haftnotizen und Lesezeichen");
+  var close = function() {
+   bg.remove();
+  };
+  var btn = function(cls, text, fn) {
+   var x = el("button", cls, text);
+   x.type = "button";
+   x.addEventListener("click", fn);
+   return x;
+  };
+  box.append(el("p", "pp-time-t", "📌 Haftnotizen und Lesezeichen"));
+  var rows = hnAll().map(function(x) {
+   return {
+    t: "hn",
+    id: x.id,
+    d: x.d,
+    at: x.d.at || ""
+   };
+  });
+  Object.keys(PK.docs || {}).forEach(function(k) {
+   if (k.charAt(0) !== "j" || !pkJrRibbonSig(k)) return;
+   var bm = pkJrBm(k);
+   rows.push({
+    t: "bm",
+    key: k,
+    d: PK.docs[k],
+    bm: bm,
+    at: bm && bm.at || ""
+   });
+  });
+  rows.sort(function(a, b) {
+   return String(b.at).localeCompare(String(a.at));
+  });
+  if (!rows.length) box.append(el("p", "ink-task-hint", "Noch nichts da. Kreis etwas mit dem Lasso ein und tippe auf „Haftnotiz“ – oder setz im Journal oben das Bändchen."));
+  var wrap = el("div", "hn-rows"), td = today();
+  rows.forEach(function(r) {
+   var row = el("div", "hn-row" + (r.t === "bm" ? " bm" : "")), go = el("button", "hn-go");
+   go.type = "button";
+   var png = r.d && r.d.png;
+   if (png) {
+    var im = el("img");
+    im.alt = "";
+    im.loading = "lazy";
+    im.src = blobUrl(png);
+    go.append(im);
+   } else go.append(el("span", "hn-noimg", r.t === "hn" ? "📌" : "🔖"));
+   var tx = el("span", "hn-tx"), n = r.t === "bm" ? +r.key.slice(13) || 1 : 0;
+   tx.append(el("b", null, r.t === "hn" ? "📌 " + hnWhere(r.d) : "🔖 Journal " + shortDate(r.key.slice(2, 12)) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "")));
+   if (r.t === "hn" && r.d.on) tx.append(el("span", "hn-on" + (r.d.on < td ? " old" : ""), (r.d.on === td ? "klebt heute auf der Tagesseite" : r.d.on < td ? "klebte am " + shortDate(r.d.on) : "kommt am " + shortDate(r.d.on))));
+   if (r.t === "bm" && r.bm && r.bm.note) tx.append(el("span", "hn-on old", "auch als Notiz"));
+   go.append(tx);
+   go.addEventListener("click", function() {
+    close();
+    if (r.t === "hn") hnGo(r.id); else hnJump(r.key, null);
+   });
+   var more = btn("hn-more", "⋯", function() {
+    close();
+    if (r.t === "hn") hnDialog(r.id); else pkBmMenu(r.key, r.bm && r.bm.note && S.items.get(r.bm.note) || null);
+   });
+   more.setAttribute("aria-label", r.t === "hn" ? "Haftnotiz: Tag wählen oder ablösen" : "Lesezeichen");
+   row.append(go, more);
+   wrap.append(row);
+  });
+  box.append(wrap);
+  var r3 = el("div", "pp-time-b");
+  r3.append(btn("btn", "Schließen", close));
+  box.append(r3);
+  bg.append(box);
+  bg.addEventListener("click", function(e) {
+   if (e.target === bg) close();
+  });
+  bg.addEventListener("keydown", function(e) {
+   if (e.key === "Escape") {
+    e.stopPropagation();
+    close();
+   }
+  });
+  document.body.append(bg);
  }
  /* Bilder, Sticker und Washi direkt im Buch (11.12.2026, 21:09, ihr Wunsch: „dass ich da dann auch auf Sticker und Washi zugreifen kann
     oder ein Bild einfügen kann und nicht nochmal ne extra Ansicht geöffnet wird“). Werkzeug „Bild“: antippen = auswählen, ziehen = verschieben,
@@ -21545,17 +22531,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var on = !!PK.lsel && pkShown(), kd = PK.key ? PK.key.charAt(0) : "";
   PK.lbar.hidden = !on;
   if (PK.lbTask) PK.lbTask.hidden = !(kd === "d" || kd === "j") || !(PK.lsel && PK.lsel.strokes.length);
+  if (PK.lbHaft) PK.lbHaft.hidden = PK.lbTask ? PK.lbTask.hidden : true;
   if (PK.lbJr) PK.lbJr.hidden = kd !== "d";
  }
  function pkSelDraw(ctx) {
-  var b = PK.lsel && PK.lsel.key === PK.key ? pkLselBox() : null;
-  if (!b) return;
-  ctx.save();
-  ctx.strokeStyle = "#2F6FD0";
-  ctx.lineWidth = 1.4 / PK.k;
-  ctx.setLineDash([ 5 / PK.k, 4 / PK.k ]);
-  ctx.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-  ctx.restore();
+  if (!PK.lsel || PK.lsel.key !== PK.key) return;
+  var xd = PK.ldrag && PK.ldrag.xf, b = xd ? xd.b : pkLselBox();
+  if (b) lxDraw(ctx, b, PK.k, xd, "#2F6FD0", PK.top);
  }
  function pkLassoLive(poly, pt) {
   var cv = pt.cv, ctx = cv.getContext("2d"), f = PK.f, ox = pt.x0;
@@ -21914,15 +22896,17 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.ub.setAttribute("aria-label", "Rückgängig");
   PK.tools = el("div", "pk-tools");
   PK.lbar = el("div", "pk-lbar");
-  var lbDel = el("button", "pk-lb danger", "Löschen"), lbOff = el("button", "pk-lb", "Fertig"), lbTask = el("button", "pk-lb", "Als Aufgabe"), lbJr = el("button", "pk-lb", "Ins Journal");
-  lbDel.type = lbOff.type = lbTask.type = lbJr.type = "button";
+  var lbDel = el("button", "pk-lb danger", "Löschen"), lbOff = el("button", "pk-lb", "Fertig"), lbTask = el("button", "pk-lb", "Als Aufgabe"), lbJr = el("button", "pk-lb", "Ins Journal"), lbHaft = el("button", "pk-lb", "📌 Haftnotiz");
+  lbDel.type = lbOff.type = lbTask.type = lbJr.type = lbHaft.type = "button";
+  lbHaft.addEventListener("click", pkLselHaft);
+  PK.lbHaft = lbHaft;
   lbDel.addEventListener("click", pkLselDelete);
   lbOff.addEventListener("click", pkLselClear);
   lbTask.addEventListener("click", pkLselTask);
   lbJr.addEventListener("click", pkLselToJr);
   PK.lbTask = lbTask;
   PK.lbJr = lbJr;
-  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Auswahl: ziehen = verschieben, Farbe antippen = umfärben"), lbTask, lbJr, lbDel, lbOff);
+  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Kreis = drehen · Ecke = Größe · Farbe = umfärben"), lbHaft, lbTask, lbJr, lbDel, lbOff);
   PK.lbar.hidden = true;
   document.body.append(PK.lbar);
   PK.ibar = el("div", "pk-lbar pk-ibar");
@@ -22434,13 +23418,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
      } catch (x) {}
      return;
     }
-    if (PK.tool === "lasso" && PK.lsel && pkLselHit(p0)) {
+    var lg0 = PK.tool === "lasso" ? pkLselGrab(p0) : null;
+    if (lg0) {
      PK.pid = e.pointerId;
-     PK.ldrag = {
-      last: p0,
-      dx: 0,
-      dy: 0
-     };
+     PK.ldrag = lg0;
      try {
       part.cv.setPointerCapture(e.pointerId);
      } catch (x) {}
@@ -22493,12 +23474,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     return;
    }
    if (PK.tool === "lasso") {
-    if (PK.lsel && pkLselHit(p)) {
-     PK.ldrag = {
-      last: p,
-      dx: 0,
-      dy: 0
-     };
+    var lg = pkLselGrab(p);
+    if (lg) {
+     PK.ldrag = lg;
      return;
     }
     /* Mit dem Stift im Lasso-Modus Habits und Aufgaben verschieben (13.12.2026, ihr Wunsch: „Ja, im Lassomodus klingt gut“) – wie im Editor:
@@ -22595,6 +23573,15 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     inkImgDragCore(idd, idd.im, pt(e));
     if (!idd.raf) idd.raf = requestAnimationFrame(function() {
      idd.raf = 0;
+     pkDraw();
+    });
+    return;
+   }
+   if (PK.ldrag && PK.ldrag.xf) {
+    var lx = PK.ldrag;
+    if (PK.lsel) lxMove(lx.xf, pt(e), PK.lsel.strokes, PK.lsel.imgs);
+    if (!lx.raf) lx.raf = requestAnimationFrame(function() {
+     lx.raf = 0;
      pkDraw();
     });
     return;
@@ -22738,7 +23725,19 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     var ldd = PK.ldrag;
     PK.ldrag = null;
     if (ldd.raf) cancelAnimationFrame(ldd.raf);
-    if (PK.lsel && Math.abs(ldd.dx) + Math.abs(ldd.dy) > .5) {
+    if (ldd.xf) {
+     if (PK.lsel && ldd.xf.moved) {
+      PK.undo.push({
+       a: "xf",
+       strokes: PK.lsel.strokes.slice(),
+       imgs: PK.lsel.imgs.slice(),
+       b: ldd.xf.g,
+       f: lxGeo(PK.lsel.strokes, PK.lsel.imgs)
+      });
+      PK.redo = [];
+      pkDirty();
+     }
+    } else if (PK.lsel && Math.abs(ldd.dx) + Math.abs(ldd.dy) > .5) {
      PK.undo.push({
       a: "move",
       strokes: PK.lsel.strokes.slice(),
@@ -23274,6 +24273,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
         if (s.t) q.t = s.t;
         if (s.w) q.w = s.w;
         if (s.x) q.x = s.x;
+        if (s.ra) q.ra = s.ra;
         return q;
        })
       };
@@ -23531,6 +24531,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }
   if (S.view !== "day" || S.paper) paperMode(false);
  });
+ /* Haftnotizen und Lesezeichen (nur im Buch) */
+ $("#vHaft").addEventListener("click", hnList);
  /* Journal im Papierbuch: öffnet das Heft des angezeigten Tages (bzw. heute aus Woche/Monat) */
  $("#vJour").addEventListener("click", function() {
   if (S.view === "day" && PK.jr) return;
