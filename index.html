@@ -16048,6 +16048,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (e.pointerType === "touch" && !INK.pdf && !INK.wait) {
     INK.tp = INK.tp || {};
     INK.tp[e.pointerId] = [ e.clientX, e.clientY ];
+    (INK.tpT || (INK.tpT = {}))[e.pointerId] = Date.now();
+    try {
+     cv.setPointerCapture(e.pointerId);
+    } catch (x) {}
     if (INK.pinch) return;
     if (Object.keys(INK.tp).length === 2 && !INK.ldrag && !INK.mdrag && !INK.drag && (INK.pid == null || INK.tp[INK.pid])) {
      if (INK.pid != null) {
@@ -16433,6 +16437,38 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   };
   cv.addEventListener("pointerup", end);
   cv.addEventListener("pointercancel", end);
+  /* Wie im Papierbuch (14.12.2026): Finger, deren Loslassen nicht ankommt, nach dem letzten touchend als „abgebrochen“ beenden */
+  [ "pointerup", "pointercancel" ].forEach(function(t) {
+   window.addEventListener(t, function(e) {
+    if (INK && e.pointerType === "touch" && INK.tp && INK.tp[e.pointerId] && e.target !== cv) end(e);
+   });
+  });
+  var inkAllUp = function(e) {
+   if (e.touches && e.touches.length) return;
+   var at = Date.now();
+   setTimeout(function() {
+    if (!INK || !INK.tp) return;
+    Object.keys(INK.tp).forEach(function(id) {
+     var q = INK.tp[id];
+     if (!q || (INK.tpT && INK.tpT[id] || 0) > at) return;
+     end({
+      pointerType: "touch",
+      pointerId: +id,
+      type: "pointercancel",
+      clientX: q[0],
+      clientY: q[1]
+     });
+    });
+   }, 90);
+  };
+  document.addEventListener("touchend", inkAllUp, {
+   capture: true,
+   passive: true
+  });
+  document.addEventListener("touchcancel", inkAllUp, {
+   capture: true,
+   passive: true
+  });
   cv.addEventListener("contextmenu", function(e) {
    e.preventDefault();
   });
@@ -23523,6 +23559,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (e.pointerType === "touch") {
     if (palm(e)) return;
     PK.tp[e.pointerId] = [ e.clientX, e.clientY, Date.now() ];
+    /* Jeden Finger an die Seite binden, damit sein Loslassen hier ankommt (auch wenn er beim Zoomen über die Leisten wandert) */
+    try {
+     part.cv.setPointerCapture(e.pointerId);
+    } catch (x) {}
     if (PK.pinch) return;
     var ids = Object.keys(PK.tp);
     if (ids.length >= 2) {
@@ -23972,6 +24012,44 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   };
   box.addEventListener("pointerup", end);
   box.addEventListener("pointercancel", end);
+  /* Finger, deren Loslassen nicht ankommt (14.12.2026, 22:04, ihre Meldung: „Manchmal lässt es sich nach dem zoomen nicht mehr scrollen“ –
+     „Und dann auch nicht mehr zoomen“ – „Passiert im Moment fast jedes mal“): Safari schickt das pointerup eines Fingers, der beim Zoomen über
+     Kopf- oder Datumsleiste wandert, nicht immer an die Seite. Dann merkte sich das Buch den Finger weiter (PK.tp, PK.pinch) und überging jede
+     neue Berührung. Jetzt: Loslassen außerhalb der Seite wird trotzdem verarbeitet, und sind laut touchend alle Finger weg, wird Übriggebliebenes
+     kurz danach als „abgebrochen“ beendet (Zoom wird übernommen, Scrollen endet). */
+  var touchGone = function(id) {
+   var q = PK.tp[id];
+   if (!q) return;
+   end({
+    pointerType: "touch",
+    pointerId: +id,
+    type: "pointercancel",
+    clientX: q[0],
+    clientY: q[1]
+   });
+  };
+  [ "pointerup", "pointercancel" ].forEach(function(t) {
+   window.addEventListener(t, function(e) {
+    if (e.pointerType === "touch" && PK.tp && PK.tp[e.pointerId] && !box.contains(e.target)) end(e);
+   });
+  });
+  var allUp = function(e) {
+   if (e.touches && e.touches.length) return;
+   var at = Date.now();
+   setTimeout(function() {
+    Object.keys(PK.tp || {}).forEach(function(id) {
+     if (PK.tp[id] && PK.tp[id][2] <= at) touchGone(id);
+    });
+   }, 90);
+  };
+  document.addEventListener("touchend", allUp, {
+   capture: true,
+   passive: true
+  });
+  document.addEventListener("touchcancel", allUp, {
+   capture: true,
+   passive: true
+  });
   box.addEventListener("contextmenu", function(e) {
    e.preventDefault();
   });
