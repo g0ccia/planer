@@ -21926,7 +21926,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var n = d.key.charAt(0) === "j" ? +d.key.slice(13) || 1 : 0;
   return n ? "Journal " + shortDate(d.ds) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "") : "Tagesseite " + shortDate(d.ds);
  }
- /* Post-it: Rechteck leicht schräg, weicher Schatten, unten etwas dunkler, rosé Klebestreifen oben; glow = Blinken nach dem Hinspringen */
+ /* Post-it: Rechteck leicht schräg, weicher Schatten, unten etwas dunkler, oranger Klebestreifen oben; glow = Blinken nach dem Hinspringen */
  function hnNote(ctx, id, x, y, w, h, s, glow) {
   var a = hnTilt(id) * Math.PI / 180, cx = x + w / 2, cy = y + h / 2;
   ctx.save();
@@ -21953,8 +21953,20 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var tw = Math.min(w * .42, 46 * s), th = 8.5 * s;
   ctx.translate(cx, y + .5 * s);
   ctx.rotate(-a * 2 - .035);
-  ctx.fillStyle = "rgba(226, 168, 182, 0.62)";
+  /* Klebestreifen orange wie Washi mit feinen Streifen (14.12.2026, 21:53, ihr Wunsch: „bitte ein orangenes oder rotes Washi, kein rosa“) */
+  ctx.fillStyle = "rgba(232, 116, 42, 0.62)";
   ctx.fillRect(-tw / 2, -th / 2, tw, th);
+  ctx.beginPath();
+  ctx.rect(-tw / 2, -th / 2, tw, th);
+  ctx.clip();
+  ctx.strokeStyle = "rgba(255, 236, 214, 0.38)";
+  ctx.lineWidth = 1.1 * s;
+  ctx.beginPath();
+  for (var q = -tw / 2 - th; q < tw / 2 + th; q += 4.2 * s) {
+   ctx.moveTo(q, th / 2);
+   ctx.lineTo(q + th, -th / 2);
+  }
+  ctx.stroke();
   ctx.restore();
  }
  /* Rahmen je Haftnotiz aus den markierten Strichen der Seite */
