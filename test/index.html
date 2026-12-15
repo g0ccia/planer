@@ -18292,6 +18292,31 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    updatedAt: isoNow()
   });
  }
+ /* Art ändern vom Papier aus (15.12.2026, ihr Wunsch: „Ich hab für gestern eine Aufgabe angelegt ausversehen und will sie in eine Aktivität
+    umwandeln. Das kann ich aber nicht...“ – „Aufgabe, Aktivität, Termin wäre gut“). Nur Einzel-Einträge; das Datum bleibt (ohne Datum: der Tag des Papiers).
+    Termin und Aktivität brauchen eine Uhrzeit: fehlt sie, kommt die aus dem Uhrzeit-Feld des Dialogs dazu. Aus „Min“ wird ein Ende.
+    Ein Haken fällt weg, weil Termine und Aktivitäten nicht abgehakt werden. Zurück zur Aufgabe geht auch im Formular (Termin/Aktivität antippen). */
+ var PP_KINDS = [ [ "aufgabe", "Aufgabe", "eine Aufgabe" ], [ "aktivitaet", "Aktivität", "eine Aktivität" ], [ "termin", "Termin", "ein Termin" ] ];
+ function ppSetKind(id, ds, k, t) {
+  var it = getEntry(id);
+  if (!it || it.isOcc || !S.db || it.kind === k) return Promise.resolve();
+  var u = {
+   kind: k,
+   updatedAt: isoNow()
+  };
+  if (!it.date) u.date = ds;
+  if (k !== "aufgabe") {
+   var st = it.start || t || null;
+   if (st && !it.start) u.start = st;
+   if (st && !it.end && it.est) u.end = hhmm((toMin(st) + Number(it.est)) % 1440);
+   if (k === "aktivitaet") u.est = null;
+   if (it.done) {
+    u.done = false;
+    u.doneAt = null;
+   }
+  }
+  return S.db.doc("items/" + id).update(u);
+ }
  /* Lange drücken auf eine Aufgabe oder ein Habit: Uhrzeit, anderer Tag, Tags, überspringen/löschen, heute vom Papier nehmen */
  function ppTimeDialog(id, ds, after) {
   if (typeof id === "string" && id.slice(0, 3) === "hn:") {
@@ -18347,6 +18372,25 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (din.value && din.value !== it.date) run(ppSetDate(id, din.value), nm + " steht jetzt am " + shortDate(din.value) + ".");
   }));
   box.append(r2);
+  /* Art: Aufgabe · Aktivität · Termin (15.12.2026), nur Einzel-Einträge */
+  if (!it.isOcc && PP_KINDS.some(function(x) {
+   return x[0] === it.kind;
+  })) {
+   var rk = el("div", "ppt-tags ppt-kind"), kp = el("div", "tagpick");
+   PP_KINDS.forEach(function(x) {
+    var b = btn(null, x[1], function() {
+     if (x[0] === it.kind) return;
+     var st = it.start || (x[0] !== "aufgabe" ? tin.value : "");
+     if (x[0] === "termin" && !st) return toast("Ein Termin braucht eine Uhrzeit – trag sie oben ein.");
+     var d2 = it.date || ds;
+     run(ppSetKind(id, ds, x[0], tin.value), nm + " ist jetzt " + x[2] + (d2 !== ds ? " am " + shortDate(d2) : "") + (st ? " um " + st + " Uhr." : d2 !== ds ? "" : "."));
+    });
+    b.setAttribute("aria-pressed", x[0] === it.kind ? "true" : "false");
+    kp.append(b);
+   });
+   rk.append(el("span", null, "Art"), kp);
+   box.append(rk);
+  }
   /* Tags = Farbe (14.12.2026, ihr Wunsch: Handschrift-Aufgaben in die Farben der Tags). Antippen = dieser Tag kommt nach vorn und gibt die Farbe,
      ein gesetzter Tag nochmal angetippt = weg. Bei Wiederholungen gilt es für die ganze Serie (wie im Formular). */
   if (it.kind === "aufgabe" || it.kind === "habit") {
