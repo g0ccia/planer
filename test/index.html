@@ -1677,6 +1677,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
   gap: 4px 6px; padding: 4px 10px 8px; border-bottom: 1px solid var(--line);
 }
 .ink-grp { display: flex; align-items: center; gap: 2px; }
+.ink-grp.cols { flex-wrap: wrap; justify-content: center; }
 .ink-sep { width: 1px; height: 20px; background: var(--line-strong); }
 .ink-tools button, .ink-pager button {
   width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent;
@@ -1968,6 +1969,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-wq .pk-wq-note { padding: 8px 8px 4px; font: italic 400 12.5px/1.35 Lora, Georgia, serif; color: #505672; }
 .pk-tools { position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 22; display: grid; gap: 8px; padding: 10px 12px; border-radius: 16px; background: #F1E6CF; border: 1px solid rgba(110, 84, 50, 0.3); box-shadow: 0 8px 28px rgba(20, 20, 40, 0.35); color: #2B3A67; -webkit-user-select: none; user-select: none; }
 .pk-row { display: flex; align-items: center; gap: 6px; min-height: 34px; }
+.pk-fxrow { flex-wrap: wrap; max-width: 280px; }
 .pk-tb { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #2B3A67; display: grid; place-items: center; touch-action: manipulation; }
 .pk-tb svg { width: 22px; height: 22px; }
 .pk-tb[aria-pressed="true"], .pk-sz[aria-pressed="true"] { background: rgba(43, 58, 103, 0.13); }
@@ -14688,14 +14690,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   t: "f",
   name: "Füller",
   icon: ICON_FUELLER,
-  col: [ [ "#1E1A1C", "Schwarz" ], [ "#1F4FB5", "Königsblau" ], [ "#25324D", "Blauschwarz" ], [ "#7A1E2B", "Bordeaux" ], [ "#1D6B60", "Petrol" ], [ "fx:kupfer", "Kupferbraun · Goldschimmer · grüner Sheen" ], [ "fx:petrol", "Petrol · roter Sheen" ], [ "fx:koenig", "Königsblau · roter Sheen" ], [ "fx:bordeaux", "Bordeaux · Goldschimmer" ], [ "fx:nacht", "Nachtblau · Silberschimmer" ], [ "fx:rose", "Altrosa · Goldschimmer" ], [ "fx:winter", "Winterwürze · Kupfer mit viel grünem Sheen und Goldschimmer" ] ],
+  col: [ [ "#1E1A1C", "Schwarz" ], [ "#1F4FB5", "Königsblau" ], [ "#25324D", "Blauschwarz" ], [ "#7A1E2B", "Bordeaux" ], [ "#1D6B60", "Petrol" ], [ "fx:kupfer", "Kupferbraun · Goldschimmer · grüner Sheen" ], [ "fx:petrol", "Petrol · roter Sheen" ], [ "fx:koenig", "Königsblau · roter Sheen" ], [ "fx:bordeaux", "Bordeaux · Goldschimmer" ], [ "fx:nacht", "Nachtblau · Silberschimmer" ], [ "fx:rose", "Altrosa · Goldschimmer" ], [ "fx:winter", "Winter Spice · Lebkuchenbraun, grüner Sheen, blauer Schimmer" ], [ "fx:nutcracker", "Nutcracker · Rotbraun, dunkler Sheen" ], [ "fx:holly", "Holly · Grün mit viel rotem Sheen" ], [ "fx:snow", "Snow Storm · Grau mit Silberschimmer" ], [ "fx:rainy", "Rainy Winter · warmes Grau, dunkler am Rand" ] ],
   sz: [ [ 1.6, "sehr fein", 2.5 ], [ 2.4, "fein", 4 ], [ 3.6, "mittel", 7 ], [ 5.4, "breit", 11 ] ]
  }, {
   k: "pinsel",
   t: "p",
   name: "Pinselstift",
   icon: ICON_PINSEL,
-  col: [ [ "#1E1A1C", "Schwarz" ], [ "#25324D", "Tintenblau" ], [ "#A8324A", "Kirschrot" ], [ "#1D6B60", "Petrol" ], [ "#B05E6B", "Rosé" ], [ "fx:kupfer", "Kupferbraun · Goldschimmer · grüner Sheen" ], [ "fx:petrol", "Petrol · roter Sheen" ], [ "fx:bordeaux", "Bordeaux · Goldschimmer" ], [ "fx:nacht", "Nachtblau · Silberschimmer" ], [ "fx:rose", "Altrosa · Goldschimmer" ], [ "fx:winter", "Winterwürze · Kupfer mit viel grünem Sheen und Goldschimmer" ] ],
+  col: [ [ "#1E1A1C", "Schwarz" ], [ "#25324D", "Tintenblau" ], [ "#A8324A", "Kirschrot" ], [ "#1D6B60", "Petrol" ], [ "#B05E6B", "Rosé" ], [ "fx:kupfer", "Kupferbraun · Goldschimmer · grüner Sheen" ], [ "fx:petrol", "Petrol · roter Sheen" ], [ "fx:bordeaux", "Bordeaux · Goldschimmer" ], [ "fx:nacht", "Nachtblau · Silberschimmer" ], [ "fx:rose", "Altrosa · Goldschimmer" ], [ "fx:winter", "Winter Spice · Lebkuchenbraun, grüner Sheen, blauer Schimmer" ], [ "fx:nutcracker", "Nutcracker · Rotbraun, dunkler Sheen" ], [ "fx:holly", "Holly · Grün mit viel rotem Sheen" ], [ "fx:snow", "Snow Storm · Grau mit Silberschimmer" ], [ "fx:rainy", "Rainy Winter · warmes Grau, dunkler am Rand" ] ],
   sz: [ [ 3, "fein", 3 ], [ 5.5, "mittel", 6 ], [ 8, "breit", 9 ], [ 12, "dick", 13 ] ]
  }, {
   k: "blei",
@@ -15199,13 +15201,40 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    g: "#E8C06A",
    name: "Altrosa · Goldschimmer"
   },
-  /* 20:03, ihr Foto einer braunen Tinte mit viel grünem Sheen und Schimmer („Die sieht auch toll aus“): kräftigerer Sheen (sa) */
+  /* 12.12., 20:03 als „Winterwürze“ nach ihrem Foto (Kupfer, viel grüner Sheen, Goldschimmer). Seit 15.12. nach ihren Fotos und den Händlerangaben
+     die echte Diamine Winter Spice (Inkvent Red Edition): Lebkuchenbraun, grüner Sheen, BLAUER Schimmer, dunkel und gesättigt. Alte Striche behalten
+     ihre gespeicherten Farben (x.g, x.s, x.a). */
   winter: {
-   c: "#7B4A2C",
-   g: "#D9A94F",
-   s: "#4F7D5C",
-   sa: 1.6,
-   name: "Winterwürze · Kupfer mit viel grünem Sheen und Goldschimmer"
+   c: "#663A22",
+   g: "#8DB2EA",
+   s: "#2E4A40",
+   sa: 1.3,
+   name: "Winter Spice · Lebkuchenbraun, grüner Sheen, blauer Schimmer"
+  },
+  /* 15.12.2026, ihre Tinten (Fotos): Diamine Nutcracker (dunkles Rotbraun, dunkler Sheen, kein Schimmer), Diamine Holly (dunkles Grün mit viel rotem Sheen),
+     Diamine Snow Storm (kühles Grau mit Silberschimmer), Tono & Lims Friendship „Rainy Winter“ (warmes Grau; der „Sheen“ steht hier für die dunkleren
+     Ränder und Pfützen, wo sich die Tinte sammelt – sie hat keinen Schimmer und keinen echten Sheen). */
+  nutcracker: {
+   c: "#7A4134",
+   s: "#2C3329",
+   name: "Nutcracker · Rotbraun, dunkler Sheen"
+  },
+  holly: {
+   c: "#1C6C49",
+   s: "#7E392B",
+   sa: 1.8,
+   name: "Holly · Grün mit viel rotem Sheen"
+  },
+  snow: {
+   c: "#86848D",
+   g: "#D8E6E8",
+   name: "Snow Storm · Grau mit Silberschimmer"
+  },
+  rainy: {
+   c: "#8F8983",
+   s: "#5C5047",
+   sa: .8,
+   name: "Rainy Winter · warmes Grau, dunkler am Rand"
   }
  };
  function inkFxOf(tok) {
@@ -15761,7 +15790,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    b.addEventListener("click", fn);
    return b;
   };
-  var g0 = el("div", "ink-grp"), g1 = el("div", "ink-grp"), g2 = el("div", "ink-grp"), g3 = el("div", "ink-grp"), g4 = el("div", "ink-grp"), g5 = el("div", "ink-grp");
+  var g0 = el("div", "ink-grp"), g1 = el("div", "ink-grp cols"), g1x = el("div", "ink-grp cols"), g2 = el("div", "ink-grp"), g3 = el("div", "ink-grp"), g4 = el("div", "ink-grp"), g5 = el("div", "ink-grp");
   var kd = inkKind(), cur = INKP.set[kd.k];
   INK_KINDS.forEach(function(k) {
    g0.append(mk("ink-kind", k.name, k.icon, INKP.tool === "pen" && INKP.kind === k.k, function() {
@@ -15783,7 +15812,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     renderInkTools();
    });
    b.style.setProperty("--c", inkSwatch(c[0]));
-   g1.append(b);
+   (inkFxOf(c[0]) ? g1x : g1).append(b);
   });
   kd.sz.forEach(function(z) {
    var b = mk("ink-size", kd.name + ", Strich " + z[1], "<i></i>", cur.size === z[0], function() {
@@ -15874,7 +15903,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }), mk("", "Nach unten, mehr Platz", ICON_DOWN, null, function() {
    inkPage(1);
   }));
-  bar.append(g0, el("span", "ink-sep"), g1, el("span", "ink-sep"), g2, el("span", "ink-sep"), g3, el("span", "ink-sep"), g4);
+  bar.append(g0, el("span", "ink-sep"), g1);
+  /* Effekt-Tinten als eigene Gruppe (15.12.2026: jetzt 12 beim Füller), damit die Leiste umbrechen kann */
+  if (g1x.childNodes.length) bar.append(el("span", "ink-sep"), g1x);
+  bar.append(el("span", "ink-sep"), g2, el("span", "ink-sep"), g3, el("span", "ink-sep"), g4);
   pager.append(g5);
   inkImgBar();
   inkLasBar();
