@@ -4746,13 +4746,37 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var m = Math.round(min);
   return Math.floor(m / 60) + " h " + pad(m % 60);
  }
+ /* Schlafdefizit wie bei Oura (16.12.2026, 21:44, ihr Wunsch im Journal: „Du könntest eigentlich auch selbst wie Oura so ein Schlafdefizit bauen,
+    oder? Oura hat ja irgendwie auch selbst festgelegt wie viel Schlaf ich bräuchte.“). Bedarf aus config/sleep.need in Minuten; ohne Eintrag
+    415 = 6 h 55, so zeigte es ihre Oura-App am 13.12. Jede Nacht: Defizit = max(0, Defizit der Nacht davor · 0,9 + Bedarf − Schlaf), ältere
+    Nächte verblassen also wie bei Oura (nachgerechnet: 10.12. 5 h 16, 11.12. 2 h 51, 13.12. 25 min – Oura zeigte gut 5 h, etwa 2,5 h und
+    20 min). Gerechnet über die letzten 21 Nächte; eine Nacht ohne Oura-Wert zählt wie ausgeschlafen. Stufen wie bei Oura: kein (unter 15 min),
+    gering (unter 2 h), mäßig (unter 5 h), hoch. */
+ function sleepNeed() {
+  var n = S.sleepCfg && S.sleepCfg.need;
+  return isNum(n) && n > 180 && n < 720 ? n : 415;
+ }
+ function sleepDebt(ds) {
+  var need = sleepNeed(), d = 0;
+  if (!isNum(ouraOf(ds).sleepMin)) return null;
+  for (var i = 20; i >= 0; i--) {
+   var o = ouraOf(addDays(ds, -i));
+   d *= .9;
+   if (isNum(o.sleepMin)) d = Math.max(0, d + need - o.sleepMin);
+  }
+  return Math.round(d);
+ }
+ function sleepDebtLabel(m) {
+  return m < 15 ? "kein" : m < 120 ? "gering" : m < 300 ? "mäßig" : "hoch";
+ }
  function sleepBits(ds) {
-  var o = ouraOf(ds), out = [];
+  var o = ouraOf(ds), out = [], sd = sleepDebt(ds);
   if (isNum(o.sleepMin)) out.push([ "", fmtHM(o.sleepMin) ]);
   if (isNum(o.sleepScore)) out.push([ "Schlaf ", String(o.sleepScore) ]);
   if (isNum(o.readiness)) out.push([ "Tagesform ", String(o.readiness) ]);
   var u = unrestOf(ds);
   if (isNum(u) && out.length) out.push([ "unruhig ", String(u) ]);
+  if (isNum(sd) && sd >= 15) out.push([ "Defizit ", fmtHM(sd) ]);
   return out;
  }
  function ouraStamp(o) {
@@ -4768,6 +4792,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (isNum(o.hrv)) p.push("HFV " + o.hrv);
   if (isNum(o.hrLow)) p.push("Puls tief " + o.hrLow);
   if (isNum(o.restless)) p.push("unruhige Phasen " + o.restless);
+  var sd = sleepDebt(ds);
+  if (isNum(sd)) p.push("Schlafdefizit " + (sd < 15 ? "keins" : fmtHM(sd) + " (" + sleepDebtLabel(sd) + ")") + ", Bedarf " + fmtHM(sleepNeed()));
   var st = ouraStamp(o);
   if (st) p.push(st);
   return p.join(" · ");
@@ -4790,6 +4816,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (isNum(o.hrv)) tile("HFV", String(o.hrv));
   if (isNum(o.hrLow)) tile("Puls tief", String(o.hrLow));
   if (isNum(u)) tile("Unruhig", u + " / 3");
+  var sd = sleepDebt(ds);
+  if (isNum(sd)) tile("Defizit", sd < 15 ? "keins" : fmtHM(sd));
   c.append(g);
   return c;
  }
@@ -17668,6 +17696,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (typeof cur.wake === "string" && cur.wake) out.push("☀️ " + cur.wake);
   var t = out.join(" – ");
   if (isNum(o.sleepMin)) t += (t ? " · " : "") + fmtHM(o.sleepMin) + " Schlaf";
+  var sd = sleepDebt(ds);
+  if (isNum(sd) && sd >= 15) t += " · Defizit " + fmtHM(sd);
   return t;
  }
  function ppSort(a, b) {
@@ -25137,6 +25167,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }, function() {});
   db.doc("config/cycle").onSnapshot(function(d) {
    S.cycle = d.exists ? d.data() : null;
+   if (S.loaded && !busy()) render();
+  }, function() {});
+  db.doc("config/sleep").onSnapshot(function(d) {
+   S.sleepCfg = d.exists ? d.data() : null;
    if (S.loaded && !busy()) render();
   }, function() {});
   db.collection("track").onSnapshot(function(snap) {
