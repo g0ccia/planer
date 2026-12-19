@@ -19798,6 +19798,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    half: half,
    lh: lh,
    tm: tm,
+   crop: 20 * s,
    bm: bm,
    inO: inO,
    inI: inI,
@@ -20819,10 +20820,21 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     (Striche, Bilder, verschobene Habits), bleibt so viel stehen, dass es sichtbar ist. 21:36 („Der Bereich oben könnte noch kleiner sein“):
     knapper abgeschnitten und weniger Abstand zur Kopfzeile. */
  function pkTop(key, c) {
-  if (key.charAt(0) !== "d" || !c) return 0;
-  var s = Math.max(.85, Math.min(1.3, c.w / 540)), t = Math.round(16 * s) + 18 * s;
+  var k0 = key.charAt(0), s, t;
+  if (!c || k0 !== "d" && k0 !== "j") return 0;
+  if (k0 === "j") {
+   /* Journal (19.12.2026, 17:18, ihr Wunsch mit Screenshot: „vielleicht könnte man den leeren Platz oben wo das Bändchen ist auch noch bisschen
+      kleiner machen“): der leere Streifen über der Überschrift wird nur in der Anzeige abgeschnitten (g.crop = 20 × s); Seite, Linien und
+      gespeicherte Koordinaten bleiben gleich. Steht dort etwas (Schrift, Bild, Haftnotiz), rückt die Kante wie bei der Tagesseite hoch. */
+   var g = pkJrGeoN(key.slice(2, 12), +key.slice(13) || 1);
+   s = g.s;
+   t = g.crop;
+  } else {
+   s = Math.max(.85, Math.min(1.3, c.w / 540));
+   t = Math.round(16 * s) + 18 * s;
+  }
   (c.strokes || []).forEach(function(x) {
-   var p = x.p || [], r = (x.s || 2) / 2 + 4;
+   var p = x.p || [], r = (x.s || 2) / 2 + (x.hn ? 14 * s : 4);
    for (var j = 1; j < p.length; j += 2) if (p[j] - r < t) t = p[j] - r;
   });
   (c.imgs || []).forEach(function(im) {
@@ -22058,7 +22070,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    on: on,
    x: g.cols[1][0] + 12 * g.s,
    rw: rw,
-   L: on ? g.tm + .9 * g.lh : g.tm * .62
+   L: on ? g.tm + .9 * g.lh : g.crop + (g.tm - g.crop) * .62
   };
  }
  function pkJrRibbon(ctx, arg, w, h, sc) {
