@@ -2105,12 +2105,40 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .head.mini > .subrow { flex: none; flex-wrap: nowrap; }
 .head.mini > .banner { flex: 1 1 100%; }
 .head.mini > .hints, .head.mini > .mlist, .head.mini > .track, .head.mini > .tk-pick, .head.mini > .bf,
-.head.mini .daynote, .head.mini .add, .head.mini .subrow > :not(.viewsw), .head.mini .eyebrow > :not(#dt), .head.mini #wd > * { display: none !important; }
+.head.mini .daynote, .head.mini .add, .head.mini .subrow > :not(.viewsw):not(.hm-acts), .head.mini .eyebrow > :not(#dt), .head.mini #wd > * { display: none !important; }
 .head.mini .head-title { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
 .page .head.mini h1 { order: -1; flex: none; margin: 0; font-size: 16px; line-height: 1.2; }
 .head.mini .eyebrow { flex-wrap: nowrap; min-width: 0; font-size: 10px; letter-spacing: 0.12em; }
 .head.mini #dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page:not(.is-week):not(.is-month) > .head.mini { padding-top: 6px; padding-bottom: 6px; }
+/* Mini-Kopfzeile ohne schwebende Leiste (19.12.2026, 17:39, ihr Wunsch zum Ausprobieren: „Könntest du die schwebende Leiste mal wegmachen und
+   die Punkte fürs Menü und den Stiftbutton auch noch oben in die kleine Mini Leiste machen?“). Nur bei eingeklappter Kopfzeile: Menü (•••),
+   Stift-Knopf (und Rückgängig) und „Heute“ stehen rechts neben dem Umschalter; die Datumsleiste unten ist unsichtbar (bleibt aber als
+   Messpunkt für den Leisten-Ausgleich da). Tag wechseln per Wischen bzw. Umblättern. Ausgeklappt ist alles wie vorher. */
+.hm-acts { display: none; }
+.head.mini .hm-acts { display: flex; align-items: center; gap: 6px; flex: none; }
+.hm-acts .menu-dot { position: static; transform: none; width: 30px; height: 30px; box-shadow: none; }
+.hm-acts .menu-dot svg { width: 15px; height: 15px; }
+.hm-acts .pk-fab { position: relative; right: auto; bottom: auto; width: 32px; height: 32px; border-width: 1.3px; box-shadow: none; translate: none !important; }
+.hm-acts .pk-fab svg { width: 17px; height: 17px; }
+.hm-acts .pk-dot { right: -2px; bottom: -2px; width: 10px; height: 10px; border-width: 1.5px; }
+.hm-acts .pk-ub { position: static; width: 30px; height: 30px; box-shadow: none; translate: none !important; }
+.hm-acts .pk-ub svg { width: 16px; height: 16px; }
+.hm-today { height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--red); font: 600 10.5px/1 var(--f-cond); letter-spacing: 0.1em; text-transform: uppercase; touch-action: manipulation; }
+.hm-today[hidden] { display: none; }
+html.hm .daybar .pill { visibility: hidden; pointer-events: none; }
+html.hm .pk-tools { bottom: auto; top: var(--hm-b, 56px); max-height: calc(100% - var(--hm-b, 56px) - 12px); overflow-y: auto; }
+html.hm .pk-send, html.hm .pk-wq { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+html.hm.pb .pkv { padding-bottom: 0; }
+html.hm.pb .page { padding-bottom: 0; margin-bottom: 6px; }
+/* Papier bis zum unteren Displayrand, auch wenn die Seite kürzer ist (Tagesseite auf dem kleinen Display) */
+html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14px); }
+@media (max-width: 620px) {
+  .head.mini > .subrow { gap: 6px; }
+  .head.mini .viewsw button { padding-left: 6px; padding-right: 6px; }
+  .head.mini .hm-acts { gap: 4px; }
+  .hm-today { padding: 0 7px; }
+}
 </style>
 </head>
 <body>
@@ -2142,6 +2170,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
         <button type="button" id="vYear" aria-pressed="false" hidden>Jahr</button>
         <button type="button" id="vHaft" aria-pressed="false" aria-label="Haftnotizen und Lesezeichen" title="Haftnotizen und Lesezeichen" hidden>📌</button>
       </div>
+      <div class="hm-acts" id="hmActs"><button class="hm-today" id="hmToday" type="button" hidden>Heute</button></div>
     </div>
     <div class="mlist" id="moneyList" aria-label="Ausgaben an diesem Tag, einzeln" hidden></div>
     <div class="track" id="track" aria-label="Trinken und Lesen" hidden>
@@ -5017,13 +5046,45 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   try {
    localStorage.setItem("planer.headMini", HEADMINI.on ? "1" : "0");
   } catch (e) {}
+  hmPlace();
   placeTray();
   if (typeof PK !== "undefined" && PK.barsSync) PK.barsSync();
+  /* Seitengröße im Buch hängt an der Höhe der Mini-Kopfzeile */
+  if (typeof PK !== "undefined" && S.loaded && pkShown()) renderPk();
+ }
+ /* Menü, Stift-Knopf und Rückgängig in die Mini-Kopfzeile bzw. zurück an ihren Platz unten (19.12.2026, zum Ausprobieren) */
+ function hmPlace() {
+  var on = HEADMINI.on, slot = $("#hmActs"), mb = $("#menuBtn"), dock = document.querySelector(".daybar .dock"), hd = document.querySelector(".page > .head");
+  document.documentElement.classList.toggle("hm", on);
+  if (!slot || !mb) return;
+  if (on) {
+   if (mb.parentNode !== slot) slot.append(mb);
+   if (typeof PK !== "undefined" && PK.fab) {
+    if (PK.ub.parentNode !== slot || PK.fab.parentNode !== slot) slot.insertBefore(PK.ub, mb), slot.insertBefore(PK.fab, mb);
+    PK.fab.style.translate = PK.ub.style.translate = "";
+   }
+   if (hd) HEADMINI.h = hd.offsetHeight || HEADMINI.h;
+  } else {
+   if (dock && mb.parentNode !== dock) dock.append(mb);
+   if (typeof PK !== "undefined" && PK.fab && PK.fab.parentNode === slot) document.body.append(PK.ub, PK.fab);
+  }
+  hmBarB();
+ }
+ /* Unterkante der Mini-Kopfzeile – dort hängen die Stift-Werkzeuge */
+ function hmBarB() {
+  var hd = document.querySelector(".page > .head");
+  if (!HEADMINI.on || !hd) return;
+  document.documentElement.style.setProperty("--hm-b", Math.round(Math.max(8, hd.getBoundingClientRect().bottom) + 6) + "px");
  }
  (function() {
   var hd = document.querySelector(".page > .head"), ht = hd && hd.querySelector(".head-title");
   if (!ht) return;
   hd.classList.toggle("mini", HEADMINI.on);
+  hmPlace();
+  $("#hmToday").addEventListener("click", function() {
+   var t = today();
+   if (S.view === "month") goMonth(monthRange(t).first); else if (S.view === "week") goWeek(weekStart(t)); else go(t);
+  });
   var tm = 0, x0 = 0, y0 = 0, fired = false, relAt = 0;
   var stop = function() {
    clearTimeout(tm);
@@ -6341,6 +6402,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var pill = $("#pill");
   pill.replaceChildren();
   var t = today();
+  /* „Heute“ in der Mini-Kopfzeile, wenn nicht der heutige Tag (bzw. diese Woche, dieser Monat) zu sehen ist */
+  var hmt = $("#hmToday");
+  if (hmt) hmt.hidden = S.view === "month" ? monthRange(S.date).first === monthRange(t).first : S.view === "week" ? weekStart(S.date) === weekStart(t) : S.date === t;
   if (S.view === "month") {
    var cur = parseYmd(S.date), tm = monthRange(t).first;
    $(".daybar").setAttribute("aria-label", "Monat wechseln");
@@ -8273,7 +8337,14 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   $("#menuScrim").hidden = false;
   b.setAttribute("aria-expanded", "true");
   m.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + "px";
-  m.style.bottom = Math.round(window.innerHeight - r.top + 10) + "px";
+  /* Knopf oben (Mini-Kopfzeile) → Menü klappt nach unten auf */
+  if (r.top < window.innerHeight / 2) {
+   m.style.bottom = "";
+   m.style.top = Math.round(r.bottom + 8) + "px";
+  } else {
+   m.style.top = "";
+   m.style.bottom = Math.round(window.innerHeight - r.top + 10) + "px";
+  }
   if (e && e.detail === 0) m.querySelector("button").focus();
  }
  function closeMenu() {
@@ -18082,20 +18153,52 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }
   var y0 = y + 14 * s, y1 = h - m, inner = w - 2 * m;
   var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap;
-  ppTimeline(ctx, ds, list, m, y0, tlW, y1 - y0, s, hit, !!hits);
+  /* Ab 20.12.2026: Abend enger, die Zeitleiste endet früher (ppTlv); darunter bleibt Papier */
+  var ev = ppTlv(ds) === 2, yT = ev ? y0 + (y1 - y0) / (PAP.h1 - PAP.h0) * ppTlUnits(true) : y1;
+  ppTimeline(ctx, ds, list, m, y0, tlW, yT - y0, s, hit, !!hits, ev);
   var todos = ppTodos(ds, list);
-  ppRight(ctx, ds, list, xR, y0, w - m - xR, y1 - y0, s, hit, marks, todos);
+  ppRight(ctx, ds, list, xR, y0, w - m - xR, yT - y0, s, hit, marks, todos);
   ppMarks(ctx, ds, list, todos, marks, s, hit, w - m - xR, w - m);
   return {
    xR: xR,
    s: s
   };
  }
- function ppTimeline(ctx, ds, list, x, y, w, h, s, hit, live) {
-  var hp = h / (PAP.h1 - PAP.h0), lw = 15 * s, aw = 17 * s, bx = x + lw + 6 * s, bw = w - lw - 6 * s - aw - 3 * s;
-  var lo = PAP.h0 * 60, hi = PAP.h1 * 60;
+ /* Zeitleiste ab 20 Uhr enger (19.12.2026, 17:39, ihr Wunsch: „Ab 20 Uhr könnte man den Abstand zwischen den Stunden bei der Zeitleiste
+    enger machen, dann müsste man am Tag auch nicht scrollen“ – 17:42: „Kann ja dann ab morgen oder so sein, sonst wird’s zu aufwendig“).
+    Gilt für Tagesseiten ab PP_TL2 (days/<Datum>.paper.tl = 1 oder 2 übersteuert): 6–20 Uhr genau derselbe Stundenabstand wie bisher,
+    20–24 Uhr halb so hoch (PP_EVF). Der frei werdende Streifen unten bleibt Papier und wird im Buch abgeschnitten, solange dort nichts
+    steht (pkBot). Ältere Seiten bleiben, wie sie sind – sonst verrutscht dort Geschriebenes. */
+ var PP_TL2 = "2026-12-20", PP_EVE = 20, PP_EVF = .5;
+ function ppTlv(ds) {
+  var p = plainObj(S.days.get(ds)).paper;
+  if (p && (p.tl === 1 || p.tl === 2)) return p.tl;
+  return ds >= PP_TL2 ? 2 : 1;
+ }
+ /* Höhe der Zeitleiste in „Stunden“ (bisherigen Stundenabständen) */
+ function ppTlUnits(ev) {
+  return ev ? PP_EVE - PAP.h0 + (PAP.h1 - PP_EVE) * PP_EVF : PAP.h1 - PAP.h0;
+ }
+ /* Oberkante der Zeitleiste – dieselbe Rechnung wie in ppTpl (Abstand oben, Ganztägiges/Hinweise, Schlaf-Zeile) */
+ function ppY0(ds, w) {
+  var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(16 * s), list = S.loaded ? itemsFor(ds) : [], y = m + 19 * s;
+  var sub = list.filter(function(i) {
+   return i.kind === "hinweis" || i.kind === "termin" && !i.start;
+  }).map(label).filter(Boolean);
+  if (sub.length) y += 17 * s;
+  if (ppNight(ds)) y += 16 * s;
+  return y + 14 * s;
+ }
+ function ppTimeline(ctx, ds, list, x, y, w, h, s, hit, live, ev) {
+  var hp = h / ppTlUnits(ev), lw = 15 * s, aw = 17 * s, bx = x + lw + 6 * s, bw = w - lw - 6 * s - aw - 3 * s;
+  var lo = PAP.h0 * 60, hi = PAP.h1 * 60, cut = ev ? PP_EVE * 60 : hi;
   var Y = function(min) {
-   return y + (Math.max(lo, Math.min(hi, min)) - lo) / 60 * hp;
+   min = Math.max(lo, Math.min(hi, min));
+   return min <= cut ? y + (min - lo) / 60 * hp : y + (cut - lo) / 60 * hp + (min - cut) / 60 * hp * PP_EVF;
+  };
+  /* Stundenabstand bei einer Uhrzeit (Minuten) */
+  var HP = function(min) {
+   return min >= cut ? hp * PP_EVF : hp;
   };
   var fr = frameOf(ds);
   if (fr.wake != null && fr.wake > lo) {
@@ -18107,13 +18210,13 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   ctx.lineWidth = .7;
   ctx.beginPath();
   for (var hh = PAP.h0; hh <= PAP.h1; hh++) {
-   var yy = Math.round(y + (hh - PAP.h0) * hp) + .5;
+   var yy = Math.round(Y(hh * 60)) + .5;
    ctx.moveTo(x, yy);
    ctx.lineTo(x + w, yy);
   }
   ctx.stroke();
   ctx.restore();
-  for (var hl = PAP.h0; hl < PAP.h1; hl++) ppSerif(ctx, String(hl), x, y + (hl - PAP.h0) * hp + Math.min(10 * s, hp * .62), 9.5 * s, PAP.lab);
+  for (var hl = PAP.h0; hl < PAP.h1; hl++) ppSerif(ctx, String(hl), x, Y(hl * 60) + Math.min(10 * s, HP(hl * 60) * .62), 9.5 * s, PAP.lab);
   if (fr.wake != null && fr.wake >= lo && fr.wake < hi) {
    var wy = Y(fr.wake);
    ctx.save();
@@ -18152,7 +18255,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }), hp, minh, hp).forEach(function(b) {
    if (b.s >= hi) return;
    var n = b.cl.cols.length, cw = bw / n, xa = bx + b.col * cw, ww = b.span * cw - 2 * s;
-   var ya = Y(b.s), hh = Math.max(minh, Y(b.s + b.dur) - ya - 1);
+   var ya = Y(b.s), hh = Math.max(Math.max(9 * s, HP(b.s) * .5), Y(b.s + b.dur) - ya - 1);
    if (ya + hh > y + h) hh = Math.max(4, y + h - ya);
    var col = ppHex(tagColor(b.i.tags));
    ctx.save();
@@ -19208,6 +19311,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     Tag: dieselbe Seite wie die Papier-Tagesseite (days/<Datum>.paper, JSON + PNG als Anhang), also auch im Editor und für Claude lesbar. */
  var PK = {
   top: 0,
+  bot: 0,
   on: false,
   tone: 2,
   year: false,
@@ -20993,6 +21097,43 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   return Math.max(0, Math.round(t));
  }
+ /* Tagesseite ab 20.12.2026 (Abend enger, ppTlv): Der leere Streifen unter der Zeitleiste wird im Buch unten abgeschnitten, damit die Seite
+    aufs Display passt (19.12.2026, 17:39). Steht dort etwas (Striche, Bilder, verschobene Habits), bleibt so viel stehen, dass es sichtbar ist. */
+ function pkBot(key, c) {
+  if (!c || key.charAt(0) !== "d" || !(c.h > 0)) return 0;
+  var ds = key.slice(2);
+  if (ppTlv(ds) !== 2) return 0;
+  var s = Math.max(.85, Math.min(1.3, c.w / 540)), m = Math.round(16 * s), y0 = ppY0(ds, c.w), y1 = c.h - m;
+  var t = y0 + (y1 - y0) / (PAP.h1 - PAP.h0) * ppTlUnits(true) + m;
+  (c.strokes || []).forEach(function(x) {
+   var p = x.p || [], r = (x.s || 2) / 2 + 4;
+   for (var j = 1; j < p.length; j += 2) if (p[j] + r > t) t = p[j] + r;
+  });
+  (c.imgs || []).forEach(function(im) {
+   if (isNum(im.y) && isNum(im.h) && im.y + im.h + 4 > t) t = im.y + im.h + 4;
+  });
+  var mk = c.marks || {};
+  Object.keys(mk).forEach(function(id) {
+   var q = mk[id];
+   if (Array.isArray(q) && isNum(q[1]) && q[1] + 30 * s > t) t = q[1] + 30 * s;
+  });
+  return Math.max(0, Math.round(c.h - Math.min(c.h, t)));
+ }
+ /* Platz für die Seite bis zum unteren Displayrand (19.12.2026, 17:39, ihr Wunsch: „dass das Buch am Ende vom Display aufhört und man da
+    nicht scrollen muss. Zoomen soll aber weiterhin gehen“). Gerechnet mit der Mini-Kopfzeile, damit die Seite beim Auf- und Zuklappen der
+    Kopfzeile gleich groß bleibt (ausgeklappt rutscht sie nur nach unten). */
+ function pkFitH(sec) {
+  var hd = document.querySelector(".page > .head"), top = sec.getBoundingClientRect().top + (window.scrollY || 0);
+  if (hd && !hd.classList.contains("mini")) top -= Math.max(0, hd.offsetHeight - (HEADMINI.h || 44));
+  if (PK.safeB == null) {
+   var pr = document.createElement("div");
+   pr.style.cssText = "position:fixed;left:0;top:0;width:1px;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none";
+   document.body.append(pr);
+   PK.safeB = pr.offsetHeight || 0;
+   pr.remove();
+  }
+  return Math.max(240, window.innerHeight - top - 14 - PK.safeB);
+ }
  function pkTplBuild(c) {
   var X0 = PK.tplX0 || 0, X1 = PK.tplX1 || c.w, t = PK.tpl || (PK.tpl = document.createElement("canvas")), W = Math.round((X1 - X0) * PK.f), H = Math.round(c.h * PK.f);
   if (t.width !== W) t.width = W;
@@ -21186,12 +21327,20 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var mrx = xr ? -xr + "px" : "";
   if (sec.style.marginRight !== mrx) sec.style.marginRight = mrx;
   var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 2), sp = pkSplit(key.charAt(0), c), stack = sp.stack && avail < 560;
-  var ranges = stack ? [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ], split = key.charAt(0) === "d" && !stack, gap = 0;
+  /* Tagesseite auf dem kleinen Display (19.12.2026, 17:39, ihr Wunsch: „damit’s auch auf dem kleinen Display passt“): nicht mehr Zeitleiste
+     und Aufgaben untereinander, sondern die ganze Seite wie Woche und Monat – passt aufs Display, zum Schreiben zoomen */
+  var dayOne = key.charAt(0) === "d" && stack;
+  if (dayOne) stack = false;
+  var ranges = stack ? [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ], split = key.charAt(0) === "d" && !stack && !dayOne, gap = 0;
+  PK.top = pkTop(key, c);
+  PK.bot = pkBot(key, c);
   /* Aufgeklappte Tagesseite etwas kleiner, damit sie zur Kopfzeile passt (21:51, ihr Wunsch: „Unter der Kopfzeile der Bereich könnte insgesamt
      bisschen kleiner sein von der Darstellung“). Die freie Breite wird zum beschreibbaren Rand außen und zum Bund in der Mitte (21:58: „So viel Platz
      an der Seite und man kann da nicht schreiben? Und dann ist alles so an die Buchinnenseite gequetscht“): zwei Blätter nebeneinander, links
      [−Rand … Bund], rechts [Bund … Breite + Rand]. Die Seite selbst (Vordruck, Koordinaten) bleibt gleich; Geschriebenes im Rand hat x < 0 bzw. x > Breite. */
   var k1 = stack ? Math.min(1.6, avail / Math.max(sp.x, c.w - sp.x)) : Math.min(1.2, avail / c.w) * (split ? PK_DAY_K : 1);
+  /* Nebeneinander passt die Seite in der Höhe aufs Display (untereinander – Journal und Jahr zugeklappt – würde es zu klein) */
+  if (!stack && c.h - PK.top - PK.bot > 0) k1 = Math.min(k1, pkFitH(sec) / (c.h - PK.top - PK.bot));
   PK.tplX0 = 0;
   PK.tplX1 = c.w;
   if (split) {
@@ -21206,10 +21355,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (area * dpr * dpr > 14e6) dpr = Math.sqrt(14e6 / area);
   PK.k = k;
   PK.f = dpr * k;
-  PK.spread = stack ? 0 : sp.x;
+  PK.spread = stack || dayOne ? 0 : sp.x;
   PK.split = split;
   PK.gap = Math.round(gap * PK.zoom);
-  PK.top = pkTop(key, c);
   while (PK.parts.length < ranges.length) {
    var cv = document.createElement("canvas");
    cv.setAttribute("aria-label", "Papierbuch-Seite");
@@ -21223,7 +21371,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (pt.x0 !== ranges[i][0] || pt.x1 !== ranges[i][1]) resized = true;
    pt.x0 = ranges[i][0];
    pt.x1 = ranges[i][1];
-   var cw = Math.round((pt.x1 - pt.x0) * k), ch = Math.round((c.h - PK.top) * k), Wd = Math.round((pt.x1 - pt.x0) * PK.f), Hd = Math.round((c.h - PK.top) * PK.f);
+   var cw = Math.round((pt.x1 - pt.x0) * k), ch = Math.round((c.h - PK.top - PK.bot) * k), Wd = Math.round((pt.x1 - pt.x0) * PK.f), Hd = Math.round((c.h - PK.top - PK.bot) * PK.f);
    pt.cv.style.width = cw + "px";
    pt.cv.style.height = ch + "px";
    if (pt.cv.width !== Wd) {
@@ -21550,6 +21698,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 
  function pkToolsOpen() {
   if (!PK.tools) return;
+  hmBarB();
   PK.tools.hidden = false;
   pkToolsRender();
   pkSendSync();
@@ -23625,6 +23774,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   PK.sendB.setAttribute("aria-label", "An Claude – speichert die Seite, Claude antwortet darunter");
   PK.sendB.addEventListener("click", pkJrSend);
   document.body.append(PK.tools, PK.ub, PK.sendB, PK.fab);
+  hmPlace();
   if (S.db) PK.sub = S.db.collection("pkal").onSnapshot(pkDocs);
   /* Knopf: kurz = Schreiben an/aus, lang = Werkzeuge */
   var lp = null, long = false, down = false;
@@ -23759,6 +23909,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   };
   var barsSet = function(dy) {
    document.querySelectorAll(BARS).forEach(function(el) {
+    if (el.closest(".hm-acts")) {
+     if (el.style.translate) el.style.translate = "";
+     return;
+    }
     var v = dy ? "0 " + dy + "px" : "";
     if (el.style.translate !== v) el.style.translate = v;
     if (el.getAttribute("data-vvy") !== String(dy)) el.setAttribute("data-vvy", dy);
@@ -23867,7 +24021,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   document.addEventListener("touchstart", function(e) {
    hdT = null;
    if (!pkShown() || e.touches.length !== 1 || PK.zoom > 1.01 || Date.now() - Math.max(PK.lastPen || 0, PK.lastHover || 0) < 700) return;
-   if (!(e.target.closest && e.target.closest(".page")) || e.target.closest(".pkv, .daybar, .pk-fab, .pk-ub, .pk-send, .pk-tools, .pk-wq, .pk-lbar, .pk-stk, input, textarea, select")) return;
+   if (!(e.target.closest && e.target.closest(".page")) || e.target.closest(".pkv, .daybar, .pk-fab, .pk-ub, .pk-send, .pk-tools, .pk-wq, .pk-lbar, .pk-stk, .hm-acts, input, textarea, select")) return;
    var tc = e.touches[0], r = PK.el.getBoundingClientRect(), side = tc.clientX > r.right - r.width * .22 ? 1 : tc.clientX < r.left + r.width * .22 ? -1 : 0;
    if (side) hdT = {
     x0: tc.clientX,
