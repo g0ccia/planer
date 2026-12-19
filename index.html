@@ -2096,6 +2096,21 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .pp-time .pp-off { align-self: stretch; margin-top: 4px; border-top: 1px solid var(--line); padding-top: 12px; border-radius: 0; background: transparent; color: var(--fg-soft); }
 .pswitch { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13.5px; color: var(--fg-soft); cursor: pointer; }
 .pswitch input { width: 18px; height: 18px; margin: 0; accent-color: var(--red); }
+/* Mini-Kopfzeile (19.12.2026, ihr Wunsch): lange aufs Datum drücken klappt die Kopfzeile ein und aus. Eingeklappt nur Wochentag und Datum
+   (kleiner, eine Zeile) und rechts der Ansichts-Umschalter; Fehlermeldungen (#banner) bleiben sichtbar. */
+.head-title { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.head-title.is-held { opacity: 0.5; transition: opacity 0.12s; }
+.head.mini { flex-flow: row wrap; align-items: center; gap: 4px 10px; }
+.head.mini > .head-row { flex: 1 1 0; min-width: 0; }
+.head.mini > .subrow { flex: none; flex-wrap: nowrap; }
+.head.mini > .banner { flex: 1 1 100%; }
+.head.mini > .hints, .head.mini > .mlist, .head.mini > .track, .head.mini > .tk-pick, .head.mini > .bf,
+.head.mini .daynote, .head.mini .add, .head.mini .subrow > :not(.viewsw), .head.mini .eyebrow > :not(#dt), .head.mini #wd > * { display: none !important; }
+.head.mini .head-title { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+.page .head.mini h1 { order: -1; flex: none; margin: 0; font-size: 16px; line-height: 1.2; }
+.head.mini .eyebrow { flex-wrap: nowrap; min-width: 0; font-size: 10px; letter-spacing: 0.12em; }
+.head.mini #dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page:not(.is-week):not(.is-month) > .head.mini { padding-top: 6px; padding-bottom: 6px; }
 </style>
 </head>
 <body>
@@ -4984,6 +4999,80 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  window.addEventListener("resize", function() {
   if (S.loaded) fitSubrow();
  });
+ /* Mini-Kopfzeile (19.12.2026, 16:57, ihr Wunsch: „Könnte ich was haben was die feste Leiste oben kleiner macht? Z.b. wenn ich lange auf das
+    Datum drücke, dass sie sich ein und ausklappen kann? Beim eingeklappten, dass da dann nur das Datum und Wochentag ist und rechts die Leiste mit
+    Journal, Woche, Monat und so. Sonst eigentlich nichts. Datum könnte dann auch bisschen kleiner sein“). Lange (0,5 s) auf Wochentag oder Datum
+    drücken klappt um – nicht auf Knöpfen darin (Zyklus, Stunden, Befinden, „An diesem Tag“). Gilt in allen Ansichten, je Gerät gemerkt
+    (localStorage planer.headMini). Beim Schreiben mit Stift löst der Handballen nichts aus. */
+ var HEADMINI = {
+  on: false
+ };
+ try {
+  HEADMINI.on = localStorage.getItem("planer.headMini") === "1";
+ } catch (e) {}
+ function headMiniSet(on) {
+  HEADMINI.on = !!on;
+  var hd = document.querySelector(".page > .head");
+  if (hd) hd.classList.toggle("mini", HEADMINI.on);
+  try {
+   localStorage.setItem("planer.headMini", HEADMINI.on ? "1" : "0");
+  } catch (e) {}
+  placeTray();
+  if (typeof PK !== "undefined" && PK.barsSync) PK.barsSync();
+ }
+ (function() {
+  var hd = document.querySelector(".page > .head"), ht = hd && hd.querySelector(".head-title");
+  if (!ht) return;
+  hd.classList.toggle("mini", HEADMINI.on);
+  var tm = 0, x0 = 0, y0 = 0, fired = false, relAt = 0;
+  var stop = function() {
+   clearTimeout(tm);
+   tm = 0;
+  };
+  ht.addEventListener("pointerdown", function(e) {
+   if (e.button > 0 || !e.isPrimary) return;
+   if (e.target.closest && e.target.closest("button, a, input, select, textarea, [role=button]")) return;
+   if (e.pointerType === "touch" && typeof PK !== "undefined" && pkShown() && PK.writing && Date.now() - Math.max(PK.lastPen || 0, PK.lastHover || 0) < 700) return;
+   x0 = e.clientX;
+   y0 = e.clientY;
+   stop();
+   tm = setTimeout(function() {
+    tm = 0;
+    fired = true;
+    ht.classList.add("is-held");
+    setTimeout(function() {
+     ht.classList.remove("is-held");
+    }, 220);
+    headMiniSet(!HEADMINI.on);
+   }, 500);
+  });
+  ht.addEventListener("pointermove", function(e) {
+   if (tm && (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10)) stop();
+  });
+  [ "pointerup", "pointercancel", "pointerleave" ].forEach(function(ev) {
+   ht.addEventListener(ev, stop);
+  });
+  ht.addEventListener("contextmenu", function(e) {
+   e.preventDefault();
+  });
+  /* Nach dem Umklappen liegt unter dem Finger evtl. ein anderer Knopf (z. B. der Ansichts-Umschalter) – dessen Klick beim Loslassen schlucken */
+  document.addEventListener("pointerup", function() {
+   if (fired) {
+    fired = false;
+    relAt = Date.now();
+   }
+  }, true);
+  document.addEventListener("pointercancel", function() {
+   fired = false;
+  }, true);
+  document.addEventListener("click", function(e) {
+   if (relAt && Date.now() - relAt < 450) {
+    relAt = 0;
+    e.preventDefault();
+    e.stopPropagation();
+   }
+  }, true);
+ })();
  function renderMoney(list) {
   var box = $("#money"), lst = $("#moneyList");
   box.replaceChildren();
