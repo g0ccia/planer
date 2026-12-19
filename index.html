@@ -19640,9 +19640,9 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     Je Tag ein kleines Heft aus Doppelseiten mit Linien: pkal/j-<Datum>-<n> = { kind: "journal", date, n, w, h, ink, png, at } – Striche als JSON-Anhang
     wie bei der Tagesseite, dazu ein Bild der Doppelseite (darauf kann Claude die Einträge lesen). Weiterblättern: nach einer beschriebenen Doppelseite
     kommt eine neue leere, nach einer leeren das Journal vom nächsten Tag; zurück geht es zur vorigen Doppelseite bzw. zum Vortag. */
- function pkTplJournal(ctx, arg, w, h) {
-  var ds = arg.slice(0, 10), n = +arg.slice(11) || 1, s = Math.max(.85, Math.min(1.3, w / 700)), half = w / 2, d = parseYmd(ds);
-  var lh = 30 * s, tm = 52 * s, bm = 34 * s, inO = 22 * s, inI = 28 * s;
+ function pkTplJournal(ctx, arg, w, h, sc) {
+  var ds = arg.slice(0, 10), n = +arg.slice(11) || 1, G = pkJrGeo(w, h, sc), s = G.s, half = w / 2, d = parseYmd(ds);
+  var lh = G.lh, tm = G.tm, bm = G.bm, inO = G.inO, inI = G.inI;
   [ 0, 1 ].forEach(function(i) {
    var x0 = i ? half + inI : inO, x1 = i ? w - inO : half - inI;
    ctx.save();
@@ -19659,8 +19659,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   ppSerif(ctx, WD[d.getDay()] + ", " + d.getDate() + ". " + MON[d.getMonth()] + " " + d.getFullYear(), inO, tm - 12 * s, 15 * s, n > 1 ? PAP.lab : PAP.ink, true, "left", half - inO - inI);
   ppSerif(ctx, n > 1 ? "Journal · Fortsetzung" : "Journal", w - inO, tm - 12 * s, 11 * s, PAP.lab, true, "right");
-  pkJrTalkDraw(ctx, arg, w, h);
-  pkJrRibbon(ctx, arg, w, h);
+  pkJrTalkDraw(ctx, arg, w, h, sc);
+  pkJrRibbon(ctx, arg, w, h, sc);
  }
  function pkJrPage(key) {
   var doc = PK.docs[key], c = PK.cache[key];
@@ -19674,6 +19674,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     err: !!(pc && pc.err),
     w: doc.w > 0 ? doc.w : pkSize().w,
     h: doc.h > 0 ? doc.h : pkSize().h,
+    sc: doc.sc > 0 ? doc.sc : 0,
     strokes: [],
     imgs: [],
     ink: ""
@@ -19682,6 +19683,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     jr: true,
     w: data.w,
     h: data.h,
+    sc: doc.sc > 0 ? doc.sc : data.sc > 0 ? data.sc : 0,
     strokes: data.strokes.filter(pkValid).slice(),
     imgs: pc && pc.imgs ? pc.imgs.slice() : inkImgsFrom(data.imgs),
     ink: doc.ink,
@@ -19697,9 +19699,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ink: ""
   };
   if (!c.strokes.length && !c.imgs.length) {
-   var sz = pkSize();
+   var sz = pkJrNew();
    c.w = sz.w;
    c.h = sz.h;
+   c.sc = sz.sc;
   }
   return c;
  }
@@ -19728,6 +19731,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    v: 1,
    w: w,
    h: h,
+   sc: c.sc > 0 ? c.sc : undefined,
    journal: arg,
    imgs: c.imgs && c.imgs.length ? inkImgsClone(c.imgs) : undefined,
    strokes: c.strokes.map(pkClean)
@@ -19744,8 +19748,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    cv.width = Math.round(w * f);
    cv.height = Math.round(h * f);
    inkPaint(cv.getContext("2d"), f, w, h, data.strokes, false, "", c.imgs, function(g) {
-    pkTplJournal(g, arg, w, h);
-    pkJrTimes(g, data.strokes, w, h);
+    pkTplJournal(g, arg, w, h, c.sc);
+    pkJrTimes(g, data.strokes, w, h, c.sc);
     pkHnBg(g, data.strokes, w, true);
    }, "creme", 0);
    return new Promise(function(ok, no) {
@@ -19803,6 +19807,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     updatedAt: at
    }, bmk = pkJrBm(key), li = (PK.jrInk || {})[ds], pd = PK.docs[key];
    if (bmk && bmk.note) jd.bm = bmk;
+   if (c.sc > 0) jd.sc = c.sc;
    /* Zeitpunkt des letzten eigenen Strichs (für die Uhrzeit im Rand); ins Journal Verschobenes zählt nicht */
    jd.inkAt = li ? new Date(li).toISOString() : pd && pd.hasOwnProperty("inkAt") ? pd.inkAt || null : pd ? pd.at || null : null;
    return S.db.doc("pkal/" + key).set(jd).then(function() {
@@ -19827,21 +19832,40 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     bleibt.“): Neue Kästen (place.f = 2) haben eine Textzeile je Linie, auf der Linie stehend (Lora 13 · s statt 14 · s), „Claude“ klein vorn
     in der ersten Zeile, die Linien bleiben sichtbar; m = Zahl der Textzeilen, ohne Kopf- und Leerzeilen. Passt ein Kasten unten nicht mehr
     ganz hin, läuft er oben auf der rechten Seite bzw. auf der nächsten Doppelseite weiter (pkJrSegs). Ältere Kästen ohne f bleiben, wie sie waren. */
- function pkJrGeo(w, h) {
-  var s = Math.max(.85, Math.min(1.3, w / 700)), half = w / 2, inO = 22 * s, inI = 28 * s, lh = 30 * s, tm = 52 * s, bm = 34 * s;
+ /* Breitere Journalseiten (19.12.2026, 15:13, ihr Wunsch mit Screenshot vom aufgeklappten Duo: „Können wir die Schreiblinien links und vor allem
+    rechts noch bisschen länger machen, damit mehr Platz zum schreiben da ist?“ – „Aber vllt dann erst an der nächsten Seite, sonst sieht das alte
+    komisch aus, oder?“). Neue Doppelseiten sind 15 % breiter (bei ihr 882 statt 767), Linienabstand, Ränder und Claudes Schrift bleiben gleich groß:
+    sc = Maßstab nach der alten Breite, steht mit an der Seite (pkal/j-… und im JSON). Seiten ohne sc bleiben, wie sie sind (s nach ihrer Breite). */
+ var PK_JR_WIDE = 1.15;
+ function pkJrScale(w) {
+  return Math.max(.85, Math.min(1.3, w / 700));
+ }
+ function pkJrNew() {
+  var sz = pkSize();
+  return {
+   w: Math.round(sz.w * PK_JR_WIDE),
+   h: sz.h,
+   sc: pkJrScale(sz.w)
+  };
+ }
+ function pkJrGeo(w, h, sc) {
+  var s = sc > 0 ? sc : pkJrScale(w), half = w / 2, inO = 22 * s, inI = 28 * s, lh = 30 * s, tm = 52 * s, bm = 34 * s;
   return {
    s: s,
    half: half,
    lh: lh,
    tm: tm,
+   bm: bm,
+   inO: inO,
+   inI: inI,
    cols: [ [ inO, half - inI ], [ half + inI, w - inO ] ],
    rows: Math.max(1, Math.floor((h - bm - 2 - tm) / lh))
   };
  }
  /* Geometrie einer Doppelseite (gespeicherte Größe, sonst die aktuelle) */
  function pkJrGeoN(ds, n) {
-  var k = "j-" + ds + "-" + n, c = PK.cache[k], d = PK.docs[k], sz = c && c.w > 0 && c.h > 0 ? c : d && d.w > 0 && d.h > 0 ? d : pkSize();
-  return pkJrGeo(sz.w, sz.h);
+  var k = "j-" + ds + "-" + n, c = PK.cache[k], d = PK.docs[k], sz = c && c.w > 0 && c.h > 0 ? c : d && d.w > 0 && d.h > 0 ? d : pkJrNew();
+  return pkJrGeo(sz.w, sz.h, sz.sc);
  }
  /* Teile eines Kastens: [{ n, col, r, m, i }] (i = erste Textzeile des Teils). Kästen mit f = 2 laufen unten auf die nächste Seite weiter. */
  function pkJrSegs(ds, pl) {
@@ -19972,16 +19996,18 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    bar: bar
   };
  }
- function pkJrTalkRows(txt, w, h, col, lab) {
-  var g = pkJrGeo(w, h), cx = PK.mctx || (PK.mctx = document.createElement("canvas").getContext("2d"));
+ function pkJrTalkRows(txt, w, h, col, lab, sc) {
+  var g = pkJrGeo(w, h, sc), cx = PK.mctx || (PK.mctx = document.createElement("canvas").getContext("2d"));
   var L = pkJrTalkLay2(cx, txt, lab || "Claude", g.cols[col][0], g.cols[col][1], g.s);
   return Math.max(1, L.lines.length);
  }
  function pkJrTalkDraw2(ctx, ds, m, n, g) {
-  var lab = m.kind === "impuls" ? m.label || "Impuls" : "Claude";
+  var lab = m.kind === "impuls" ? m.label || "Impuls" : "Claude", g0 = m.pl.n === n ? g : pkJrGeoN(ds, m.pl.n), c0 = g0.cols[m.pl.col ? 1 : 0], ww = c0[1] - c0[0];
   pkJrSegs(ds, m.pl).forEach(function(sg) {
    if (sg.n !== n) return;
-   var x0 = g.cols[sg.col][0], x1 = g.cols[sg.col][1], L = pkJrTalkLay2(ctx, m.text, lab, x0, x1, g.s);
+   /* Umbruch immer nach der Spalte, in der der Kasten anfängt: Läuft er von einer alten schmalen auf eine neue breitere Doppelseite weiter,
+      geht der Text trotzdem lückenlos weiter (19.12.2026) */
+   var x0 = g.cols[sg.col][0], x1 = g.cols[sg.col][1], L = pkJrTalkLay2(ctx, m.text, lab, x0, x0 + ww, g.s);
    var y0 = g.tm + sg.r * g.lh + 4 * g.s, y1 = g.tm + (sg.r + sg.m) * g.lh + 2 * g.s;
    ctx.save();
    ctx.fillStyle = "rgba(186, 172, 226, 0.24)";
@@ -20007,8 +20033,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ctx.restore();
   });
  }
- function pkJrTalkDraw(ctx, arg, w, h) {
-  var ds = arg.slice(0, 10), n = +arg.slice(11) || 1, g = pkJrGeo(w, h);
+ function pkJrTalkDraw(ctx, arg, w, h, sc) {
+  var ds = arg.slice(0, 10), n = +arg.slice(11) || 1, g = pkJrGeo(w, h, sc);
   pkJrTalks(ds).forEach(function(m) {
    var p = m.pl;
    if (p && p.f === 2) return pkJrTalkDraw2(ctx, ds, m, n, g);
@@ -20063,8 +20089,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkJrSpot(ds, n, txt, lab) {
   var c = pkJrPage("j-" + ds + "-" + n);
   if (c.loading) return null;
-  var g = pkJrGeo(c.w, c.h), b = pkJrBoxBottoms(ds, n, g, pkJrBottoms(c, g));
-  var col = b[1] >= 0 ? 1 : 0, r = b[col] < 0 ? 0 : Math.max(0, Math.ceil((b[col] - 6 * g.s - g.tm) / g.lh)), mm = pkJrTalkRows(txt, c.w, c.h, col, lab);
+  var g = pkJrGeo(c.w, c.h, c.sc), b = pkJrBoxBottoms(ds, n, g, pkJrBottoms(c, g));
+  var col = b[1] >= 0 ? 1 : 0, r = b[col] < 0 ? 0 : Math.max(0, Math.ceil((b[col] - 6 * g.s - g.tm) / g.lh)), mm = pkJrTalkRows(txt, c.w, c.h, col, lab, c.sc);
   /* Unten kein Platz mehr: oben auf der nächsten Seite. Sonst fängt der Kasten hier an und läuft bei Bedarf weiter (16.12.2026). */
   if (r >= g.rows) {
    if (col === 0) col = 1; else n++, col = 0;
@@ -20255,7 +20281,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
  function pkJrTalkScroll(tg) {
   var c = PK.cache[PK.key];
   if (!c || !PK.parts.length) return;
-  var g = pkJrGeo(c.w, c.h), pt = PK.parts.length > 1 ? PK.parts[tg.col ? 1 : 0] : PK.parts[0];
+  var g = pkJrGeo(c.w, c.h, c.sc), pt = PK.parts.length > 1 ? PK.parts[tg.col ? 1 : 0] : PK.parts[0];
   if (!pt || !pt.cv.isConnected) return;
   var rc = pt.cv.getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   var y0 = rc.top + (g.tm + tg.r * g.lh - PK.top) * PK.k, y1 = rc.top + (g.tm + (tg.r + tg.m + 2) * g.lh - PK.top) * PK.k;
@@ -20886,8 +20912,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
     PAP.bare = false;
    }
   } else if (kd === "j") {
-   pkTplJournal(g, arg, c.w, c.h);
-   hit(pkJrRibbonHit(arg, c.w, c.h));
+   pkTplJournal(g, arg, c.w, c.h, c.sc);
+   hit(pkJrRibbonHit(arg, c.w, c.h, c.sc));
    PK.ribbonSig = pkJrRibbonSig(PK.key);
   } else if (kd === "y") pkTplYear(g, +arg, c.w, c.h, hit); else if (kd === "m") pkTplMonth(g, arg + "-01", c.w, c.h, hit); else pkTplWeek(g, arg, c.w, c.h, hit);
   /* Bund in der Mitte, nur aufgeklappt und gezoomt – sonst liegt er als .pk-gut über der ganzen Seite */
@@ -20914,7 +20940,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    ctx.setTransform(1, 0, 0, 1, 0, 0);
    ctx.drawImage(PK.tpl, Math.round((pt.x0 - (PK.tplX0 || 0)) * f), Math.round(PK.top * f), pt.cv.width, pt.cv.height, 0, 0, pt.cv.width, pt.cv.height);
    ctx.setTransform(f, 0, 0, f, -pt.x0 * f, -PK.top * f);
-   if (c.jr) pkJrTimes(ctx, c.strokes, c.w, c.h);
+   if (c.jr) pkJrTimes(ctx, c.strokes, c.w, c.h, c.sc);
    /* Haftnotizen: Post-it hinter ihrer Schrift */
    var hh = /^[dj]/.test(PK.key) ? pkHnBg(ctx, c.strokes, c.w) : [];
    if (!pi) PK.hnHits = hh;
@@ -21048,6 +21074,16 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    if (pkShown()) renderPk();
   });
   if (c.imgs && c.imgs.length) inkImgsReady(c.imgs);
+  /* Journal: rechts bis 16 Punkte vor den Papierrand (19.12.2026, ihr Wunsch „vor allem rechts“). Auf ihrem aufgeklappten Duo hält der Systemrand
+     rechts (Uhrzeit, Akku; safe-area) den Inhalt sonst rund 80 Punkte vom Papierrand fern – dort ist aber Papier. Die Doppelseite steht damit
+     auch in der Mitte des Papiers. */
+  var xr = 0;
+  if (key.charAt(0) === "j") {
+   var pgx = sec.closest(".page"), prx = pgx ? parseFloat(getComputedStyle(pgx).paddingRight) || 0 : 0;
+   xr = Math.max(0, Math.min(140, Math.round(prx - 16)));
+  }
+  var mrx = xr ? -xr + "px" : "";
+  if (sec.style.marginRight !== mrx) sec.style.marginRight = mrx;
   var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 2), sp = pkSplit(key.charAt(0), c), stack = sp.stack && avail < 560;
   var ranges = stack ? [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ], split = key.charAt(0) === "d" && !stack, gap = 0;
   /* Aufgeklappte Tagesseite etwas kleiner, damit sie zur Kopfzeile passt (21:51, ihr Wunsch: „Unter der Kopfzeile der Bereich könnte insgesamt
@@ -21962,11 +21998,12 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var jkey = "j-" + ds + "-" + n;
   return pkJrReady(jkey).then(function(jc) {
    if (!(jc.w > 0 && jc.h > 0)) {
-    var sz = pkSize();
+    var sz = pkJrNew();
     jc.w = sz.w;
     jc.h = sz.h;
+    jc.sc = sz.sc;
    }
-   var g = pkJrGeo(jc.w, jc.h), b = pkJrBoxBottoms(ds, n, g, pkJrBottoms(jc, g)), bx = pkCpBox(cp);
+   var g = pkJrGeo(jc.w, jc.h, jc.sc), b = pkJrBoxBottoms(ds, n, g, pkJrBottoms(jc, g)), bx = pkCpBox(cp);
    if (!bx) throw new Error("leer");
    var cw = g.cols[0][1] - g.cols[0][0] - 6 * g.s, k = Math.min(pkHwScale(cp.strokes, g.lh), cw / bx.w, (g.rows * g.lh - 8 * g.s) / bx.h);
    var hk = bx.h * k, need = Math.max(1, Math.ceil((hk + 6 * g.s) / g.lh));
@@ -22021,8 +22058,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   return t;
  }
- function pkJrTimes(ctx, strokes, w, h) {
-  var g = pkJrGeo(w, h), inO = 22 * g.s, seen = {};
+ function pkJrTimes(ctx, strokes, w, h, sc) {
+  var g = pkJrGeo(w, h, sc), inO = 22 * g.s, seen = {};
   (strokes || []).forEach(function(st) {
    if (!st || !st.tm || !Array.isArray(st.p) || st.p.length < 2) return;
    var a = Infinity, b = -Infinity;
@@ -22071,8 +22108,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   if (bm.note) return !S.loaded || S.items.has(bm.note) ? String(bm.note) : "";
   return bm.at ? "bm" + bm.at : "";
  }
- function pkJrRibbonGeo(w, h, key) {
-  var g = pkJrGeo(w, h), on = !!pkJrRibbonSig(key), rw = 11 * g.s;
+ function pkJrRibbonGeo(w, h, key, sc) {
+  var g = pkJrGeo(w, h, sc), on = !!pkJrRibbonSig(key), rw = 11 * g.s;
   return {
    g: g,
    on: on,
@@ -22081,8 +22118,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    L: on ? g.tm + .9 * g.lh : g.tm * .62
   };
  }
- function pkJrRibbon(ctx, arg, w, h) {
-  var R = pkJrRibbonGeo(w, h, "j-" + arg), g = R.g, x = R.x, rw = R.rw, L = R.L;
+ function pkJrRibbon(ctx, arg, w, h, sc) {
+  var R = pkJrRibbonGeo(w, h, "j-" + arg, sc), g = R.g, x = R.x, rw = R.rw, L = R.L;
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(x, 0);
@@ -22118,8 +22155,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   }
   ctx.restore();
  }
- function pkJrRibbonHit(arg, w, h) {
-  var R = pkJrRibbonGeo(w, h, "j-" + arg), s = R.g.s;
+ function pkJrRibbonHit(arg, w, h, sc) {
+  var R = pkJrRibbonGeo(w, h, "j-" + arg, sc), s = R.g.s;
   /* Nur über der Kopflinie: ein Punkt in der ersten Zeile bleibt ein Punkt */
   return {
    x: R.x - 9 * s,
@@ -25273,7 +25310,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   var n = pkJrLast(ds);
   if (!n) return Promise.resolve(1);
   return pkJrReady("j-" + ds + "-" + n).then(function(c) {
-   var b = pkJrBottoms(c, pkJrGeo(c.w, c.h));
+   var b = pkJrBottoms(c, pkJrGeo(c.w, c.h, c.sc));
    pkJrTalks(ds).forEach(function(m) {
     pkJrSegs(ds, m.pl).forEach(function(sg) {
      if (sg.n === n) b[sg.col] = 1;
