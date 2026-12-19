@@ -2116,6 +2116,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    Stift-Knopf (und Rückgängig) und „Heute“ stehen rechts neben dem Umschalter; die Datumsleiste unten ist unsichtbar (bleibt aber als
    Messpunkt für den Leisten-Ausgleich da). Tag wechseln per Wischen bzw. Umblättern. Ausgeklappt ist alles wie vorher. */
 .hm-acts { display: none; }
+.head.mini, .head.mini * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .head.mini .hm-acts { display: flex; align-items: center; gap: 6px; flex: none; }
 .hm-acts .menu-dot { position: static; transform: none; width: 30px; height: 30px; box-shadow: none; }
 .hm-acts .menu-dot svg { width: 15px; height: 15px; }
@@ -2131,6 +2132,17 @@ html.hm .pk-tools { bottom: auto; top: var(--hm-b, 56px); max-height: calc(100% 
 html.hm .pk-send, html.hm .pk-wq { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 html.hm.pb .pkv { padding-bottom: 0; }
 html.hm.pb .page { padding-bottom: 0; margin-bottom: 6px; }
+/* Im Buch fest oben (19.12.2026, 18:34, ihr Wunsch: „Und die Leiste oben sollte wie bisher fixiert sein, damit sie nicht weg ist beim scrollen“):
+   fest statt „klebend“, auch in Woche, Monat und Jahr; die Seite rückt um ihre Höhe nach unten (--hm-h, gemessen in hmBarB) */
+html.hm.pb .page > .head.mini {
+  --pw: min(1180px, calc(100vw - 18px));
+  position: fixed; top: 0; z-index: 12;
+  --pl: max(18px, env(safe-area-inset-left, 0px)); --pr: max(16px, env(safe-area-inset-right, 0px));
+  left: calc((100vw - var(--pw)) / 2); width: var(--pw);
+  margin: 0; padding: calc(14px + env(safe-area-inset-top, 0px)) var(--pr) 6px var(--pl); box-sizing: border-box; border: 0; border-radius: 3px 12px 0 0;
+  background: linear-gradient(var(--line), var(--line)) no-repeat var(--pl) 100% / calc(100% - var(--pl) - var(--pr)) 1px, var(--bg);
+}
+html.hm.pb .page { padding-top: calc(var(--hm-h, 53px) + 6px); }
 /* Papier bis zum unteren Displayrand, auch wenn die Seite kürzer ist */
 html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14px); }
 /* Mini-Kopfzeile bleibt einzeilig (sonst rutscht die Seite beim Schreiben nach unten); nur eine Fehlermeldung bekommt eine eigene Zeile */
@@ -5076,12 +5088,17 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   }
   hmBarB();
  }
- /* Unterkante der Mini-Kopfzeile – dort hängen die Stift-Werkzeuge */
+ /* Unterkante der Mini-Kopfzeile – dort hängen die Stift-Werkzeuge; Höhe für den Abstand der Seite unter der festen Kopfzeile im Buch */
  function hmBarB() {
   var hd = document.querySelector(".page > .head");
   if (!HEADMINI.on || !hd) return;
-  document.documentElement.style.setProperty("--hm-b", Math.round(Math.max(8, hd.getBoundingClientRect().bottom) + 6) + "px");
+  var de = document.documentElement, hb = Math.round(Math.max(8, hd.getBoundingClientRect().bottom) + 6) + "px", hh = Math.round(hd.offsetHeight) + "px";
+  if (de.style.getPropertyValue("--hm-b") !== hb) de.style.setProperty("--hm-b", hb);
+  if (hd.offsetHeight && de.style.getPropertyValue("--hm-h") !== hh) de.style.setProperty("--hm-h", hh);
  }
+ window.addEventListener("resize", function() {
+  hmBarB();
+ });
  (function() {
   var hd = document.querySelector(".page > .head"), ht = hd && hd.querySelector(".head-title");
   if (!ht) return;
@@ -6417,6 +6434,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
    if (typeof PK !== "undefined" && pkShown() && PK.year) sh = String(d0.getFullYear()); else if (S.view === "month") sh = MONS[d0.getMonth()] + " " + d0.getFullYear(); else if (S.view === "week") sh = "KW " + isoWeek(weekStart(S.date)); else sh = WD[d0.getDay()].slice(0, 2) + " " + d0.getDate() + "." + (d0.getMonth() + 1) + ".";
    if (htl.getAttribute("data-short") !== sh) htl.setAttribute("data-short", sh);
   }
+  hmBarB();
   if (S.view === "month") {
    var cur = parseYmd(S.date), tm = monthRange(t).first;
    $(".daybar").setAttribute("aria-label", "Monat wechseln");
@@ -18169,7 +18187,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   var ev = ppTlv(ds) === 2, yT = ev ? Math.max(y0 + 60 * s, Math.min(y1, ppTlEnd(h))) : y1;
   ppTimeline(ctx, ds, list, m, y0, tlW, yT - y0, s, hit, !!hits, ev);
   var todos = ppTodos(ds, list);
-  ppRight(ctx, ds, list, xR, y0, w - m - xR, yT - y0, s, hit, marks, todos);
+  ppRight(ctx, ds, list, xR, y0, w - m - xR, yT - y0, s, hit, marks, todos, ev);
   ppMarks(ctx, ds, list, todos, marks, s, hit, w - m - xR, w - m);
   return {
    xR: xR,
@@ -18578,17 +18596,21 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
    return t.hw ? ppHwData(t) ? "1" : "0" : "";
   }).join("");
  }
- function ppRight(ctx, ds, list, x, y, w, h, s, hit, marks, todos) {
+ function ppRight(ctx, ds, list, x, y, w, h, s, hit, marks, todos, two) {
+  /* Habits neben den Aufgaben (19.12.2026, 18:34, ihr Wunsch mit Skizze auf der Tagesseite vom 22.12.: „Was hast du gegen die Habits neben dran?
+     Lange Aufgaben können doch so wie da zwei Zeilen haben.“) – nur auf neuen Tagesseiten (two = ab PP_TL2): rechts eine Spalte „Habits“ mit zwei
+     Symbolen je Reihe (40 % der Breite), links die Aufgaben (bis zwei Zeilen) und darunter die Haftnotizen. Ältere Seiten bleiben, wie sie sind. */
+  var hw = two ? Math.round(w * .4) : 0, tw = two ? w - hw - 10 * s : w;
   var cy = y + 2 * s, free0 = todos.filter(function(t) {
    return !(marks && marks[t.id]);
   });
   if (free0.length) {
    ppSerif(ctx, "Aufgaben", x, cy + 11 * s, 13 * s, PAP.muted, true);
    cy += 21 * s;
-   var lim = y + h * .62;
+   var lim = y + h * (two ? .9 : .62);
    free0.forEach(function(t) {
     if (cy > lim) return;
-    cy += ppTodo(ctx, t, ds, x, cy, w, s, hit) + 2 * s;
+    cy += ppTodo(ctx, t, ds, x, cy, tw, s, hit) + 2 * s;
    });
    cy += 10 * s;
   }
@@ -18598,7 +18620,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   });
   hnf.forEach(function(q) {
    if (cy > y + h * .8) return;
-   cy += ppHn(ctx, q, ds, x + 2 * s, cy + 4 * s, w - 6 * s, s, hit) + 10 * s;
+   cy += ppHn(ctx, q, ds, x + 2 * s, cy + 4 * s, tw - 6 * s, s, hit) + 10 * s;
   });
   if (hnf.length) cy += 4 * s;
   var habs = list.filter(function(i) {
@@ -18607,20 +18629,22 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
    return !(marks && marks[hb.id]);
   });
   if (!free.length) return;
-  ppSerif(ctx, "Habits", x, cy + 11 * s, 13 * s, PAP.muted, true);
+  var hx = two ? x + w - hw : x;
+  if (two) cy = y + 2 * s;
+  ppSerif(ctx, "Habits", hx, cy + 11 * s, 13 * s, PAP.muted, true);
   cy += 22 * s;
-  var cw = 60 * s, rh = 54 * s, per = Math.max(1, Math.floor((w + 4 * s) / cw)), r = 14.5 * s;
+  var cw = two ? hw / 2 : 60 * s, rh = 54 * s, per = two ? 2 : Math.max(1, Math.floor((w + 4 * s) / cw)), r = 14.5 * s;
   free.forEach(function(hb, k) {
-   var cx = x + k % per * cw + cw / 2 - 4 * s, cyy = cy + Math.floor(k / per) * rh + r;
+   var cx = hx + k % per * cw + cw / 2 - (two ? 0 : 4 * s), cyy = cy + Math.floor(k / per) * rh + r;
    if (cyy + r + 14 * s > y + h) return;
-   ppSym(ctx, hb, cx, cyy, s, hit);
+   ppSym(ctx, hb, cx, cyy, s, hit, false, two ? cw : 0);
   });
  }
  /* Ein Habit-Symbol: Kreis in der Tag-Farbe (erledigt gefüllt, offen gestrichelt), Symbol (psym, sonst Emoji, sonst Anfangsbuchstaben)
     und Name darunter (pname, sonst Titel). Antippen = abhaken; beim Schreiben lässt es sich wie ein Sticker verschieben (marks). */
- function ppSym(ctx, hb, cx, cy, s, hit, small) {
-  /* small = auf die Zeitleiste gezogen (13.12.2026, ihre Idee): Kreis gut halb so groß, Name daneben statt darunter */
-  var z = small ? .6 : 1, r = 14.5 * s * z, cw = 60 * s, col = ppHex(tagColor(hb.tags) || PAP.muted), sym = String(hb.psym || hb.emoji || "").trim();
+ function ppSym(ctx, hb, cx, cy, s, hit, small, cwIn) {
+  /* small = auf die Zeitleiste gezogen (13.12.2026, ihre Idee): Kreis gut halb so groß, Name daneben statt darunter; cwIn = Breite der Zelle */
+  var z = small ? .6 : 1, r = 14.5 * s * z, cw = cwIn > 0 ? cwIn : 60 * s, col = ppHex(tagColor(hb.tags) || PAP.muted), sym = String(hb.psym || hb.emoji || "").trim();
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, 2 * Math.PI);
@@ -23472,7 +23496,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
  /* Kopfzeile der Seite (Datum, Schalter, Trinken …) für die Streifen merken */
  function pkHead(pg, L, T) {
   var hd = pg.querySelector(".head");
-  if (!hd || hd.offsetParent === null) return null;
+  if (!hd || !hd.getClientRects().length) return null;
   var r = hd.getBoundingClientRect();
   return {
    node: hd.cloneNode(true),
@@ -23792,6 +23816,14 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   });
   PK.fab.addEventListener("contextmenu", function(e) {
    e.preventDefault();
+  });
+  /* Lange drücken in der Mini-Kopfzeile (19.12.2026, 18:34, ihre Meldung: „Lange auf den Stift drücken funktioniert nicht, Menü öffnet sich nicht“):
+     Safari startet dort sonst eigene Gesten (Textauswahl, Lupe) und bricht den Druck ab – deshalb die Berührung am Knopf selbst nicht weitergeben.
+     Antippen und lange Drücken laufen weiter über pointerdown/pointerup. */
+  PK.fab.addEventListener("touchstart", function(e) {
+   if (e.cancelable) e.preventDefault();
+  }, {
+   passive: false
   });
   PK.fab.addEventListener("click", function(e) {
    if (e.detail === 0) pkWrite(!PK.writing);
