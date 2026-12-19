@@ -2119,13 +2119,22 @@ html.hm .pk-tools { bottom: auto; top: var(--hm-b, 56px); max-height: calc(100% 
 html.hm .pk-send, html.hm .pk-wq { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 html.hm.pb .pkv { padding-bottom: 0; }
 html.hm.pb .page { padding-bottom: 0; margin-bottom: 6px; }
-/* Papier bis zum unteren Displayrand, auch wenn die Seite kürzer ist (Tagesseite auf dem kleinen Display) */
+/* Papier bis zum unteren Displayrand, auch wenn die Seite kürzer ist */
 html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14px); }
+/* Mini-Kopfzeile bleibt einzeilig (sonst rutscht die Seite beim Schreiben nach unten); nur eine Fehlermeldung bekommt eine eigene Zeile */
+.head.mini { flex-wrap: nowrap; }
+.head.mini:has(> .banner:not([hidden])) { flex-wrap: wrap; }
 @media (max-width: 620px) {
-  .head.mini > .subrow { gap: 6px; }
-  .head.mini .viewsw button { padding-left: 6px; padding-right: 6px; }
-  .head.mini .hm-acts { gap: 4px; }
-  .hm-today { padding: 0 7px; }
+  .head.mini > .subrow { gap: 5px; }
+  .head.mini .viewsw button { padding: 4px 4px 3px; font-size: 10px; letter-spacing: 0.02em; }
+  .head.mini .viewsw #vHaft { padding: 3px 4px 2px; }
+  .head.mini .hm-acts { gap: 3px; }
+  .hm-today { padding: 0 5px; font-size: 9.5px; letter-spacing: 0.04em; }
+  .hm-acts .pk-fab { width: 30px; height: 30px; }
+  .hm-acts .menu-dot, .hm-acts .pk-ub { width: 28px; height: 28px; }
+  /* schmal: kurzes Datum („So 20.12.“), damit es neben den Knöpfen ganz zu sehen ist */
+  .head.mini .head-title[data-short] > * { display: none !important; }
+  .head.mini .head-title[data-short]::after { content: attr(data-short); font: 600 15px/1.2 var(--f-serif); color: var(--fg); white-space: nowrap; }
 }
 </style>
 </head>
@@ -4894,12 +4903,10 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   hmPlace();
   placeTray();
   if (typeof PK !== "undefined" && PK.barsSync) PK.barsSync();
-  /* Seitengröße im Buch hängt an der Höhe der Mini-Kopfzeile */
-  if (typeof PK !== "undefined" && S.loaded && pkShown()) renderPk();
  }
  /* Menü, Stift-Knopf und Rückgängig in die Mini-Kopfzeile bzw. zurück an ihren Platz unten (19.12.2026, zum Ausprobieren) */
  function hmPlace() {
-  var on = HEADMINI.on, slot = $("#hmActs"), mb = $("#menuBtn"), dock = document.querySelector(".daybar .dock"), hd = document.querySelector(".page > .head");
+  var on = HEADMINI.on, slot = $("#hmActs"), mb = $("#menuBtn"), dock = document.querySelector(".daybar .dock");
   document.documentElement.classList.toggle("hm", on);
   if (!slot || !mb) return;
   if (on) {
@@ -4908,7 +4915,6 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
     if (PK.ub.parentNode !== slot || PK.fab.parentNode !== slot) slot.insertBefore(PK.ub, mb), slot.insertBefore(PK.fab, mb);
     PK.fab.style.translate = PK.ub.style.translate = "";
    }
-   if (hd) HEADMINI.h = hd.offsetHeight || HEADMINI.h;
   } else {
    if (dock && mb.parentNode !== dock) dock.append(mb);
    if (typeof PK !== "undefined" && PK.fab && PK.fab.parentNode === slot) document.body.append(PK.ub, PK.fab);
@@ -6250,6 +6256,12 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   /* „Heute“ in der Mini-Kopfzeile, wenn nicht der heutige Tag (bzw. diese Woche, dieser Monat) zu sehen ist */
   var hmt = $("#hmToday");
   if (hmt) hmt.hidden = S.view === "month" ? monthRange(S.date).first === monthRange(t).first : S.view === "week" ? weekStart(S.date) === weekStart(t) : S.date === t;
+  var htl = document.querySelector(".page > .head .head-title");
+  if (htl) {
+   var d0 = parseYmd(S.date), sh;
+   if (typeof PK !== "undefined" && pkShown() && PK.year) sh = String(d0.getFullYear()); else if (S.view === "month") sh = MONS[d0.getMonth()] + " " + d0.getFullYear(); else if (S.view === "week") sh = "KW " + isoWeek(weekStart(S.date)); else sh = WD[d0.getDay()].slice(0, 2) + " " + d0.getDate() + "." + (d0.getMonth() + 1) + ".";
+   if (htl.getAttribute("data-short") !== sh) htl.setAttribute("data-short", sh);
+  }
   if (S.view === "month") {
    var cur = parseYmd(S.date), tm = monthRange(t).first;
    $(".daybar").setAttribute("aria-label", "Monat wechseln");
@@ -17998,8 +18010,8 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   }
   var y0 = y + 14 * s, y1 = h - m, inner = w - 2 * m;
   var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap;
-  /* Ab 20.12.2026: Abend enger, die Zeitleiste endet früher (ppTlv); darunter bleibt Papier */
-  var ev = ppTlv(ds) === 2, yT = ev ? y0 + (y1 - y0) / (PAP.h1 - PAP.h0) * ppTlUnits(true) : y1;
+  /* Ab 20.12.2026: Zeitleiste endet früher, Abend enger (ppTlv, ppTlEnd); darunter bleibt Papier */
+  var ev = ppTlv(ds) === 2, yT = ev ? Math.max(y0 + 60 * s, Math.min(y1, ppTlEnd(h))) : y1;
   ppTimeline(ctx, ds, list, m, y0, tlW, yT - y0, s, hit, !!hits, ev);
   var todos = ppTodos(ds, list);
   ppRight(ctx, ds, list, xR, y0, w - m - xR, yT - y0, s, hit, marks, todos);
@@ -18010,29 +18022,26 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   };
  }
  /* Zeitleiste ab 20 Uhr enger (19.12.2026, 17:39, ihr Wunsch: „Ab 20 Uhr könnte man den Abstand zwischen den Stunden bei der Zeitleiste
-    enger machen, dann müsste man am Tag auch nicht scrollen“ – 17:42: „Kann ja dann ab morgen oder so sein, sonst wird’s zu aufwendig“).
-    Gilt für Tagesseiten ab PP_TL2 (days/<Datum>.paper.tl = 1 oder 2 übersteuert): 6–20 Uhr genau derselbe Stundenabstand wie bisher,
-    20–24 Uhr halb so hoch (PP_EVF). Der frei werdende Streifen unten bleibt Papier und wird im Buch abgeschnitten, solange dort nichts
-    steht (pkBot). Ältere Seiten bleiben, wie sie sind – sonst verrutscht dort Geschriebenes. */
- var PP_TL2 = "2026-12-20", PP_EVE = 20, PP_EVF = .5;
+    enger machen, dann müsste man am Tag auch nicht scrollen“ – 17:42: „Kann ja dann ab morgen oder so sein, sonst wird’s zu aufwendig“ –
+    18:17, genauer: „Die Tagesseite solltest du von der Höhe nur anpassen, dass eine Seite komplett auf den Bildschirm passt ohne scrollen.
+    Auf dem kleinen Bildschirm nach unten zu scrollen für die nächste Seite war doch in Ordnung.“). Gilt für Tagesseiten ab PP_TL2
+    (days/<Datum>.paper.tl = 1 oder 2 übersteuert): Die Zeitleiste endet bei PP_TLEND × Seitenhöhe (bei ihr 702 von 862), 20–24 Uhr halb so hoch
+    wie die übrigen Stunden (PP_EVF). Darunter bleibt Papier, das im Buch unten abgeschnitten wird, solange dort nichts steht (pkBot). So passt
+    ein Blatt im gewohnten Maßstab ganz aufs Display – auf dem kleinen Display die Zeitleiste (Aufgaben darunter wie bisher), aufgeklappt beide.
+    Der Maßstab bleibt, wie er war. Ältere Seiten bleiben, wie sie sind – sonst verrutscht dort Geschriebenes. */
+ var PP_TL2 = "2026-12-20", PP_EVE = 20, PP_EVF = .5, PP_TLEND = .814;
  function ppTlv(ds) {
   var p = plainObj(S.days.get(ds)).paper;
   if (p && (p.tl === 1 || p.tl === 2)) return p.tl;
   return ds >= PP_TL2 ? 2 : 1;
  }
- /* Höhe der Zeitleiste in „Stunden“ (bisherigen Stundenabständen) */
+ /* Höhe der Zeitleiste in Stundenabständen (Abendstunden zählen halb) */
  function ppTlUnits(ev) {
   return ev ? PP_EVE - PAP.h0 + (PAP.h1 - PP_EVE) * PP_EVF : PAP.h1 - PAP.h0;
  }
- /* Oberkante der Zeitleiste – dieselbe Rechnung wie in ppTpl (Abstand oben, Ganztägiges/Hinweise, Schlaf-Zeile) */
- function ppY0(ds, w) {
-  var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(16 * s), list = S.loaded ? itemsFor(ds) : [], y = m + 19 * s;
-  var sub = list.filter(function(i) {
-   return i.kind === "hinweis" || i.kind === "termin" && !i.start;
-  }).map(label).filter(Boolean);
-  if (sub.length) y += 17 * s;
-  if (ppNight(ds)) y += 16 * s;
-  return y + 14 * s;
+ /* Unterkante der Zeitleiste auf neuen Tagesseiten */
+ function ppTlEnd(h) {
+  return Math.round(h * PP_TLEND);
  }
  function ppTimeline(ctx, ds, list, x, y, w, h, s, hit, live, ev) {
   var hp = h / ppTlUnits(ev), lw = 15 * s, aw = 17 * s, bx = x + lw + 6 * s, bw = w - lw - 6 * s - aw - 3 * s;
@@ -19882,8 +19891,12 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
  /* Breitere Journalseiten (19.12.2026, 15:13, ihr Wunsch mit Screenshot vom aufgeklappten Duo: „Können wir die Schreiblinien links und vor allem
     rechts noch bisschen länger machen, damit mehr Platz zum schreiben da ist?“ – „Aber vllt dann erst an der nächsten Seite, sonst sieht das alte
     komisch aus, oder?“). Neue Doppelseiten sind 15 % breiter (bei ihr 882 statt 767), Linienabstand, Ränder und Claudes Schrift bleiben gleich groß:
-    sc = Maßstab nach der alten Breite, steht mit an der Seite (pkal/j-… und im JSON). Seiten ohne sc bleiben, wie sie sind (s nach ihrer Breite). */
- var PK_JR_WIDE = 1.15;
+    sc = Maßstab nach der alten Breite, steht mit an der Seite (pkal/j-… und im JSON). Seiten ohne sc bleiben, wie sie sind (s nach ihrer Breite).
+    Kürzere Journalseiten (19.12.2026, 18:17, ihr Wunsch mit Screenshot vom aufgeklappten Duo als Vorlage: „Es sollte nur bei neuen Seiten unten
+    abgeschnitten sein so wie im Bild, damit man nicht scrollen muss“ – „Die Linien sollten genau so bleiben wie vorher!“): Neue Doppelseiten sind
+    niedriger (PK_JR_TALL, bei ihr 623 statt 862 → 16 statt 23 Linien je Seite), damit sie aufgeklappt im gewohnten Maßstab (1,2-fach) ohne
+    Scrollen aufs Display passen. Linienabstand, Ränder, Maßstab unverändert; gespeicherte Seiten behalten ihre Höhe. */
+ var PK_JR_WIDE = 1.15, PK_JR_TALL = .723;
  function pkJrScale(w) {
   return Math.max(.85, Math.min(1.3, w / 700));
  }
@@ -19891,7 +19904,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   var sz = pkSize();
   return {
    w: Math.round(sz.w * PK_JR_WIDE),
-   h: sz.h,
+   h: Math.round(sz.h * PK_JR_TALL),
    sc: pkJrScale(sz.w)
   };
  }
@@ -20951,14 +20964,13 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   });
   return Math.max(0, Math.round(t));
  }
- /* Tagesseite ab 20.12.2026 (Abend enger, ppTlv): Der leere Streifen unter der Zeitleiste wird im Buch unten abgeschnitten, damit die Seite
-    aufs Display passt (19.12.2026, 17:39). Steht dort etwas (Striche, Bilder, verschobene Habits), bleibt so viel stehen, dass es sichtbar ist. */
+ /* Tagesseite ab 20.12.2026 (ppTlv): Der leere Streifen unter der Zeitleiste wird im Buch unten abgeschnitten, damit ein Blatt im gewohnten
+    Maßstab aufs Display passt (19.12.2026). Steht dort etwas (Striche, Bilder, verschobene Habits), bleibt so viel stehen, dass es sichtbar ist. */
  function pkBot(key, c) {
   if (!c || key.charAt(0) !== "d" || !(c.h > 0)) return 0;
   var ds = key.slice(2);
   if (ppTlv(ds) !== 2) return 0;
-  var s = Math.max(.85, Math.min(1.3, c.w / 540)), m = Math.round(16 * s), y0 = ppY0(ds, c.w), y1 = c.h - m;
-  var t = y0 + (y1 - y0) / (PAP.h1 - PAP.h0) * ppTlUnits(true) + m;
+  var s = Math.max(.85, Math.min(1.3, c.w / 540)), t = Math.min(c.h - Math.round(16 * s), ppTlEnd(c.h)) + 9 * s;
   (c.strokes || []).forEach(function(x) {
    var p = x.p || [], r = (x.s || 2) / 2 + 4;
    for (var j = 1; j < p.length; j += 2) if (p[j] + r > t) t = p[j] + r;
@@ -20972,21 +20984,6 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
    if (Array.isArray(q) && isNum(q[1]) && q[1] + 30 * s > t) t = q[1] + 30 * s;
   });
   return Math.max(0, Math.round(c.h - Math.min(c.h, t)));
- }
- /* Platz für die Seite bis zum unteren Displayrand (19.12.2026, 17:39, ihr Wunsch: „dass das Buch am Ende vom Display aufhört und man da
-    nicht scrollen muss. Zoomen soll aber weiterhin gehen“). Gerechnet mit der Mini-Kopfzeile, damit die Seite beim Auf- und Zuklappen der
-    Kopfzeile gleich groß bleibt (ausgeklappt rutscht sie nur nach unten). */
- function pkFitH(sec) {
-  var hd = document.querySelector(".page > .head"), top = sec.getBoundingClientRect().top + (window.scrollY || 0);
-  if (hd && !hd.classList.contains("mini")) top -= Math.max(0, hd.offsetHeight - (HEADMINI.h || 44));
-  if (PK.safeB == null) {
-   var pr = document.createElement("div");
-   pr.style.cssText = "position:fixed;left:0;top:0;width:1px;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none";
-   document.body.append(pr);
-   PK.safeB = pr.offsetHeight || 0;
-   pr.remove();
-  }
-  return Math.max(240, window.innerHeight - top - 14 - PK.safeB);
  }
  function pkTplBuild(c) {
   var X0 = PK.tplX0 || 0, X1 = PK.tplX1 || c.w, t = PK.tpl || (PK.tpl = document.createElement("canvas")), W = Math.round((X1 - X0) * PK.f), H = Math.round(c.h * PK.f);
@@ -21181,11 +21178,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   var mrx = xr ? -xr + "px" : "";
   if (sec.style.marginRight !== mrx) sec.style.marginRight = mrx;
   var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 2), sp = pkSplit(key.charAt(0), c), stack = sp.stack && avail < 560;
-  /* Tagesseite auf dem kleinen Display (19.12.2026, 17:39, ihr Wunsch: „damit’s auch auf dem kleinen Display passt“): nicht mehr Zeitleiste
-     und Aufgaben untereinander, sondern die ganze Seite wie Woche und Monat – passt aufs Display, zum Schreiben zoomen */
-  var dayOne = key.charAt(0) === "d" && stack;
-  if (dayOne) stack = false;
-  var ranges = stack ? [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ], split = key.charAt(0) === "d" && !stack && !dayOne, gap = 0;
+  var ranges = stack ? [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ], split = key.charAt(0) === "d" && !stack, gap = 0;
   PK.top = pkTop(key, c);
   PK.bot = pkBot(key, c);
   /* Aufgeklappte Tagesseite etwas kleiner, damit sie zur Kopfzeile passt (21:51, ihr Wunsch: „Unter der Kopfzeile der Bereich könnte insgesamt
@@ -21193,8 +21186,6 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
      an der Seite und man kann da nicht schreiben? Und dann ist alles so an die Buchinnenseite gequetscht“): zwei Blätter nebeneinander, links
      [−Rand … Bund], rechts [Bund … Breite + Rand]. Die Seite selbst (Vordruck, Koordinaten) bleibt gleich; Geschriebenes im Rand hat x < 0 bzw. x > Breite. */
   var k1 = stack ? Math.min(1.6, avail / Math.max(sp.x, c.w - sp.x)) : Math.min(1.2, avail / c.w) * (split ? PK_DAY_K : 1);
-  /* Nebeneinander passt die Seite in der Höhe aufs Display (untereinander – Journal und Jahr zugeklappt – würde es zu klein) */
-  if (!stack && c.h - PK.top - PK.bot > 0) k1 = Math.min(k1, pkFitH(sec) / (c.h - PK.top - PK.bot));
   PK.tplX0 = 0;
   PK.tplX1 = c.w;
   if (split) {
@@ -21209,7 +21200,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   if (area * dpr * dpr > 14e6) dpr = Math.sqrt(14e6 / area);
   PK.k = k;
   PK.f = dpr * k;
-  PK.spread = stack || dayOne ? 0 : sp.x;
+  PK.spread = stack ? 0 : sp.x;
   PK.split = split;
   PK.gap = Math.round(gap * PK.zoom);
   while (PK.parts.length < ranges.length) {
