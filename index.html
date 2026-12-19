@@ -18061,7 +18061,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    /* Handschrift-Aufgabe (13.12.2026, ihre Idee: „Lasso Text zu Aufgabe – vielleicht einfach nur ein Kästchen davor dran, dass man abhaken kann?“):
       ihre eigene Schrift mit Kästchen statt Druckschrift, höchstens so breit wie die Spalte.
       Immer etwa gleich groß (14.12.2026, ihre Frage: „kann es dann immer ungefähr die gleiche Größe haben egal wie groß oder klein ich schreibe?“):
-      gemessen an der mittleren Strichhöhe (wie beim Verschieben ins Journal) statt am ganzen eingekreisten Kasten – so bleiben auch zwei Zeilen lesbar. */
+      gemessen am Mittelband der Schrift (seit 19.12.2026, vorher Median der Strichhöhen) statt am ganzen eingekreisten Kasten – so bleiben auch zwei Zeilen lesbar. */
    hk = ppHwFit(hd, w - bs - 9 * s, s, small);
    tw = hd.w * hk;
    hh = hd.h * hk;
@@ -18143,30 +18143,73 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
   });
   return rowH;
  }
- /* Mittlere Strichhöhe (Median) einer eingekreisten Schrift; null bei weniger als drei Strichen. Gemerkt je Daten. */
+ /* Größe einer eingekreisten Schrift = Höhe des Mittelbands (x-Höhe: wo a, e, n, o liegen). Gemerkt je Daten; null, wenn kaum Schrift da ist.
+    Vorher der Median der Strichhöhen (14.12.) – der schwankte je nach Schreibweise: Querstriche (E, t, Unterstreichen) machten ihn klein,
+    zusammenhängend geschriebene Wörter (ein Strich samt Oberlängen) groß. Darum wirkten lange Aufgaben oft kleiner als kurze
+    (19.12.2026, ihre Frage: „dass sie immer gleich groß ist, egal wie lang die Aufgabe ist?“). Jetzt: senkrechter Tintenanteil je Höhe
+    (Querstriche und Punkte zählen kaum), das dichteste Band ist das Mittelband – Ober- und Unterlängen liegen darüber bzw. darunter. */
  var PP_HWM = typeof WeakMap === "function" ? new WeakMap : null;
  function ppHwMid(hd) {
   if (PP_HWM && PP_HWM.has(hd)) return PP_HWM.get(hd);
-  var hs = [];
-  (hd.strokes || []).forEach(function(st) {
-   if (!st || st.t === "m" || !Array.isArray(st.p)) return;
-   var a = Infinity, b = -Infinity;
-   for (var i = 1; i < st.p.length; i += 2) {
-    a = Math.min(a, st.p[i]);
-    b = Math.max(b, st.p[i]);
-   }
-   if (b - a > .5) hs.push(b - a);
-  });
-  hs.sort(function(a, b) {
-   return a - b;
-  });
-  var m = hs.length >= 3 ? hs[hs.length >> 1] : null;
+  var m = ppHwBody(hd.strokes);
   if (PP_HWM) PP_HWM.set(hd, m);
   return m;
  }
- /* Maßstab für Handschrift in der Aufgabenspalte: mittlere Strichhöhe 4,8 × s (so groß wie ihre Schrift auf der Tagesseite, gut ein Viertel größer –
-    wie es vorher bei einzeiligen Aufgaben aussah), auf der Zeitleiste kleiner; höchstens so breit wie der Platz, höchstens etwa drei Zeilen hoch */
- var PP_HW_X = 4.8;
+ function ppHwBody(strokes) {
+  var sg = [], y0 = Infinity, y1 = -Infinity;
+  (strokes || []).forEach(function(st) {
+   if (!st || st.t === "m" || !Array.isArray(st.p)) return;
+   for (var i = 3; i < st.p.length; i += 2) {
+    var a = st.p[i - 2], b = st.p[i];
+    if (!isFinite(a) || !isFinite(b) || a === b) continue;
+    if (a > b) {
+     var t = a;
+     a = b;
+     b = t;
+    }
+    sg.push(a, b);
+    if (a < y0) y0 = a;
+    if (b > y1) y1 = b;
+   }
+  });
+  var R = y1 - y0;
+  if (!(R > .5)) return null;
+  var B = R / 60, n = Math.floor(R / B) + 2, h = new Array(n).fill(0), tot = 0, i, j;
+  for (j = 0; j < sg.length; j += 2) {
+   var i1 = Math.min(n - 1, Math.floor((sg[j + 1] - y0) / B));
+   for (i = Math.floor((sg[j] - y0) / B); i <= i1; i++) {
+    var lo = Math.max(sg[j], y0 + i * B), hi = Math.min(sg[j + 1], y0 + (i + 1) * B);
+    if (hi > lo) {
+     h[i] += hi - lo;
+     tot += hi - lo;
+    }
+   }
+  }
+  /* kaum senkrechte Tinte (ein Strich, ein Haken) – dann wie früher nach dem ganzen Kasten */
+  if (tot < 2 * R) return null;
+  var sm = [], M = 0, k = 0;
+  for (i = 0; i < n; i++) {
+   var su = 0, c = 0;
+   for (j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) {
+    su += h[j];
+    c++;
+   }
+   sm[i] = su / c;
+   if (sm[i] > M) {
+    M = sm[i];
+    k = i;
+   }
+  }
+  var a0 = k, b0 = k;
+  while (a0 > 0 && sm[a0 - 1] >= M / 2) a0--;
+  while (b0 < n - 1 && sm[b0 + 1] >= M / 2) b0++;
+  /* nur Großbuchstaben oder ein Schnörkel: nicht zu groß bzw. zu klein werden lassen */
+  return Math.max(.15 * R, Math.min(.7 * R, (b0 - a0 + 1) * B));
+ }
+ /* Maßstab für Handschrift in der Aufgabenspalte: Mittelband 5,4 × s (etwa so groß wie die größeren Aufgaben vorher, z. B. „Quittungen“ am 21.12.),
+    auf der Zeitleiste kleiner. Kleiner nur, wenn es sonst nicht mehr auf die Seite passt (breiter als bis zum rechten Rand bzw. mehr als
+    etwa drei Zeilen hoch) – eine Handschrift lässt sich nicht umbrechen. */
+ var PP_HW_X = 5.4;
  function ppHwFit(hd, maxW, s, small) {
   var z = small ? .74 : 1, m = ppHwMid(hd), k = m ? PP_HW_X * s * z / m : Math.min(1.25, (small ? 22 : 34) * s / hd.h);
   return Math.max(.2, Math.min(k, 4, Math.max(40 * s, maxW) / hd.w, (small ? 46 : 84) * s / hd.h));
