@@ -2133,6 +2133,8 @@ html.hm.pb .page > .head.mini {
 html.hm.pb .page { padding-top: calc(var(--hm-h, 53px) + 6px); }
 /* Papier bis zum unteren Displayrand, auch wenn die Seite kürzer ist */
 html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14px); }
+/* Seite fest bzw. ganze Blätter (19.12.2026, 18:53, s. pkSnapSync): kein Gummiband, Safari scrollt nicht selbst */
+html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
 /* Mini-Kopfzeile bleibt einzeilig (sonst rutscht die Seite beim Schreiben nach unten); nur eine Fehlermeldung bekommt eine eigene Zeile */
 .head.mini { flex-wrap: nowrap; }
 .head.mini:has(> .banner:not([hidden])) { flex-wrap: wrap; }
@@ -4915,6 +4917,10 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   hmPlace();
   placeTray();
   if (typeof PK !== "undefined" && PK.barsSync) PK.barsSync();
+  /* Seite fest bzw. ganze Blätter nur mit Mini-Kopfzeile */
+  if (typeof PK !== "undefined" && PK.el) setTimeout(function() {
+   pkSnapSync(true);
+  }, 60);
  }
  /* Menü, Stift-Knopf und Rückgängig in die Mini-Kopfzeile bzw. zurück an ihren Platz unten (19.12.2026, zum Ausprobieren) */
  function hmPlace() {
@@ -18032,8 +18038,12 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   var ev = ppTlv(ds) === 2, yT = ev ? Math.max(y0 + 60 * s, Math.min(y1, ppTlEnd(h))) : y1;
   ppTimeline(ctx, ds, list, m, y0, tlW, yT - y0, s, hit, !!hits, ev);
   var todos = ppTodos(ds, list);
+  /* Aufgaben-Schrift auf neuen Tagesseiten etwas kleiner (19.12.2026, 18:53, ihr Wunsch: „Die Schrift von den Aufgaben könnte auch ein kleines
+     bisschen kleiner sein eigentlich.“) – PAP.tk gilt in ppTodo und ppHwFit (gedruckt und Handschrift gleich); ältere Seiten bleiben, wie sie sind */
+  PAP.tk = ev ? PP_TK2 : 1;
   ppRight(ctx, ds, list, xR, y0, w - m - xR, yT - y0, s, hit, marks, todos, ev);
   ppMarks(ctx, ds, list, todos, marks, s, hit, w - m - xR, w - m);
+  PAP.tk = 1;
   return {
    xR: xR,
    s: s
@@ -18047,7 +18057,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
     wie die übrigen Stunden (PP_EVF). Darunter bleibt Papier, das im Buch unten abgeschnitten wird, solange dort nichts steht (pkBot). So passt
     ein Blatt im gewohnten Maßstab ganz aufs Display – auf dem kleinen Display die Zeitleiste (Aufgaben darunter wie bisher), aufgeklappt beide.
     Der Maßstab bleibt, wie er war. Ältere Seiten bleiben, wie sie sind – sonst verrutscht dort Geschriebenes. */
- var PP_TL2 = "2026-12-20", PP_EVE = 20, PP_EVF = .5, PP_TLEND = .814;
+ var PP_TL2 = "2026-12-20", PP_EVE = 20, PP_EVF = .5, PP_TLEND = .814, PP_TK2 = .89;
  function ppTlv(ds) {
   var p = plainObj(S.days.get(ds)).paper;
   if (p && (p.tl === 1 || p.tl === 2)) return p.tl;
@@ -18228,7 +18238,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
  /* Eine Aufgabe: Kästchen und Text in der Tag-Farbe; gibt die Höhe zurück. Lässt sich beim Schreiben verschieben (marks = linke obere Ecke). */
  function ppTodo(ctx, t, ds, x, y, w, s, hit, small) {
   /* small = auf die Zeitleiste gezogen (13.12.2026, ihre Idee: „Symbole kleiner + ToDo? – oder variabel, wenn es nach links verschoben wird“) */
-  var z = small ? .74 : 1, fs = 18 * s * z, lh = 15.5 * s * z, bs = 11 * s * z, col = ppTagInk(t.tags), hd = ppHwData(t), lines = [], tw = 0, hk = 1, hh = 0;
+  var z = (small ? .74 : 1) * (PAP.tk || 1), fs = 18 * s * z, lh = 15.5 * s * z, bs = 11 * s * z, col = ppTagInk(t.tags), hd = ppHwData(t), lines = [], tw = 0, hk = 1, hh = 0;
   if (hd) {
    /* Handschrift-Aufgabe (13.12.2026, ihre Idee: „Lasso Text zu Aufgabe – vielleicht einfach nur ein Kästchen davor dran, dass man abhaken kann?“):
       ihre eigene Schrift mit Kästchen statt Druckschrift, höchstens so breit wie die Spalte.
@@ -18383,8 +18393,8 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
     etwa drei Zeilen hoch) – eine Handschrift lässt sich nicht umbrechen. */
  var PP_HW_X = 5.4;
  function ppHwFit(hd, maxW, s, small) {
-  var z = small ? .74 : 1, m = ppHwMid(hd), k = m ? PP_HW_X * s * z / m : Math.min(1.25, (small ? 22 : 34) * s / hd.h);
-  return Math.max(.2, Math.min(k, 4, Math.max(40 * s, maxW) / hd.w, (small ? 46 : 84) * s / hd.h));
+  var tk = PAP.tk || 1, z = (small ? .74 : 1) * tk, m = ppHwMid(hd), k = m ? PP_HW_X * s * z / m : Math.min(1.25, (small ? 22 : 34) * s * tk / hd.h);
+  return Math.max(.2, Math.min(k, 4, Math.max(40 * s, maxW) / hd.w, (small ? 46 : 84) * s * tk / hd.h));
  }
  /* Strichstärke beim Vergrößern bzw. Verkleinern nur halb mitgehen lassen – sonst wird winzige Schrift fett und große ganz dünn */
  var PP_HWW = typeof WeakMap === "function" ? new WeakMap : null;
@@ -18445,7 +18455,10 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   /* Habits neben den Aufgaben (19.12.2026, 18:34, ihr Wunsch mit Skizze auf der Tagesseite vom 22.12.: „Was hast du gegen die Habits neben dran?
      Lange Aufgaben können doch so wie da zwei Zeilen haben.“) – nur auf neuen Tagesseiten (two = ab PP_TL2): rechts eine Spalte „Habits“ mit zwei
      Symbolen je Reihe (40 % der Breite), links die Aufgaben (bis zwei Zeilen) und darunter die Haftnotizen. Ältere Seiten bleiben, wie sie sind. */
-  var hw = two ? Math.round(w * .4) : 0, tw = two ? w - hw - 10 * s : w;
+  /* Habits etwas weiter rechts (19.12.2026, 18:53, ihr Wunsch: „Können die Habits bisschen weiter rechts sein?“): die Spalte reicht bis kurz vor
+     den Seitenrand (hpad = in den Seitenrand hinein), die Aufgaben bekommen den Platz dazu. Weiter geht es nicht – sonst wären die Habits auf dem
+     kleinen Display (dort endet das Blatt am Seitenrand) abgeschnitten. */
+  var hpad = two ? 13 * s : 0, hw = two ? Math.round(w * .4) : 0, tw = two ? w + hpad - hw - 10 * s : w;
   var cy = y + 2 * s, free0 = todos.filter(function(t) {
    return !(marks && marks[t.id]);
   });
@@ -18474,7 +18487,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
    return !(marks && marks[hb.id]);
   });
   if (!free.length) return;
-  var hx = two ? x + w - hw : x;
+  var hx = two ? x + w + hpad - hw : x;
   if (two) cy = y + 2 * s;
   ppSerif(ctx, "Habits", hx, cy + 11 * s, 13 * s, PAP.muted, true);
   cy += 22 * s;
@@ -19242,6 +19255,9 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
    },
    render: function() {
     render();
+   },
+   go: function(ds) {
+    go(ds);
    }
   };
   PK.tone = Math.max(1, Math.min(3, +localStorage.getItem("planer.pbTone") || 2));
@@ -20373,10 +20389,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   /* Die Kopfzeile klebt oben – der Kasten soll darunter stehen, mit Platz zum Antworten */
   var hd = document.querySelector(".page > .head"), top0 = hd && hd.getClientRects().length ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
   if (y0 >= top0 + 6 && y1 <= vh - 120) return;
-  window.scrollBy({
-   top: y0 - top0 - Math.max(12, (vh - top0) * .1),
-   behavior: "smooth"
-  });
+  pkScrollBy(y0 - top0 - Math.max(12, (vh - top0) * .1));
  }
  function pkJrTalkWait(ds, d) {
   var a = d && d.ask, am = a && Date.parse(a.at || "") || 0;
@@ -21297,6 +21310,10 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
    clearTimeout(PK.barsT2);
    PK.barsT2 = setTimeout(PK.barsSync, 1000);
   }
+  /* Mini-Kopfzeile: Seite fest bzw. ganze Blätter; neue Seite gleich an die nächste feste Stelle */
+  var snapNew = PK.snapKey !== key;
+  PK.snapKey = key;
+  pkSnapSync(snapNew && !document.querySelector(".pk-turn") ? "now" : false);
  }
  /* Bund über die ganze Seite, auch über Kopfzeile und unteren Rand (11.12.2026, 21:38, ihr Wunsch: „der Strich von der Mitte im Buch,
     sieht komisch aus, wenn es nicht bis oben und unten geht“). Gezoomt zeichnet ihn das Canvas. */
@@ -21319,11 +21336,124 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   if (PK.split && PK.parts.length === 2) return (r0.right + PK.parts[1].cv.getBoundingClientRect().left) / 2;
   return r0.left + PK.spread * PK.k;
  }
+ /* Seite fest bzw. ganze Blätter (19.12.2026, 18:53, ihr Wunsch mit Screenshot der aufgeklappten Tagesseite vom 20.12.: „Warum scrollt es immer
+    noch so? Also ich dachte die Seite bleibt dann jetzt einfach so fix, solange die kleine Leiste aktiv ist und es ist nicht mehr möglich nach oben
+    oder unten zu wischen. Bei der kleinen Ansicht auf dem Außendisplay könnte ein Wisch nach oben oder unten auch einfach die komplette nächste
+    Seite zeigen, muss nicht unbedingt scrollen“). Im Buch mit Mini-Kopfzeile und ohne Zoom gibt es nur noch feste Stellen (pkSnapPts): je Blatt
+    (bzw. Reihe nebeneinander liegender Blätter) die Stelle, an der es oben unter der Kopfzeile steht – ist ein Blatt höher als der Bildschirm
+    (ältere Seiten), zusätzlich die Stelle, an der sein unterer Teil zu sehen ist. Passt alles auf den Bildschirm, gibt es nur eine Stelle:
+    die Seite steht fest. Ein Wisch nach oben/unten springt zur nächsten bzw. vorigen Stelle; Safari selbst scrollt nicht (Klasse pk-fix,
+    touchmove abgefangen). Gezoomt wird wie bisher frei verschoben. */
+ function pkSnapOn() {
+  return typeof HEADMINI !== "undefined" && HEADMINI.on && pkShown() && PK.zoom <= 1.01 && PK.parts.length > 0;
+ }
+ function pkSnapPts() {
+  var sy = window.scrollY, rows = [];
+  PK.parts.forEach(function(p) {
+   var r = p.cv.getBoundingClientRect();
+   if (!(r.height > 0)) return;
+   var t = r.top + sy, row = null;
+   rows.forEach(function(q) {
+    if (Math.abs(q.t - t) < 4) row = q;
+   });
+   if (row) row.h = Math.max(row.h, r.height); else rows.push({
+    t: t,
+    h: r.height
+   });
+  });
+  if (!rows.length) return [ 0 ];
+  rows.sort(function(a, b) {
+   return a.t - b.t;
+  });
+  var top0 = rows[0].t, avail = Math.max(120, window.innerHeight - top0), pts = [];
+  rows.forEach(function(rw) {
+   var y = Math.max(0, rw.t - top0), over = rw.h - avail;
+   pts.push(y);
+   if (over > 24) {
+    var n = Math.ceil(over / (avail * .85));
+    for (var i = 1; i <= n; i++) pts.push(y + over * i / n + 4);
+   }
+  });
+  pts.sort(function(a, b) {
+   return a - b;
+  });
+  var out = [];
+  pts.forEach(function(y) {
+   y = Math.round(y);
+   if (!out.length || y - out[out.length - 1] > 24) out.push(y);
+  });
+  return out;
+ }
+ function pkSnapNear(pts, y) {
+  var bi = 0;
+  for (var i = 1; i < pts.length; i++) if (Math.abs(pts[i] - y) < Math.abs(pts[bi] - y)) bi = i;
+  return bi;
+ }
+ /* Sanft zur Stelle y (PK.fling, damit ein neues Antippen die Bewegung anhält) */
+ function pkSnapAnim(y, now) {
+  cancelAnimationFrame(PK.fling);
+  var y0 = window.scrollY, d = y - y0;
+  if (Math.abs(d) < 1) return;
+  if (now) {
+   window.scrollTo(0, y);
+   if (PK.barsSync) PK.barsSync();
+   return;
+  }
+  var t0 = performance.now(), ms = Math.max(200, Math.min(340, 160 + Math.abs(d) * .25));
+  var step = function(t) {
+   var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+   window.scrollTo(0, y0 + d * e);
+   if (k < 1) PK.fling = requestAnimationFrame(step); else if (PK.barsSync) PK.barsSync();
+  };
+  PK.fling = requestAnimationFrame(step);
+ }
+ /* Stellen neu bestimmen, unten genug Platz lassen (damit auch das letzte Blatt ganz oben stehen kann) und bei go zur nächsten Stelle rücken.
+    Steht die Seite fest (nur eine Stelle), wird ein Versatz immer gleich zurückgenommen. */
+ function pkSnapSync(go) {
+  var de = document.documentElement, on = pkSnapOn(), el = PK.el, ex = el ? parseFloat(el.style.marginBottom) || 0 : 0;
+  de.classList.toggle("pk-fix", on);
+  if (!on) {
+   if (ex) el.style.marginBottom = "";
+   PK.snapPts = null;
+   return;
+  }
+  var pts = pkSnapPts(), last = pts[pts.length - 1], need = 0;
+  if (pts.length > 1) {
+   var nat = de.scrollHeight - ex;
+   need = Math.max(0, Math.ceil(last + window.innerHeight - nat));
+  }
+  if (Math.abs(need - ex) > 1) el.style.marginBottom = need ? need + "px" : "";
+  PK.snapPts = pts;
+  var y = window.scrollY;
+  if (pts.length === 1) {
+   var ae = document.activeElement, vv = window.visualViewport, kb = ae && ae.matches && ae.matches("input, textarea, select, [contenteditable]") || vv && vv.height < window.innerHeight - 100;
+   if (Math.abs(y - pts[0]) > 1 && !PK.scroll && !kb && !document.querySelector(".pk-turn")) {
+    cancelAnimationFrame(PK.fling);
+    window.scrollTo(0, pts[0]);
+   }
+   return;
+  }
+  if (go) pkSnapAnim(pts[pkSnapNear(pts, y)], go === "now");
+ }
+ /* Scrollen von Hand (Kasten im Journal zeigen usw.): mit festen Stellen zur nächstgelegenen Stelle, sonst wie gewohnt */
+ function pkScrollBy(dy) {
+  if (pkSnapOn()) {
+   pkSnapSync();
+   var pts = PK.snapPts || [ 0 ];
+   pkSnapAnim(pts[pkSnapNear(pts, window.scrollY + dy)]);
+   return;
+  }
+  window.scrollBy({
+   top: dy,
+   behavior: "smooth"
+  });
+ }
 
  function pkHint() {}
 
  function pkHide() {
-  document.documentElement.classList.remove("pk-w");
+  document.documentElement.classList.remove("pk-w", "pk-fix");
+  if (PK && PK.el && PK.el.style.marginBottom) PK.el.style.marginBottom = "";
   if (PK && PK.barsSync) PK.barsSync();
   if (PK.sendB) PK.sendB.hidden = true;
   var wqm = $("#pkWq");
@@ -22882,10 +23012,7 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   var y0 = rc.top + (b.y0 - PK.top) * PK.k, y1 = rc.top + (b.y1 - PK.top) * PK.k;
   var hd = document.querySelector(".page > .head"), top0 = hd && hd.getClientRects().length ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
   if (y0 >= top0 + 12 && y1 <= vh - 90) return;
-  window.scrollBy({
-   top: y0 - top0 - Math.max(24, (vh - top0) * .25),
-   behavior: "smooth"
-  });
+  pkScrollBy(y0 - top0 - Math.max(24, (vh - top0) * .25));
  }
  /* Liste: Haftnotizen und Lesezeichen, neueste zuerst */
  function hnList() {
@@ -23549,6 +23676,8 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
     window.scrollTo(0, y);
    }
    t.ov.remove();
+   /* Feste Stellen der neuen Seite (z. B. von einer älteren, höheren Seite auf eine neue) */
+   pkSnapSync(true);
   };
   requestAnimationFrame(step);
  }
@@ -23582,6 +23711,8 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   var r2 = p2.cv.getBoundingClientRect();
   PK.el.scrollLeft = Math.max(0, PK.el.scrollLeft + r2.left + (F[0] - p2.x0) * PK.k - sx);
   window.scrollBy(0, r2.top + (F[1] - PK.top) * PK.k - sy);
+  /* zurück auf 1×: wieder an eine feste Stelle (Mini-Kopfzeile) */
+  if (z === 1) pkSnapSync(true);
  }
  function pkDragHit(p) {
   for (var i = PK.hits.length - 1; i >= 0; i--) {
@@ -23980,6 +24111,30 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
    capture: true,
    passive: false
   });
+  /* Seite fest (pk-fix, s. pkSnapSync): Safari soll das Dokument nicht selbst verschieben – auch nicht von Kopfzeile, Rand oder Einband aus
+     und ohne Gummiband. Was selbst scrollt (Menüs, Formulare, Listen, Eingabefelder), bleibt bedienbar. */
+  var fixFree = false;
+  var fixScrollable = function(n) {
+   for (;n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+    if (n.matches && n.matches("input, textarea, select, [contenteditable]")) return true;
+    var cs = getComputedStyle(n);
+    if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1 || /(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1) return true;
+   }
+   return false;
+  };
+  document.addEventListener("touchstart", function(e) {
+   fixFree = !document.documentElement.classList.contains("pk-fix") || fixScrollable(e.target);
+  }, {
+   capture: true,
+   passive: true
+  });
+  document.addEventListener("touchmove", function(e) {
+   if (fixFree || !e.cancelable || !document.documentElement.classList.contains("pk-fix")) return;
+   e.preventDefault();
+  }, {
+   capture: true,
+   passive: false
+  });
   box.addEventListener("scroll", function() {
    if (PK.split) pkGutSync();
   }, {
@@ -24041,6 +24196,8 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
     left: PK.el.scrollLeft,
     t: Date.now(),
     p: pt(e, part),
+    /* Mini-Kopfzeile ohne Zoom: nur feste Stellen (pkSnapPts) */
+    snap: pkSnapOn() ? (pkSnapSync(), PK.snapPts) : null,
     moved: false,
     lt: performance.now(),
     lx: e.clientX,
@@ -24352,7 +24509,11 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
      sc.ly = e.clientY;
      return;
     }
-    if (sc.moved) {
+    if (sc.moved && sc.snap) {
+     /* Seite fest (eine Stelle) bzw. zwischen den Blättern mitziehen, losgelassen springt es zur nächsten Stelle */
+     if (sc.snap.length > 1) window.scrollTo(0, Math.max(sc.snap[0], Math.min(sc.snap[sc.snap.length - 1], sc.top - dy)));
+     if (dt > 0) sc.vy = .6 * sc.vy + .4 * (e.clientY - sc.ly) / dt;
+    } else if (sc.moved) {
      window.scrollTo(0, sc.top - dy);
      if (PK.zoom > 1.01) PK.el.scrollLeft = sc.left - dx;
      if (dt > 0) {
@@ -24499,7 +24660,14 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
     var sc = PK.scroll;
     PK.scroll = null;
     clearTimeout(sc.lp);
-    if (sc.turn) pkTurnEnd(sc.turn, performance.now() - sc.lt < 90 ? sc.vx : 0, e.type !== "pointerup"); else if (!sc.done && e.type === "pointerup" && !sc.moved && Date.now() - sc.t < 450) pkTapAt(pt(e)); else if (sc.moved && e.type === "pointerup" && performance.now() - sc.lt < 90) fling(sc.vx, sc.vy);
+    if (sc.turn) pkTurnEnd(sc.turn, performance.now() - sc.lt < 90 ? sc.vx : 0, e.type !== "pointerup"); else if (!sc.done && e.type === "pointerup" && !sc.moved && Date.now() - sc.t < 450) pkTapAt(pt(e)); else if (sc.snap) {
+     /* Feste Stellen: ab etwa einem Achtel des Bildschirms (oder mit Schwung) zur nächsten bzw. vorigen Stelle, sonst zurück */
+     var sp = sc.snap, si = pkSnapNear(sp, sc.top), sdy = (isFinite(e.clientY) ? e.clientY : sc.ly) - sc.y0, svy = performance.now() - sc.lt < 90 ? sc.vy : 0, sth = Math.min(90, window.innerHeight * .12);
+     if (sc.moved && e.type === "pointerup") {
+      if (sdy < -sth || svy < -.35) si++; else if (sdy > sth || svy > .35) si--;
+     }
+     pkSnapAnim(sp[Math.max(0, Math.min(sp.length - 1, si))]);
+    } else if (sc.moved && e.type === "pointerup" && performance.now() - sc.lt < 90) fling(sc.vx, sc.vy);
    } else if (PK.erased) {
     var er = PK.erased;
     PK.erased = null;
@@ -24593,7 +24761,11 @@ html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14p
   window.addEventListener("resize", function() {
    clearTimeout(rt);
    rt = setTimeout(function() {
-    if (pkShown() && PK.pid == null) renderPk();
+    if (pkShown() && PK.pid == null) {
+     renderPk();
+     /* nach dem Auf-/Zuklappen an eine feste Stelle */
+     pkSnapSync("now");
+    }
    }, 200);
   });
   /* Strich bei der aktuellen Uhrzeit auf der heutigen Tagesseite */
