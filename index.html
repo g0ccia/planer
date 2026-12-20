@@ -21030,7 +21030,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   [ "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So", "Notizen" ].forEach(function(l, c) {
    ppSerif(ctx, l, G.x(c) + G.w(c) / 2, hy, 10.5 * s, c === 7 ? PAP.muted : c >= 5 ? PAP.muted : PAP.lab, c === 7, "center");
   });
-  var lh = 14.5 * s, fs = 13 * s, later = [];
+  /* Kleinere Schrift und Balken am Tag (20.12.2026, 14:06, ihr Wunsch: „Bei der Monatsansicht kannst du die Schrift und Balken am Tag kleiner machen
+     und statt plus 3 oder so zu schreiben, mach einfach kleine farbige Punkte pro Termin hin … Ganztägige Termine sollten immer mit Balken lesbar
+     sein, also keine Punkte. Nur für die normalen Termine.“) – vorher Zeile 14,5 und Schrift 13 (× s) */
+  var lh = 11 * s, fs = 10 * s, later = [], dotR = 2.3 * s, dotG = 6.4 * s, dotH = 7.5 * s;
   for (var r = 0; r < rows; r++) {
    var rs = addDays(st, 7 * r), ry = gy + r * ch, wb = S.loaded ? pkBars(rs) : {
     bars: [],
@@ -21073,10 +21076,13 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     });
     if (!inM || !S.loaded) continue;
     var list = itemsFor(ds), ter = pkTermine(list), nb = Math.min(wb.colN[c], maxL);
-    var y0 = ry + 19 * s, slots = Math.max(0, Math.floor((ry + ch - y0 - 2 * s) / lh));
-    var room = Math.max(0, slots - nb), show = ter.length > room ? Math.max(0, room - 1) : ter.length;
-    y0 += nb * lh;
-    slots = room;
+    /* Ganztägiges hat Vorrang (immer als Balken); normale Termine darunter, was nicht mehr passt, als farbige Punkte (je Termin einer) */
+    var y0 = ry + 19 * s + nb * lh, avail = Math.max(0, ry + ch - 2 * s - y0), show = ter.length;
+    if (show * lh > avail) {
+     var perRow = Math.max(1, Math.floor((cw - 8 * s) / dotG));
+     show = Math.max(0, Math.floor((avail - dotH) / lh));
+     while (show > 0 && Math.ceil((ter.length - show) / perRow) * dotH > avail - show * lh) show--;
+    }
     for (var j = 0; j < show; j++) {
      var yt = y0 + j * lh;
      pkEntry(ctx, ter[j], x + 2.5 * s, yt, cw - 5 * s, lh, fs, s, true);
@@ -21088,7 +21094,24 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
       open: ter[j].id
      });
     }
-    if (ter.length > show && slots > 0) ppSerif(ctx, "+ " + (ter.length - show), x + 6 * s, y0 + show * lh + lh - 4 * s, 9.5 * s, PAP.muted, true);
+    if (ter.length > show) {
+     var pr = Math.max(1, Math.floor((cw - 8 * s) / dotG)), dy0 = y0 + show * lh + dotH / 2 + .5 * s;
+     for (var q = show; q < ter.length; q++) {
+      var qi = q - show, dx = x + 5 * s + dotR + qi % pr * dotG, dyy = dy0 + Math.floor(qi / pr) * dotH;
+      if (dyy + dotR > ry + ch) break;
+      ctx.fillStyle = ppHex(tagColor(ter[q].tags));
+      ctx.beginPath();
+      ctx.arc(dx, dyy, dotR, 0, 2 * Math.PI);
+      ctx.fill();
+      hit({
+       x: dx - dotG / 2,
+       y: dyy - dotH / 2,
+       w: dotG,
+       h: dotH,
+       open: ter[q].id
+      });
+     }
+    }
    }
   }
   ctx.save();
