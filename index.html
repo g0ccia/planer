@@ -19629,7 +19629,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   /* Solange nichts drauf steht, passt sich die Größe an (wie die Papier-Tagesseite) */
   if (!c.strokes.length && !(c.imgs && c.imgs.length) && PK.dirtyKey !== key) {
-   var sz = key.charAt(0) === "w" || key.charAt(0) === "m" ? pkWmSize() : pkSize();
+   var sz = key.charAt(0) === "w" || key.charAt(0) === "m" || key.charAt(0) === "y" ? pkWmSize() : pkSize();
    c.w = sz.w;
    c.h = sz.h;
   }
@@ -20837,14 +20837,27 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    for (var c = 0; c < 7; c++) {
     var ds = addDays(rs, c);
     if (ds < first || ds > last) continue;
-    var cx = x0 + c * cw + cw / 2;
-    if (ds === td && !opt.week) {
-     ctx.fillStyle = PKC.roseF;
+    var cx = x0 + c * cw + cw / 2, lv = opt.heat && S.loaded ? pkHeatLv(pkBusyMin(ds)) : 0;
+    /* Jahr: Tag nach verplanter Zeit eingefärbt (pkTplYear) */
+    if (lv) {
+     ctx.fillStyle = PK_HEAT[lv];
      ctx.beginPath();
-     ctx.arc(cx, ry + rh / 2, Math.min(cw, rh) * .48, 0, 2 * Math.PI);
+     if (ctx.roundRect) ctx.roundRect(x0 + c * cw + .8 * s, ry + .6 * s, cw - 1.6 * s, rh - 1.2 * s, 2 * s); else ctx.rect(x0 + c * cw + .8 * s, ry + .6 * s, cw - 1.6 * s, rh - 1.2 * s);
      ctx.fill();
     }
-    ppSerif(ctx, String(parseYmd(ds).getDate()), cx, ry + rh / 2 + fs * .36, fs, ds === td ? PKC.rose : c >= 5 ? PAP.muted : PAP.ink, false, "center");
+    if (ds === td && !opt.week) {
+     ctx.beginPath();
+     ctx.arc(cx, ry + rh / 2, Math.min(cw, rh) * .48, 0, 2 * Math.PI);
+     if (opt.heat) {
+      ctx.strokeStyle = PKC.rose;
+      ctx.lineWidth = 1.4 * s;
+      ctx.stroke();
+     } else {
+      ctx.fillStyle = PKC.roseF;
+      ctx.fill();
+     }
+    }
+    ppSerif(ctx, String(parseYmd(ds).getDate()), cx, ry + rh / 2 + fs * .36, fs, lv >= 3 ? "#FFF6EA" : ds === td ? PKC.rose : c >= 5 ? PAP.muted : PAP.ink, false, "center");
     if (opt.dots && S.loaded && pkTermine(itemsFor(ds)).length) {
      ctx.fillStyle = PKC.rose;
      ctx.beginPath();
@@ -21152,13 +21165,43 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   return G.half;
  }
 
- /* Jahresübersicht: zwölf kleine Monate, Tage mit Terminen haben einen Punkt, darunter Platz für Ziele und Notizen */
- /* Jahr als Doppelseite: links Januar–Juni, rechts Juli–Dezember, darunter Ziele bzw. Notizen */
+ /* Jahresübersicht: zwölf kleine Monate, darunter Platz für Ziele und Notizen.
+    Wie voll ein Tag ist (20.12.2026, 14:14, ihr Wunsch: „dass man sieht, wie voll dieser Tag ist oder war … wenn es irgendwie drei Stunden verplant
+    ist, eine Farbe, wenn es sechs Stunden sind, eine andere Farbe … wie lange man am Tag da beschäftigt ist mit irgendwelchen Terminen“):
+    jeder Tag ist nach der verplanten Zeit seiner Termine mit Uhrzeit eingefärbt (Überschneidungen zählen einmal, über Mitternacht nur bis 24 Uhr;
+    Ganztägiges zählt nicht): bis 3 h hell, 3–6 h, 6–9 h, ab 9 h dunkelrot. Legende rechts neben „Notizen“.
+    „Dass man es nicht scrollen muss“: Querformat wie Woche und Monat (pkWmSize), dann je Seite 3 × 2 Monate. */
+ var PK_HEAT = [ null, "#EDBF8C", "#E9A15F", "#D0612D", "#8E2B3C" ], PK_HEAT_T = [ "", "bis 3 h", "3–6 h", "6–9 h", "ab 9 h" ];
+ function pkBusyMin(ds) {
+  var iv = [];
+  pkTermine(itemsFor(ds)).forEach(function(i) {
+   var a = toMin(i.start), d = duration(i);
+   if (a == null || !(d > 0)) return;
+   iv.push([ a, Math.min(1440, a + d) ]);
+  });
+  iv.sort(function(x, y) {
+   return x[0] - y[0];
+  });
+  var tot = 0, cs = -1, ce = -1;
+  iv.forEach(function(v) {
+   if (v[0] > ce) {
+    if (ce > cs) tot += ce - cs;
+    cs = v[0];
+    ce = v[1];
+   } else if (v[1] > ce) ce = v[1];
+  });
+  if (ce > cs) tot += ce - cs;
+  return tot;
+ }
+ function pkHeatLv(min) {
+  return !(min > 0) ? 0 : min < 180 ? 1 : min < 360 ? 2 : min < 540 ? 3 : 4;
+ }
  function pkTplYear(ctx, yr, w, h, hit) {
   var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(14 * s), half = w / 2, g = 8 * s, gc = 12 * s;
-  var colW = (half - g / 2 - m - gc) / 2, cw = colW / 7, rh = Math.min(12.5 * s, cw * .95), bh = 22 * s + 6 * rh + 4 * s, top = m;
+  var land = h < w * .9, nc = land ? 3 : 2, nr = land ? 2 : 3, gr = 8 * s;
+  var colW = (half - g / 2 - m - (nc - 1) * gc) / nc, cw = colW / 7, rh = Math.min(land ? 15 * s : 12.5 * s, cw * .95), bh = 22 * s + 6 * rh + 4 * s, top = m;
   for (var i = 0; i < 12; i++) {
-   var sx = i < 6 ? m : half + g / 2, j = i % 6, x = sx + j % 2 * (colW + gc), yb = top + Math.floor(j / 2) * (bh + 8 * s);
+   var sx = i < 6 ? m : half + g / 2, j = i % 6, x = sx + j % nc * (colW + gc), yb = top + Math.floor(j / nc) * (bh + gr);
    var first = yr + "-" + ("0" + (i + 1)).slice(-2) + "-01", cur = first.slice(0, 7) === today().slice(0, 7);
    ppSerif(ctx, MON[i], x + 1 * s, yb + 11 * s, 12.5 * s, cur ? PKC.rose : PAP.ink);
    hit({
@@ -21170,17 +21213,30 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    });
    pkMonthMini(ctx, first, x, yb + 23 * s, cw, rh, s, {
     fs: 8.6 * s,
-    dots: true,
+    heat: true,
     hit: hit
    });
   }
-  var ny = top + 3 * (bh + 8 * s) + 4 * s;
-  [ [ m, "Ziele" ], [ half + g / 2, "Notizen" ] ].forEach(function(sd) {
+  var ny = top + nr * (bh + gr) + 4 * s;
+  [ [ m, "Ziele" ], [ half + g / 2, "Notizen" ] ].forEach(function(sd, k) {
    var x = sd[0], wd = half - g / 2 - m;
    ppSerif(ctx, sd[1], x, ny + 14 * s, 13 * s, PAP.muted, true);
    ctx.fillStyle = PAP.ink;
    ctx.fillRect(x, ny + 20 * s, wd, 1.1 * s);
    pkRules(ctx, x, ny + 20 * s, h - m, wd, 18 * s);
+   if (k === 1) {
+    /* Legende: Kästchen in den vier Farben mit verplanter Zeit, rechtsbündig */
+    var lx = x + wd, ly = ny + 14 * s, lf = 8.6 * s, bs = 7.5 * s;
+    for (var q = 4; q >= 1; q--) {
+     var tw = ppSerif(ctx, PK_HEAT_T[q], lx, ly, lf, PAP.lab, false, "right");
+     lx -= tw + 3 * s + bs;
+     ctx.fillStyle = PK_HEAT[q];
+     ctx.beginPath();
+     if (ctx.roundRect) ctx.roundRect(lx, ly - bs + 1 * s, bs, bs, 1.5 * s); else ctx.rect(lx, ly - bs + 1 * s, bs, bs);
+     ctx.fill();
+     lx -= 8 * s;
+    }
+   }
   });
   return half;
  }
@@ -21465,7 +21521,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      Vllt einfach insgesamt etwas kleiner?“): mit Mini-Kopfzeile wird die ganze Doppelseite so weit verkleinert, dass sie unter die Kopfzeile
      passt (zugeklappt passte sie schon). Seite und Koordinaten bleiben gleich – Geschriebenes wird mit kleiner; Zoomen geht wie bisher. */
   var kdk = key.charAt(0);
-  if ((kdk === "w" || kdk === "m") && !stack && typeof HEADMINI !== "undefined" && HEADMINI.on) {
+  if ((kdk === "w" || kdk === "m" || kdk === "y") && !stack && typeof HEADMINI !== "undefined" && HEADMINI.on) {
    var pkTopDoc = PK.el.getBoundingClientRect().top + window.scrollY + (parseFloat(getComputedStyle(PK.el).paddingTop) || 0);
    var availH = window.innerHeight - pkTopDoc - 6, ph = c.h - PK.top - PK.bot;
    /* Querformat-Seiten (pkWmSize) dürfen dafür auch größer als 1,2-fach werden, damit sie die Breite ausfüllen */
