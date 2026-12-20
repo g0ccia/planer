@@ -2120,7 +2120,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .head.mini > .subrow { flex: none; flex-wrap: nowrap; }
 .head.mini > .banner { flex: 1 1 100%; }
 .head.mini > .hints, .head.mini > .mlist, .head.mini > .track, .head.mini > .tk-pick, .head.mini > .bf,
-.head.mini .daynote, .head.mini .add, .head.mini .subrow > :not(.viewsw):not(.hm-acts), .head.mini .eyebrow > :not(#dt), .head.mini #wd > * { display: none !important; }
+.head.mini .daynote, .head.mini .add, .head.mini .subrow > :not(.viewsw):not(.hm-acts):not(.hm-extra), .head.mini .eyebrow > :not(#dt), .head.mini #wd > * { display: none !important; }
 .head.mini .head-title { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
 .page .head.mini h1 { order: -1; flex: none; margin: 0; font-size: 16px; line-height: 1.2; }
 .head.mini .eyebrow { flex-wrap: nowrap; min-width: 0; font-size: 10px; letter-spacing: 0.12em; }
@@ -2133,6 +2133,17 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .hm-acts { display: none; }
 .head.mini, .head.mini * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .head.mini .hm-acts { display: flex; align-items: center; gap: 6px; flex: none; }
+.hm-extra { display: flex; align-items: center; gap: 10px; flex: none; margin-right: 6px; }
+.hm-extra[hidden], .hm-extra > [hidden] { display: none !important; }
+.hm-extra > button { padding: 0; border: 0; background: transparent; touch-action: none; -webkit-tap-highlight-color: transparent; color: var(--fg); }
+.hm-glass { width: 24px; height: 32px; display: grid; place-items: center; }
+.hm-glass svg { width: 21px; height: 28px; overflow: visible; }
+.hm-glass.bump svg { animation: hmBump .4s ease; }
+@keyframes hmBump { 35% { transform: scale(1.16) rotate(-4deg); } 70% { transform: scale(.96); } }
+.hm-cover { width: 22px; height: 31px; border-radius: 3px; overflow: hidden; box-shadow: 0 1px 3px rgba(40, 30, 20, 0.35); background: rgba(110, 84, 50, 0.15) !important; }
+.hm-otd { width: 40px; height: 30px; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 3px rgba(40, 30, 20, 0.3); background: rgba(110, 84, 50, 0.15) !important; }
+.hm-cover img, .hm-otd img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .6s ease; }
+.hm-otd img.fade { opacity: 0; }
 .hm-acts .menu-dot { position: static; transform: none; width: 30px; height: 30px; box-shadow: none; }
 .hm-acts .menu-dot svg { width: 15px; height: 15px; }
 .hm-acts .pk-fab { position: relative; right: auto; bottom: auto; width: 32px; height: 32px; border-width: 1.3px; box-shadow: none; translate: none !important; }
@@ -2200,6 +2211,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
       <button class="tally" id="tally" type="button" role="switch" aria-checked="true" aria-label="To-dos und Habits anzeigen"><span class="sw" aria-hidden="true"></span><span id="tallyText"></span></button>
       <div class="money" id="money" aria-label="Ausgaben an diesem Tag" hidden></div>
       <button class="mo-money" id="moBtn" type="button" hidden></button>
+      <div class="hm-extra" id="hmExtra" hidden></div>
       <div class="viewsw" role="group" aria-label="Ansicht">
         <button type="button" id="vDay" aria-pressed="true">Tag</button>
         <button type="button" id="vJour" aria-pressed="false" hidden>Journal</button>
@@ -6445,6 +6457,228 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   $("#panel").hidden = true;
   $("#panelScrim").hidden = true;
  }
+ /* Mini-Kopfzeile im Papierbuch, nur Tagesseite aufgeklappt (20.12.2026, 14:27, ihr Wunsch: „ein kleines Glas hinmachen, da muss auch keine Schrift
+    oder so dabei sein, aber dass man das optisch so ein bisschen sieht, wie voll das Glas ist, also wie viel ich getrunken habe. Und ich könnte es zum
+    Beispiel antippen, damit es sich füllt. Kurzer Tipp für Wasser und langer Tipp vielleicht für Kaffee. Und … wenn ich ein Buch aktiviert habe, so ein
+    kleines Minicover … ohne Buchtitel … Und eventuell … kleines Bild aus den letzten Jahren, das sich jedes Mal wieder wechselt wenn mehrere da sind“).
+    Glas: Füllhöhe = getrunken / Tagesziel (Kaffee unten braun, Wasser darüber blau; zählt Kaffee laut Einstellung nicht mit, nur Wasser), antippen =
+    ein Glas Wasser, lange drücken = eine Tasse Kaffee. Cover: das heute eingetragene Buch (Gelesen, sonst Gehört), antippen öffnet das Buch.
+    Bild: Fotos und Seiten aus „An diesem Tag“, beim Öffnen des Tages ein zufälliges, danach alle 15 Sekunden das nächste; antippen öffnet es groß. */
+ var HMX = {
+  built: false,
+  otdI: 0,
+  otdT: 0,
+  otdKey: "",
+  sig: ""
+ };
+ function hmPics(ds) {
+  var out = [];
+  otdPages(otdList(ds)).forEach(function(pg, i) {
+   var p = pg.p, id = p.kind === "video" ? p.poster : p.kind === "text" || p.kind === "md" ? null : p.id;
+   if (id) out.push({
+    id: id,
+    at: i
+   });
+  });
+  return out;
+ }
+ /* Antippen / lange drücken, robust wie der Stift-Knopf (touchstart abgefangen, Zeitstempel der Ereignisse) */
+ function hmPress(btn, onTap, onHold) {
+  var downT = 0, downP = 0, lp = null, long = false;
+  var start = function(e) {
+   if (downT) return;
+   downT = e && e.timeStamp > 0 ? e.timeStamp : -1;
+   downP = performance.now();
+   long = false;
+   clearTimeout(lp);
+   lp = setTimeout(function() {
+    if (!downT) return;
+    long = true;
+    onHold();
+   }, 450);
+  };
+  var end = function(e, cancel) {
+   if (!downT) return;
+   clearTimeout(lp);
+   var held = downT > 0 && e && e.timeStamp > 0 ? e.timeStamp - downT : -1;
+   if (!(held >= 0 && held < 3e4)) held = performance.now() - downP;
+   downT = 0;
+   if (long) return;
+   if (held >= 430) {
+    long = true;
+    onHold();
+    return;
+   }
+   if (!cancel) onTap();
+  };
+  btn.addEventListener("pointerdown", function(e) {
+   e.preventDefault();
+   try {
+    btn.setPointerCapture(e.pointerId);
+   } catch (x) {}
+   start(e);
+  });
+  btn.addEventListener("pointerup", function(e) {
+   end(e, false);
+  });
+  btn.addEventListener("pointercancel", function(e) {
+   if (e.pointerType !== "touch") end(e, true);
+  });
+  btn.addEventListener("touchstart", function(e) {
+   if (e.cancelable) e.preventDefault();
+   start(e);
+  }, {
+   passive: false
+  });
+  btn.addEventListener("touchend", function(e) {
+   if (e.cancelable) e.preventDefault();
+   end(e, false);
+  }, {
+   passive: false
+  });
+  btn.addEventListener("touchcancel", function(e) {
+   end(e, true);
+  });
+  btn.addEventListener("contextmenu", function(e) {
+   e.preventDefault();
+  });
+  btn.addEventListener("click", function(e) {
+   if (e.detail === 0) onTap();
+  });
+ }
+ function hmBuild(box) {
+  var g = el("button", "hm-glass"), shape = "M2.3 2.2h16.4l-1.9 23.1a1.6 1.6 0 0 1-1.6 1.5H5.8a1.6 1.6 0 0 1-1.6-1.5z";
+  g.type = "button";
+  g.innerHTML = '<svg viewBox="0 0 21 28" aria-hidden="true"><defs><clipPath id="hmGlassClip"><path d="' + shape + '"/></clipPath></defs>' + '<g clip-path="url(#hmGlassClip)"><rect class="gc" x="0" y="28" width="21" height="0" fill="#8B5A3C" opacity=".85"/>' + '<rect class="gw" x="0" y="28" width="21" height="0" fill="#6FA8D6" opacity=".85"/>' + '<rect class="gs" x="0" y="28" width="21" height="1.2" fill="#FFFFFF" opacity=".55"/></g>' + '<path d="' + shape + '" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>' + '<path d="M5 6.5l.9 15" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".6"/></svg>';
+  var bump = function() {
+   g.classList.remove("bump");
+   void g.offsetWidth;
+   g.classList.add("bump");
+  };
+  hmPress(g, function() {
+   drink("water", 1);
+   bump();
+  }, function() {
+   drink("coffee", 1);
+   bump();
+  });
+  var cv = el("button", "hm-cover"), ci = el("img");
+  cv.type = "button";
+  ci.alt = "";
+  ci.decoding = "async";
+  cv.append(ci);
+  cv.addEventListener("click", function() {
+   var id = cv.dataset.id;
+   openBooks();
+   if (id) bkGo({
+    id: id
+   });
+  });
+  var ot = el("button", "hm-otd"), oi = el("img");
+  ot.type = "button";
+  oi.alt = "";
+  oi.decoding = "async";
+  ot.append(oi);
+  ot.setAttribute("aria-label", "An diesem Tag – groß ansehen");
+  ot.addEventListener("click", function() {
+   var list = otdList(S.date), pics = hmPics(S.date), p = pics[HMX.otdI % Math.max(1, pics.length)];
+   if (list.length) showDiarium(list, p ? p.at : 0);
+  });
+  box.append(g, cv, ot);
+  HMX.g = g;
+  HMX.cv = cv;
+  HMX.ci = ci;
+  HMX.ot = ot;
+  HMX.oi = oi;
+  HMX.built = true;
+ }
+ function hmOtdShow(fade) {
+  var pics = hmPics(S.date);
+  if (!pics.length || !HMX.oi) return;
+  var p = pics[HMX.otdI % pics.length], src = blobUrl(p.id), oi = HMX.oi;
+  if (oi.dataset.id === p.id) return;
+  oi.dataset.id = p.id;
+  if (!fade) {
+   oi.src = src;
+   return;
+  }
+  oi.classList.add("fade");
+  setTimeout(function() {
+   oi.onload = function() {
+    oi.classList.remove("fade");
+   };
+   oi.src = src;
+   setTimeout(function() {
+    oi.classList.remove("fade");
+   }, 1200);
+  }, 600);
+ }
+ function hmExtraSync() {
+  var box = $("#hmExtra");
+  if (!box || !HMX) return;
+  var on = typeof HEADMINI !== "undefined" && HEADMINI.on && typeof PK !== "undefined" && pkShown() && S.view === "day" && !PK.jr && S.loaded && window.innerWidth >= 700;
+  box.hidden = !on;
+  if (!on) {
+   clearInterval(HMX.otdT);
+   HMX.otdT = 0;
+   return;
+  }
+  if (!HMX.built) hmBuild(box);
+  var t = trackOf(S.date), c = trackCfg(), fc = c.coffeeCounts ? Math.min(1, t.coffee * c.coffee / c.goal) : 0, fw = Math.min(1 - fc, t.water * c.water / c.goal);
+  var top = 2.2, bot = 26.8, H = bot - top, hc = H * fc, hw = H * fw, sg = hc.toFixed(2) + "|" + hw.toFixed(2);
+  if (HMX.sig !== sg) {
+   HMX.sig = sg;
+   var q = function(sel) {
+    return HMX.g.querySelector(sel);
+   };
+   q(".gc").setAttribute("y", (bot - hc).toFixed(2));
+   q(".gc").setAttribute("height", hc.toFixed(2));
+   q(".gw").setAttribute("y", (bot - hc - hw).toFixed(2));
+   q(".gw").setAttribute("height", hw.toFixed(2));
+   q(".gs").setAttribute("y", (bot - hc - hw - .3).toFixed(2));
+   q(".gs").style.display = hc + hw > .5 ? "" : "none";
+  }
+  var ml = trackMl(t);
+  HMX.g.setAttribute("aria-label", "Getrunken " + fmtL(ml) + " von " + fmtL(c.goal) + ". Antippen: ein Glas Wasser, lange drücken: eine Tasse Kaffee");
+  HMX.g.title = fmtL(ml) + " von " + fmtL(c.goal);
+  var bs = readIds(t.print).concat(readIds(t.audio)).map(bookOf).filter(function(b) {
+   return b && b.cover;
+  });
+  HMX.cv.hidden = !bs.length;
+  if (bs.length) {
+   if (HMX.cv.dataset.id !== bs[0].id || HMX.ci.dataset.cover !== bs[0].cover) {
+    HMX.cv.dataset.id = bs[0].id;
+    HMX.ci.dataset.cover = bs[0].cover;
+    HMX.ci.src = blobUrl(bs[0].cover);
+   }
+   HMX.cv.setAttribute("aria-label", "Buch: " + (bs[0].title || "") + " – öffnen");
+  }
+  var pics = hmPics(S.date);
+  HMX.ot.hidden = !pics.length;
+  if (!pics.length) {
+   clearInterval(HMX.otdT);
+   HMX.otdT = 0;
+   return;
+  }
+  if (HMX.otdKey !== S.date) {
+   HMX.otdKey = S.date;
+   HMX.otdI = Math.floor(Math.random() * pics.length);
+   HMX.oi.dataset.id = "";
+  }
+  hmOtdShow(false);
+  if (pics.length > 1 && !HMX.otdT) HMX.otdT = setInterval(function() {
+   if (document.hidden || $("#hmExtra").hidden || PK.cur) return;
+   HMX.otdI = (HMX.otdI + 1) % Math.max(1, hmPics(S.date).length);
+   hmOtdShow(true);
+  }, 15e3);
+  if (pics.length < 2 && HMX.otdT) {
+   clearInterval(HMX.otdT);
+   HMX.otdT = 0;
+  }
+ }
+ window.addEventListener("resize", function() {
+  hmExtraSync();
+ });
  function renderPill() {
   var pill = $("#pill");
   pill.replaceChildren();
@@ -6458,6 +6692,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    if (typeof PK !== "undefined" && pkShown() && PK.year) sh = String(d0.getFullYear()); else if (S.view === "month") sh = MONS[d0.getMonth()] + " " + d0.getFullYear(); else if (S.view === "week") sh = "KW " + isoWeek(weekStart(S.date)); else sh = WD[d0.getDay()].slice(0, 2) + " " + d0.getDate() + "." + (d0.getMonth() + 1) + ".";
    if (htl.getAttribute("data-short") !== sh) htl.setAttribute("data-short", sh);
   }
+  hmExtraSync();
   hmBarB();
   if (S.view === "month") {
    var cur = parseYmd(S.date), tm = monthRange(t).first;
@@ -10719,6 +10954,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   renderTrack();
  }
  function renderTrack() {
+  hmExtraSync();
   var box = $("#track"), pick = $("#tkPick");
   var on = S.view === "day" && S.loaded && !!S.db;
   box.hidden = !on;
