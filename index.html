@@ -2024,6 +2024,14 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-lb[hidden] { display: none; }
 @media (max-width: 480px) { .pk-lbar:not(.pk-ibar) { gap: 5px; padding: 7px; } .pk-lbar:not(.pk-ibar) .pk-lb { padding: 0 8px; font-size: 12px; height: 32px; } }
 .pk-lb { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: 500 13px Lora, Georgia, serif; touch-action: manipulation; white-space: nowrap; }
+/* Farb-Leiste nach „Als Termin“ (20.12.2026) */
+.pk-lbar.pk-tbar { width: min(620px, calc(100% - 24px)); gap: 6px; flex-wrap: wrap; }
+.pk-tbar .pk-trow { display: flex; gap: 6px; flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.pk-tbar .pk-trow::-webkit-scrollbar { display: none; }
+.pk-tbar .pk-tc { flex: 0 0 auto; }
+.pk-tbar .pk-lb { height: 31px; padding: 0 10px; font-size: 12.5px; }
+.pk-tbar .pk-tc i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.pk-tbar .pk-tx { padding: 0 10px; color: rgba(43, 58, 103, 0.7); }
 .pk-lb.danger { color: #A3342C; border-color: rgba(163, 52, 44, 0.45); }
 .pk-more { margin-left: auto; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: italic 400 12.5px Lora, Georgia, serif; touch-action: manipulation; }
 /* Buch-Rahmen */
@@ -23146,10 +23154,74 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return ref.set(data);
   }).then(function() {
    var when = [ withDay ? shortDate(ds) + (until ? " bis " + shortDate(until) : "") : "", start ? start + "–" + end : "" ].filter(Boolean).join(", ");
-   toast((start ? "Termin " : "Ganztägiger Termin ") + when + " angelegt – antippen zum Ändern. Claude tippt ihn ab.");
+   var what = (start ? "Termin " : "Ganztägiger Termin ") + when + " angelegt";
+   pkTagBar(ref.path, what + ".", what + " – antippen zum Ändern. Claude tippt ihn ab.");
   }, function(e) {
    toast(e && e.code ? errText(e) : "Der Termin ließ sich nicht anlegen. Mit Rückgängig holst du die Schrift zurück.");
   });
+ }
+ /* Farbe gleich nach „Als Termin“ (20.12.2026, 15:38 – ihre Wahl „2“ aus zwei Vorschlägen; ihre Frage war: „könnte ich gleich den Tag setzen mit
+    z.b #Mama oder so und das verschwindet dann als Handschrift wieder und setzt nur die Farbe?“ – der Planer kann Handschrift nicht lesen, darum
+    statt „#Mama“ zu schreiben ein Tipp): Nach dem Anlegen erscheint unten eine Leiste mit ihren Tags, die eine Farbe haben (meistbenutzte zuerst,
+    wie die Vorschläge im Formular, höchstens 12). Ein Tipp setzt den Tag. Weg mit ✕, nach 20 s oder sobald wieder etwas eingekreist wird.
+    Ohne farbige Tags kommt wie bisher nur der Hinweis. */
+ function pkTagNames() {
+  var out = [], low = function(x) {
+   return String(x).toLowerCase();
+  }, add = function(t) {
+   if (t && out.length < 12 && tagColor([ t ]) && !out.some(function(x) {
+    return low(x) === low(t);
+   })) out.push(t);
+  };
+  tagPickNames(false).forEach(add);
+  Object.keys(S.colors || {}).sort(function(a, b) {
+   return a.localeCompare(b, "de");
+  }).forEach(add);
+  return out;
+ }
+ function pkTagBarHide() {
+  clearTimeout(PK.tbarT);
+  if (PK.tbar) PK.tbar.remove();
+  PK.tbar = null;
+ }
+ function pkTagBar(path, msg, fallback) {
+  var names = [];
+  try {
+   names = pkTagNames();
+  } catch (e) {}
+  pkTagBarHide();
+  if (!names.length || !path) {
+   toast(fallback || msg);
+   return;
+  }
+  /* eine Zeile zum Wischen, damit die Leiste nicht die halbe Seite verdeckt */
+  var bar = el("div", "pk-lbar pk-tbar"), row = el("div", "pk-trow");
+  bar.append(el("span", "pk-lbl pk-lbl0", msg + " Farbe?"), row);
+  names.forEach(function(t) {
+   var b = el("button", "pk-lb pk-tc"), dot = el("i");
+   b.type = "button";
+   dot.style.background = tagColor([ t ]);
+   b.append(dot, document.createTextNode(t));
+   b.addEventListener("click", function() {
+    pkTagBarHide();
+    S.db.doc(path).update({
+     tags: [ t ],
+     updatedAt: isoNow()
+    }).catch(function(e) {
+     toast(errText(e));
+    });
+   });
+   row.append(b);
+  });
+  var x = el("button", "pk-lb pk-tx", "✕");
+  x.type = "button";
+  x.setAttribute("aria-label", "Ohne Farbe");
+  x.addEventListener("click", pkTagBarHide);
+  bar.append(x);
+  document.body.append(bar);
+  PK.tbar = bar;
+  PK.tbarT = setTimeout(pkTagBarHide, 2e4);
+  if (PK.barsSync) PK.barsSync();
  }
  function pkLselHabit() {
   var o = pkLselOk();
@@ -24640,6 +24712,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (!PK.lbar) return;
   var on = !!PK.lsel && pkShown(), kd = PK.key ? PK.key.charAt(0) : "";
   PK.lbar.hidden = !on;
+  if (on && PK.tbar) pkTagBarHide();
   if (PK.lbTask) PK.lbTask.hidden = !(kd === "d" || kd === "j") || !(PK.lsel && PK.lsel.strokes.length);
   if (PK.lbHaft) PK.lbHaft.hidden = PK.lbTask ? PK.lbTask.hidden : true;
   if (PK.lbTerm) {
