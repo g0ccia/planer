@@ -18018,11 +18018,11 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }
   if (!PAP.bare) ppSerif(ctx, WD[d.getDay()] + ", " + d.getDate() + ". " + MON[d.getMonth()], m, y, 22 * s, PAP.ink, false, "left", right - m);
   var sub = list.filter(function(i) {
-   return i.kind === "hinweis" || i.kind === "termin" && !i.start;
-  }).map(label).filter(Boolean);
+   return (i.kind === "hinweis" || i.kind === "termin" && !i.start) && label(i);
+  });
   if (sub.length) {
    y += 17 * s;
-   ppSerif(ctx, sub.join(" · "), m, y, 12.5 * s, PAP.muted, true, "left", w - 2 * m);
+   ppAllDayRow(ctx, sub, m, y, Math.round(Math.max(150 * s, (w - 2 * m) * .5)), s, hit);
   }
   var nt = ppNight(ds);
   if (nt) {
@@ -18053,6 +18053,48 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    xR: xR,
    s: s
   };
+ }
+ /* Ganztägige Termine und Hinweise oben auf der Tagesseite als farbige Schildchen in ihrer Tag-Farbe statt grauer Text (20.12.2026, 14:17, ihr Wunsch:
+    „bei den ganztägigen Terminen, die stehen ja dann da in grau. Vielleicht könnten die auch die entsprechende Farbe haben“). Eine Zeile, gleiche Höhe
+    wie vorher (sonst verrutscht die Zeitleiste unter Geschriebenem), nur so breit wie die Zeitleiste (aufgeklappt das linke Blatt); passt nicht alles,
+    steht am Ende „+ n“. Antippen öffnet den Eintrag. */
+ function ppAllDayRow(ctx, items, x0, y, maxW, s, hit) {
+  var fz = 11 * s, ch = 14.5 * s, gap = 4 * s, pad = 5.5 * s, x = x0, end = x0 + maxW, font = "italic 400 " + Math.round(fz * 10) / 10 + "px Lora, Georgia, serif";
+  for (var n = 0; n < items.length; n++) {
+   var i = items[n], col = ppHex(tagColor(i.tags) || "#8A7FA8"), rest = items.length - n - 1, more = rest ? 26 * s : 0;
+   ctx.save();
+   ctx.font = font;
+   var t = String(label(i)), tw = ctx.measureText(t).width, room = end - more - x - 2 * pad - 2 * s;
+   if (room < 34 * s) {
+    ctx.restore();
+    ppSerif(ctx, "+ " + (items.length - n), x, y, 11 * s, PAP.muted, true);
+    return;
+   }
+   if (tw > room) {
+    t = ppFit(ctx, t, room);
+    tw = ctx.measureText(t).width;
+   }
+   var bw = tw + 2 * pad + 2 * s, top = y - ch + 4 * s;
+   ctx.fillStyle = ppRgba(col, .3);
+   ctx.beginPath();
+   if (ctx.roundRect) ctx.roundRect(x, top, bw, ch, 2.5 * s); else ctx.rect(x, top, bw, ch);
+   ctx.fill();
+   ctx.fillStyle = col;
+   ctx.fillRect(x, top, 2.6 * s, ch);
+   ctx.fillStyle = PAP.ink;
+   ctx.textAlign = "left";
+   ctx.textBaseline = "alphabetic";
+   ctx.fillText(t, x + 2 * s + pad, y);
+   ctx.restore();
+   if (hit) hit({
+    x: x,
+    y: top,
+    w: bw,
+    h: ch,
+    open: i.id
+   });
+   x += bw + gap;
+  }
  }
  /* Zeitleiste ab 20 Uhr enger (19.12.2026, 17:39, ihr Wunsch: „Ab 20 Uhr könnte man den Abstand zwischen den Stunden bei der Zeitleiste
     enger machen, dann müsste man am Tag auch nicht scrollen“ – 17:42: „Kann ja dann ab morgen oder so sein, sonst wird’s zu aufwendig“ –
