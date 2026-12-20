@@ -19563,6 +19563,18 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    h: Math.round(day ? sz.h : Math.max(780, sz.h))
   };
  }
+ /* Neue Wochen- und Monatsseiten im Querformat (20.12.2026, 13:55, ihr Wunsch: „Woche und Monat könntest du breiter machen, so dass alles
+    ausgefüllt ist“): gleiche Breite wie bisher, aber niedriger – so füllt die Doppelseite das aufgeklappte Duo unter der Mini-Kopfzeile ganz aus
+    (bei ihr etwa 999 × 725 Punkte, daher Seitenverhältnis 1,38), statt verkleinert mit leerem Papier links und rechts zu stehen. Zugeklappt bleibt
+    der Maßstab wie bisher (die Seite ist nur niedriger). Seiten, auf denen schon etwas steht, behalten ihre Größe – sonst verrutscht Geschriebenes. */
+ var PK_WM_AR = 1.38;
+ function pkWmSize() {
+  var sz = pkSize();
+  return {
+   w: sz.w,
+   h: Math.round(sz.w / PK_WM_AR)
+  };
+ }
  /* Papierton und Rahmen */
  function pkApplyLook() {
   var root = document.documentElement, on = pkOn(), t = PB_TONES[PK.tone] || PB_TONES[2];
@@ -19617,7 +19629,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   /* Solange nichts drauf steht, passt sich die Größe an (wie die Papier-Tagesseite) */
   if (!c.strokes.length && !(c.imgs && c.imgs.length) && PK.dirtyKey !== key) {
-   var sz = pkSize();
+   var sz = key.charAt(0) === "w" || key.charAt(0) === "m" ? pkWmSize() : pkSize();
    c.w = sz.w;
    c.h = sz.h;
   }
@@ -21433,7 +21445,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if ((kdk === "w" || kdk === "m") && !stack && typeof HEADMINI !== "undefined" && HEADMINI.on) {
    var pkTopDoc = PK.el.getBoundingClientRect().top + window.scrollY + (parseFloat(getComputedStyle(PK.el).paddingTop) || 0);
    var availH = window.innerHeight - pkTopDoc - 6, ph = c.h - PK.top - PK.bot;
-   if (availH > 200 && ph > 0) k1 = Math.min(k1, Math.floor(availH / ph * 1e3) / 1e3);
+   /* Querformat-Seiten (pkWmSize) dürfen dafür auch größer als 1,2-fach werden, damit sie die Breite ausfüllen */
+   if (availH > 200 && ph > 0) k1 = Math.min(1.6, avail / c.w, Math.floor(availH / ph * 1e3) / 1e3);
   }
   PK.tplX0 = 0;
   PK.tplX1 = c.w;
