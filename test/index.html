@@ -18433,13 +18433,17 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    var i = items[n], col = ppHex(tagColor(i.tags) || "#8A7FA8"), rest = items.length - n - 1, more = rest ? 26 * s : 0;
    ctx.save();
    ctx.font = font;
-   var t = String(label(i)), tw = ctx.measureText(t).width, room = end - more - x - 2 * pad - 2 * s;
+   var t = String(label(i)), tw = ctx.measureText(t).width, room = end - more - x - 2 * pad - 2 * s, hd = ppHwData(i), hk = 0;
    if (room < 34 * s) {
     ctx.restore();
     ppSerif(ctx, "+ " + (items.length - n), x, y, 11 * s, PAP.muted, true);
     return;
    }
-   if (tw > room) {
+   if (hd) {
+    /* Ganztägiger Termin aus Handschrift (20.12.2026): ihre Schrift im Schildchen */
+    hk = pkHwK(hd, room, ch - 3.5 * s, s);
+    tw = hd.w * hk;
+   } else if (tw > room) {
     t = ppFit(ctx, t, room);
     tw = ctx.measureText(t).width;
    }
@@ -18453,8 +18457,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ctx.fillStyle = PAP.ink;
    ctx.textAlign = "left";
    ctx.textBaseline = "alphabetic";
-   ctx.fillText(t, x + 2 * s + pad, y);
+   if (!hd) ctx.fillText(t, x + 2 * s + pad, y);
    ctx.restore();
+   if (hd) ppHwPaint(ctx, hd, x + 2 * s + pad, top + Math.max(0, (ch - hd.h * hk) / 2), hk, i.tags);
    if (hit) hit({
     x: x,
     y: top,
@@ -20980,11 +20985,36 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return (a.order || 0) - (b.order || 0) || String(a.title || "").localeCompare(String(b.title || ""), "de");
   });
  }
+ /* ---------- Termine aus Handschrift in Woche und Monat (20.12.2026) ----------
+    Ihre Frage (15:18): „kannst du nicht einfach mein geschriebenes Wort skalieren, damit es auch auf die Wochenansicht passt, wenn ich es im Tag
+    geschrieben hab und umgedreht dann? Oder musst du es selbst schreiben?“ – Ihre Schrift (hw) steht überall auf dem Papier statt der Druckschrift:
+    in Terminblöcken der Woche, in den Balken für Ganztägiges (Woche, Monat, Tagesseite) und in den Terminen im Monat. Größe wie Handschrift auf der
+    Zeitleiste der Tagesseite (Mittelband, ppHwFit), aber höchstens so groß wie der Platz. Claudes abgetippter Titel bleibt für Suche und normale Ansichten. */
+ function pkHwK(hd, mw, mh, s) {
+  return Math.max(.05, Math.min(ppHwFit(hd, mw, s, true), mw / hd.w, Math.max(2 * s, mh) / hd.h));
+ }
+ /* Block in der Woche: Uhrzeit klein darüber (hoher Block) oder davor, wenn die Schrift dann noch mindestens drei Viertel so groß bleibt;
+    sonst nur die Schrift – die Uhrzeit zeigt das Raster */
+ function pkHwBlock(ctx, hd, i, tt, x, y, w, h, s) {
+  var pad = 4.5 * s, mw = w - pad - 2 * s, mh = h - 3 * s, k0 = pkHwK(hd, mw, mh, s), tfs = Math.min(12 * s, Math.max(9 * s, h * .5));
+  ctx.font = ppHandFont(tfs);
+  var ttw = ctx.measureText(tt).width + 3.5 * s, top = h - tfs - 3.5 * s, kTop = top > 3 * s ? pkHwK(hd, mw, top, s) : 0, kLeft = mw - ttw > 8 * s ? pkHwK(hd, mw - ttw, mh, s) : 0;
+  var off = function(k, room) {
+   return Math.min(2 * s, Math.max(.5 * s, (room - hd.h * k) / 2));
+  };
+  if (kTop >= k0 * .9) {
+   ppHand(ctx, tt, x + pad, y + tfs * .8, tfs, PAP.ink);
+   ppHwPaint(ctx, hd, x + pad, y + tfs + off(kTop, top), kTop, i.tags);
+  } else if (kLeft >= k0 * .75) {
+   ppHand(ctx, tt, x + pad, y + Math.min(h / 2 + tfs * .3, tfs * .85 + 1 * s), tfs, PAP.ink);
+   ppHwPaint(ctx, hd, x + pad + ttw, y + off(kLeft, h), kLeft, i.tags);
+  } else ppHwPaint(ctx, hd, x + pad, y + off(k0, h), k0, i.tags);
+ }
  function pkChip(ctx, i, x, yTop, w, lh, fs, s, cover, cont) {
-  var col = ppHex(tagColor(i.tags) || "#8A7FA8"), txt = (cont && cont.l ? "… " : "") + (label(i) || "Ganztägig");
+  var col = ppHex(tagColor(i.tags) || "#8A7FA8"), txt = (cont && cont.l ? "… " : "") + (label(i) || "Ganztägig"), hd = ppHwData(i);
   ctx.save();
   ctx.font = ppHandFont(fs);
-  var t = pkFit(ctx, txt, w - 9 * s);
+  var t = pkFit(ctx, txt, w - 9 * s), pre = hd && cont && cont.l ? ctx.measureText("… ").width : 0;
   if (cover) {
    ctx.fillStyle = INK_CREAM;
    ctx.fillRect(x, yTop + 1 * s, w, lh - 1.5 * s);
@@ -20994,6 +21024,17 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   ctx.fillStyle = col;
   if (!(cont && cont.l)) ctx.fillRect(x, yTop + 1.5 * s, 2.4 * s, lh - 2.5 * s);
   ctx.restore();
+  if (hd) {
+   var mw = w - 8 * s - pre, mh = lh - 4.5 * s, k = pkHwK(hd, mw, mh, s);
+   if (pre) ppHand(ctx, "…", x + 5.5 * s, yTop + lh - 4 * s, fs, PAP.ink);
+   ctx.save();
+   ctx.beginPath();
+   ctx.rect(x, yTop, w, lh);
+   ctx.clip();
+   ppHwPaint(ctx, hd, x + 5.5 * s + pre, yTop + 1.5 * s + Math.max(0, (lh - 2.5 * s - hd.h * k) / 2), k, i.tags);
+   ctx.restore();
+   return;
+  }
   ppHand(ctx, t, x + 5.5 * s, yTop + lh - 4 * s, fs, PAP.ink, w - 7 * s);
  }
  /* Mehrtägige ganztägige Einträge am Stück (11.12.2026, 22:15, ihr Wunsch: „Termine die über mehrere Tage gehen sind nicht mehr am Stück“),
@@ -21069,13 +21110,27 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }) ? i.emoji : "", ew = mini ? fs * .8 : 0;
   ctx.save();
   ctx.font = ppHandFont(fs);
-  var t = pkFit(ctx, txt, w - 9 * s - ew), tw = Math.min(w, ctx.measureText(t).width + 10 * s + ew);
+  var t = pkFit(ctx, txt, w - 9 * s - ew), tw = Math.min(w, ctx.measureText(t).width + 10 * s + ew), hd = ppHwData(i), hk = 0, ttw = 0, tt = pkTime(i.start);
+  if (hd) {
+   /* Handschrift-Termin (20.12.2026): Uhrzeit gedruckt, dahinter ihre Schrift */
+   ttw = tt ? ctx.measureText(tt).width + 2.5 * s : 0;
+   hk = pkHwK(hd, Math.max(10 * s, w - 9 * s - ttw - ew), lh - 4.5 * s, s);
+   tw = Math.min(w, 5.5 * s + ttw + hd.w * hk + 4.5 * s + ew);
+  }
   ctx.fillStyle = ppRgba(col, .22);
   ctx.fillRect(x, yTop + 2 * s, tw, lh - 3.5 * s);
   ctx.fillStyle = col;
   ctx.fillRect(x, yTop + 2 * s, 2.4 * s, lh - 3.5 * s);
   ctx.restore();
-  ppHand(ctx, t, x + 5.5 * s, yTop + lh - 4.5 * s, fs, PAP.ink, w - 7 * s - ew);
+  if (hd) {
+   if (tt) ppHand(ctx, tt, x + 5.5 * s, yTop + lh - 4.5 * s, fs, PAP.ink);
+   ctx.save();
+   ctx.beginPath();
+   ctx.rect(x, yTop, Math.max(0, tw - ew), lh);
+   ctx.clip();
+   ppHwPaint(ctx, hd, x + 5.5 * s + ttw, yTop + 2 * s + Math.max(0, (lh - 3.5 * s - hd.h * hk) / 2), hk, i.tags);
+   ctx.restore();
+  } else ppHand(ctx, t, x + 5.5 * s, yTop + lh - 4.5 * s, fs, PAP.ink, w - 7 * s - ew);
   if (mini) ppEmoji(ctx, mini, x + tw - ew / 2 - 2.5 * s, yTop + 2 * s + (lh - 3.5 * s) / 2, ew * .82);
  }
  function pkRules(ctx, x, y0, y1, w, lh) {
@@ -21145,13 +21200,43 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  }
  /* Woche als Zeitraster wie die normale Wochenansicht (ihr Wunsch 11.12., 20:20), Termine als Blöcke zum Hineinschreiben.
     Linke Seite: Mo–Do, rechte Seite: Fr–So und eine Spalte Notizen; jede Seite hat ihre Stundenleiste. */
+ /* Lage des Wochenrasters – für den Vordruck und für Termine aus Handschrift in der Woche (20.12.2026) */
+ function pkWkGeo(w, h) {
+  var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(14 * s), half = w / 2, g = 8 * s, lw = 15 * s;
+  var hh = 24 * s, alh = 14.5 * s, y0 = m + hh + 3 * alh + 3 * s, y1 = h - m, cw = (half - g / 2 - m - lw) / 4;
+  var sides = [ [ m, half - g / 2 ], [ half + g / 2, w - m ] ];
+  var X = function(i) {
+   return sides[i < 4 ? 0 : 1][0] + lw + i % 4 * cw;
+  };
+  return {
+   s: s,
+   m: m,
+   half: half,
+   g: g,
+   lw: lw,
+   hh: hh,
+   alh: alh,
+   y0: y0,
+   y1: y1,
+   hp: (y1 - y0) / (PAP.h1 - PAP.h0),
+   sides: sides,
+   cw: cw,
+   /* linke Kante der Spalte i (0 = Mo … 6 = So, 7 = Notizen) */
+   x: X,
+   /* Spalte an der Stelle px (−1 = keine, z. B. Stundenleiste oder Rand) */
+   col: function(px) {
+    for (var i = 0; i < 8; i++) if (px >= X(i) && px <= X(i) + cw) return i;
+    return -1;
+   }
+  };
+ }
  function pkTplWeek(ctx, ws, w, h, hit) {
-  var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(14 * s), td = today(), half = w / 2, g = 8 * s, lw = 15 * s;
-  var hh = 24 * s, alh = 14.5 * s, ah = 3 * alh + 3 * s, y0 = m + hh + ah, y1 = h - m, hp = (y1 - y0) / (PAP.h1 - PAP.h0), lo = PAP.h0 * 60, hi = PAP.h1 * 60;
+  var G = pkWkGeo(w, h), s = G.s, m = G.m, td = today(), half = G.half, lw = G.lw;
+  var hh = G.hh, alh = G.alh, y0 = G.y0, y1 = G.y1, hp = G.hp, lo = PAP.h0 * 60, hi = PAP.h1 * 60;
   var Y = function(min) {
    return y0 + (Math.max(lo, Math.min(hi, min)) - lo) / 60 * hp;
   };
-  var sides = [ [ m, half - g / 2 ], [ half + g / 2, w - m ] ];
+  var sides = G.sides;
   sides.forEach(function(sd) {
    var x = sd[0], wd = sd[1] - sd[0];
    ctx.save();
@@ -21169,7 +21254,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ctx.fillStyle = PAP.ink;
    ctx.fillRect(x + lw, m + hh - 1 * s, wd - lw, 1.1 * s);
   });
-  var cw = (half - g / 2 - m - lw) / 4;
+  var cw = G.cw;
   for (var i = 0; i < 8; i++) {
    var sd = sides[i < 4 ? 0 : 1], x = sd[0] + lw + i % 4 * cw;
    ctx.save();
@@ -21242,12 +21327,14 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     ctx.beginPath();
     ctx.rect(xa, ya, ww, bh);
     ctx.clip();
-    var fs = Math.min(14 * s, Math.max(10.5 * s, bh * .9));
-    ctx.font = ppHandFont(fs);
-    var lhh = fs * .82, ml = Math.max(1, Math.floor((bh - 2 * s) / lhh)), txt = pkTime(b.i.start || fmtMin(b.s)) + " " + (label(b.i) || "Termin");
-    ppWrap(ctx, txt, ww - 6 * s, Math.min(ml, 3)).forEach(function(l, k) {
-     ppHand(ctx, l, xa + 5 * s, ya + Math.min(fs * .78, bh - 2 * s) + k * lhh, fs, PAP.ink);
-    });
+    var fs = Math.min(14 * s, Math.max(10.5 * s, bh * .9)), hdW = ppHwData(b.i);
+    if (hdW) pkHwBlock(ctx, hdW, b.i, pkTime(b.i.start || fmtMin(b.s)), xa, ya, ww, bh, s); else {
+     ctx.font = ppHandFont(fs);
+     var lhh = fs * .82, ml = Math.max(1, Math.floor((bh - 2 * s) / lhh)), txt = pkTime(b.i.start || fmtMin(b.s)) + " " + (label(b.i) || "Termin");
+     ppWrap(ctx, txt, ww - 6 * s, Math.min(ml, 3)).forEach(function(l, k) {
+      ppHand(ctx, l, xa + 5 * s, ya + Math.min(fs * .78, bh - 2 * s) + k * lhh, fs, PAP.ink);
+     });
+    }
     ctx.restore();
     hit({
      x: xa,
@@ -21739,7 +21826,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
        ink: q.d.ink
       }
      }) ? "1" : "0");
-    }) ] : 0 ];
+    }) ] : ppHwSig(list.filter(function(i) {
+     return i.hw;
+    })) ];
    })) + "|" + JSON.stringify(c.marks || 0);
   } catch (e) {
    return String(Math.random());
@@ -22719,9 +22808,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     Für Claude: Titel abtippen wie bei Handschrift-Aufgaben (Bild: attachments bzw. bei Wiederholungen hw.png), emoji passend setzen, note leeren,
     hw stehen lassen. */
  var PK_HW_NOTE = "Claude: bitte die Handschrift abtippen und als Titel setzen.";
- function pkLselOk() {
+ function pkLselOk(wk) {
   var sel = PK.lsel, key = PK.key, kd = key ? key.charAt(0) : "", c = PK.cache[key];
-  if (!sel || !c || !sel.strokes.length || !(kd === "d" || kd === "j")) return null;
+  if (!sel || !c || !sel.strokes.length || !(kd === "d" || kd === "j" || wk && kd === "w")) return null;
   if (!S.db || !S.assets) {
    toast("Gerade lässt sich nichts speichern. Lade die Seite neu.");
    return null;
@@ -22738,8 +22827,12 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   return Math.round(m / 15) * 15;
  }
  function pkLselTermin() {
-  var o = pkLselOk();
+  var o = pkLselOk(true);
   if (!o) return;
+  if (o.kd === "w") {
+   pkLselTerminWk(o);
+   return;
+  }
   var b = pkLselBox(o.sel), g = o.kd === "d" ? ppTlGeo(o.ds, o.c.w, o.c.h) : null, cx = b ? (b.x0 + b.x1) / 2 : 0;
   var yTop = b ? b.y0 + 6 : 0, yBot = b ? b.y1 - 6 : 0;
   if (!(b && g && ppTlIn(g, cx, yTop))) {
@@ -22749,19 +22842,59 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var lo = PAP.h0 * 60, hi = PAP.h1 * 60, st = Math.max(lo, Math.min(hi - 15, Math.floor((ppTlMinAt(g, yTop) + 3) / 15) * 15));
   var en = Math.min(hi, Math.max(st + 60, pkQ15(ppTlMinAt(g, Math.max(yTop, yBot)))));
   if (en >= 1440) en = 1439;
-  var hw = pkHwPack(o.sel.strokes), now = isoNow(), ref = newItemRef(o.ds, "handschrift");
+  pkHwTerminNew(o, o.ds, hhmm(st), hhmm(en), null, false);
+ }
+ /* Termin aus Handschrift in der Woche (20.12.2026, ihre Meldung: „In der Wochenansicht kann ich aus meiner Handschrift keinen Termin erstellen.“):
+    - im Stundenraster eines Tages (Spalte = Mitte der Schrift): sofort ein Termin, Uhrzeit wie auf der Tagesseite (Oberkante auf Viertelstunden
+      abgerundet, Unterkante gerundet, mindestens eine Stunde);
+    - in den Zeilen für Ganztägiges: sofort ein ganztägiger Termin; reicht die Schrift deutlich (mehr als ein Viertel der Spalte) in Nachbartage,
+      geht er über diese Tage (until);
+    - im Kopf (Wochentag), in „Notizen“ oder daneben: Formular als Termin ohne Uhrzeit (Tag der Spalte, sonst heute bzw. Montag).
+    Die Schrift wandert in den Termin und steht in Woche und Tag in ihrer Handschrift (pkHwBlock bzw. ppTimeline). */
+ function pkLselTerminWk(o) {
+  var b = pkLselBox(o.sel), G = pkWkGeo(o.c.w, o.c.h), ws = o.key.slice(2, 12), td = today();
+  if (!b) return;
+  var cx = (b.x0 + b.x1) / 2, ci = G.col(cx), yTop = b.y0 + 6, yBot = b.y1 - 6, lo = PAP.h0 * 60, hi = PAP.h1 * 60;
+  if (ci < 0 || ci > 6) {
+   o.ds = td >= ws && td <= addDays(ws, 6) ? td : ws;
+   pkHwForm(o, "termin");
+   return;
+  }
+  var ds = addDays(ws, ci), at = function(py) {
+   return Math.max(lo, Math.min(hi, lo + (py - G.y0) / G.hp * 60));
+  };
+  if (yTop >= G.y0 - 4 && yTop <= G.y1 + 4) {
+   var st = Math.max(lo, Math.min(hi - 15, Math.floor((at(yTop) + 3) / 15) * 15));
+   var en = Math.min(hi, Math.max(st + 60, pkQ15(at(Math.max(yTop, yBot)))));
+   if (en >= 1440) en = 1439;
+   pkHwTerminNew(o, ds, hhmm(st), hhmm(en), null, true);
+   return;
+  }
+  if (yTop >= G.m + G.hh - 4 * G.s) {
+   var tol = G.cw * .25, c0 = G.col(b.x0 + 4 + tol), c1 = G.col(b.x1 - 4 - tol);
+   c0 = c0 >= 0 && c0 <= 6 ? Math.min(c0, ci) : ci;
+   c1 = c1 >= 0 && c1 <= 6 ? Math.max(c1, ci) : ci;
+   pkHwTerminNew(o, addDays(ws, c0), null, null, c1 > c0 ? addDays(ws, c1) : null, true);
+   return;
+  }
+  o.ds = ds;
+  pkHwForm(o, "termin");
+ }
+ /* Termin aus der eingekreisten Schrift sofort anlegen; start/end = "HH:MM" oder null (ganztägig), until = letzter Tag oder null */
+ function pkHwTerminNew(o, ds, start, end, until, withDay) {
+  var hw = pkHwPack(o.sel.strokes), now = isoNow(), ref = newItemRef(ds, "handschrift");
   var data = {
    kind: "termin",
    title: "Handschrift",
    emoji: "✍️",
-   date: o.ds,
-   start: hhmm(st),
-   end: hhmm(en),
+   date: ds,
+   start: start,
+   end: end,
    est: null,
-   until: null,
+   until: until || null,
    tags: [],
    note: PK_HW_NOTE,
-   order: nextOrder(o.ds),
+   order: nextOrder(ds),
    done: false,
    createdAt: now,
    updatedAt: now,
@@ -22788,7 +22921,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    } ];
    return ref.set(data);
   }).then(function() {
-   toast("Termin " + data.start + "–" + data.end + " angelegt – antippen zum Ändern. Claude tippt ihn ab.");
+   var when = [ withDay ? shortDate(ds) + (until ? " bis " + shortDate(until) : "") : "", start ? start + "–" + end : "" ].filter(Boolean).join(", ");
+   toast((start ? "Termin " : "Ganztägiger Termin ") + when + " angelegt – antippen zum Ändern. Claude tippt ihn ab.");
   }, function(e) {
    toast(e && e.code ? errText(e) : "Der Termin ließ sich nicht anlegen. Mit Rückgängig holst du die Schrift zurück.");
   });
@@ -24284,7 +24418,11 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.lbar.hidden = !on;
   if (PK.lbTask) PK.lbTask.hidden = !(kd === "d" || kd === "j") || !(PK.lsel && PK.lsel.strokes.length);
   if (PK.lbHaft) PK.lbHaft.hidden = PK.lbTask ? PK.lbTask.hidden : true;
-  if (PK.lbTerm) PK.lbTerm.hidden = PK.lbHab.hidden = PK.lbTask ? PK.lbTask.hidden : true;
+  if (PK.lbTerm) {
+   PK.lbHab.hidden = PK.lbTask ? PK.lbTask.hidden : true;
+   /* „Als Termin“ auch in der Woche (20.12.2026) */
+   PK.lbTerm.hidden = !(kd === "d" || kd === "j" || kd === "w") || !(PK.lsel && PK.lsel.strokes.length);
+  }
   if (PK.lbJr) PK.lbJr.hidden = kd !== "d";
  }
  function pkSelDraw(ctx) {
