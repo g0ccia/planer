@@ -772,6 +772,13 @@ body.dragging .panel, body.dragging .panel-scrim { opacity: 0; pointer-events: n
 .ne-more { margin-left: auto; flex: none; font: 600 11px/1 var(--f-cond); letter-spacing: 0.04em; color: var(--red); }
 .nd-entry > .md { cursor: pointer; }
 .brow-meta .open { color: var(--orange); }
+.goal-bar { display: inline-block; width: 54px; height: 5px; border-radius: 3px; background: var(--line-strong); overflow: hidden; vertical-align: middle; }
+.goal-bar > i { display: block; height: 100%; border-radius: 3px; background: #D0612D; }
+.brow-meta .goal { color: #B0502A; }
+.nd-goal { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12.5px; color: var(--fg-soft); }
+.nd-goal .goal-bar { width: 110px; height: 6px; }
+.nd-goal-btn[aria-pressed="true"] { background: rgba(208, 97, 45, 0.16); }
+.nd-goal-btn { font-size: 16px; line-height: 1; }
 .brow-meta .crumb { color: var(--fg-soft); }
 .blk.is-past .blk-title, .blk.is-past .blk-time { color: var(--muted); }
 .wblk.is-past { color: var(--muted); }
@@ -8408,6 +8415,74 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }
   return out;
  }
+ /* ---------- Ziele mit Fortschritt (20.12.2026, ihre Wahl „2 gefällt mir“ aus den Vorschlägen: Jedes Ziel hat kleine Schritte zum Abhaken, auf der
+    Jahresseite zeigt ein Balken, wie weit sie ist, Claude fragt im Tagebuch ab und zu danach). Ein Ziel ist eine Notiz mit goal = Jahr ("2027");
+    die Schritte sind die Aufgaben in dieser Notiz (parent = Ziel, mit oder ohne Datum). Fortschritt = erledigte / alle Schritte. ---------- */
+ function goalYearNew() {
+  var d = parseYmd(today());
+  return String(d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear());
+ }
+ function goalsFor(yr) {
+  var r = [];
+  S.items.forEach(function(i) {
+   if (i.kind === "notiz" && i.goal && String(i.goal) === String(yr)) r.push(i);
+  });
+  return r.sort(function(a, b) {
+   return String(a.createdAt || "").localeCompare(String(b.createdAt || "")) || noteName(a).localeCompare(noteName(b), "de");
+  });
+ }
+ function goalSteps(id) {
+  var st = kids(id).filter(function(c) {
+   return c.kind === "aufgabe";
+  });
+  return {
+   n: st.length,
+   done: st.filter(function(c) {
+    return c.done;
+   }).length
+  };
+ }
+ function goalBarEl(g) {
+  var b = el("span", "goal-bar"), f = el("i");
+  f.style.width = (g.n ? Math.round(100 * g.done / g.n) : 0) + "%";
+  b.append(f);
+  return b;
+ }
+ /* Neues Ziel: Formular als Notiz mit 🎯, danach gleich die Notiz öffnen, damit die Schritte dazukommen */
+ function goalNew(yr) {
+  openSheet(null, {
+   kind: "notiz",
+   date: ""
+  });
+  $("#f-emoji").value = "🎯";
+  $("#formTitle").textContent = "Neues Ziel für " + yr;
+  S.afterCreate = function(nid) {
+   if (!nid) return;
+   S.db.doc("items/" + nid).update({
+    goal: String(yr),
+    updatedAt: isoNow()
+   }).catch(function(e) {
+    toast(errText(e));
+   });
+   (function go(n) {
+    if (!S.items.has(nid) && n < 40) return setTimeout(go, 50, n + 1);
+    openNote(nid);
+    toast("Ziel angelegt – unter „Aufgaben“ trägst du die Schritte ein.");
+   })(0);
+  };
+ }
+ function goalToggle(n) {
+  if (!n || !S.db) return;
+  var yr = n.goal ? null : goalYearNew();
+  S.db.doc("items/" + n.id).update({
+   goal: yr,
+   updatedAt: isoNow()
+  }).then(function() {
+   toast(yr ? "Ist jetzt ein Ziel für " + yr + " – die Aufgaben darin sind die Schritte." : "Kein Ziel mehr.");
+  }).catch(function(err) {
+   toast(errText(err));
+  });
+ }
  function rootNotes() {
   var r = [];
   S.items.forEach(function(i) {
@@ -8818,7 +8893,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return c.kind === "notiz";
   }).length, oc = openCount(n.id);
   if (ec) meta.append(el("span", null, ec + (ec === 1 ? " Eintrag" : " Einträge")));
-  if (oc) meta.append(el("span", "open", oc + " offen"));
+  if (n.goal) {
+   var gs = goalSteps(n.id);
+   meta.append(el("span", "goal", "🎯 " + n.goal + (gs.n ? " · " + gs.done + "/" + gs.n : "")), goalBarEl(gs));
+  } else if (oc) meta.append(el("span", "open", oc + " offen"));
   if (la) meta.append(el("span", null, (ec ? "zuletzt " : "") + relDate(la)));
   meta.append(tagDots(n.tags));
   main.append(meta);
@@ -8865,6 +8943,20 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    box.append(el("p", "bhint", "Noch keine Notizen. Mit „+ Notiz“ legst du eine an."));
    return;
   }
+  var goals = roots.filter(function(n) {
+   return n.goal;
+  }).sort(function(a, b) {
+   return String(b.goal).localeCompare(String(a.goal)) || String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
+  });
+  roots = roots.filter(function(n) {
+   return !n.goal;
+  });
+  if (goals.length) {
+   box.append(el("p", "panel-sub", "🎯 Ziele"));
+   goals.forEach(function(n) {
+    box.append(noteRow(n, la[n.id]));
+   });
+  }
   var pinned = roots.filter(function(n) {
    return n.pinned;
   }), rest = roots.filter(function(n) {
@@ -8877,7 +8969,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    });
   }
   if (rest.length) {
-   if (pinned.length) box.append(el("p", "panel-sub", "Alle anderen"));
+   if (pinned.length || goals.length) box.append(el("p", "panel-sub", "Alle anderen"));
    rest.forEach(function(n) {
     box.append(noteRow(n, la[n.id]));
    });
@@ -8940,13 +9032,19 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    commitTextEdit();
    openSheet(B.detailId);
   });
-  bar.append(d.back, el("span", "sp"), d.pin, d.edit);
+  d.goal = el("button", "icon-btn nd-goal-btn", "🎯");
+  d.goal.type = "button";
+  d.goal.addEventListener("click", function() {
+   goalToggle(S.items.get(B.detailId));
+  });
+  bar.append(d.back, el("span", "sp"), d.goal, d.pin, d.edit);
   d.scroll = el("div", "nd-scroll");
   var head = el("div", "nd-head");
   d.crumb = el("p", "nd-crumb");
   d.title = el("h2", "nd-title");
   d.meta = el("div", "brow-meta");
-  head.append(d.crumb, d.title, d.meta);
+  d.gline = el("div", "nd-goal");
+  head.append(d.crumb, d.title, d.meta, d.gline);
   d.text = el("div", "nd-text");
   d.text.addEventListener("click", function(e) {
    if (d.editing || mdClick(e)) return;
@@ -9247,6 +9345,16 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   d.pin.setAttribute("aria-pressed", n.pinned ? "true" : "false");
   d.pin.setAttribute("aria-label", n.pinned ? "Nicht mehr anheften" : "Oben anheften");
   d.pin.hidden = !!parentOf(n);
+  d.goal.hidden = !!parentOf(n);
+  d.goal.setAttribute("aria-pressed", n.goal ? "true" : "false");
+  d.goal.setAttribute("aria-label", n.goal ? "Kein Ziel mehr" : "Als Ziel für " + goalYearNew() + " (die Aufgaben sind die Schritte)");
+  d.goal.title = d.goal.getAttribute("aria-label");
+  d.gline.replaceChildren();
+  if (n.goal) {
+   var gst = goalSteps(n.id);
+   d.gline.append(el("span", null, "🎯 Ziel " + n.goal + " · " + (gst.n ? gst.done + " von " + gst.n + " Schritten" + (gst.done === gst.n ? " – geschafft!" : "") : "noch keine Schritte – trag sie unten als Aufgaben ein")), goalBarEl(gst));
+  }
+  d.gline.hidden = !n.goal;
   d.crumb.replaceChildren();
   var anc = ancestors(n);
   anc.forEach(function(a, ix) {
@@ -21095,6 +21203,58 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  function pkHeatLv(min) {
   return !(min > 0) ? 0 : min < 180 ? 1 : min < 360 ? 2 : min < 540 ? 3 : 4;
  }
+ /* Ziele des Jahres auf den Linien unter „Ziele“: Symbol, Titel, Balken mit erledigten Schritten; antippen öffnet das Ziel, „+ Ziel“ legt eins an */
+ function pkYearGoals(ctx, yr, x, ny, wd, yEnd, s, hit) {
+  var lh = 18 * s, y0 = ny + 20 * s, rows = Math.max(0, Math.floor((yEnd - y0) / lh)), gl = S.loaded ? goalsFor(yr) : [];
+  var aw = ppSerif(ctx, "+ Ziel", x + wd, ny + 14 * s, 11.5 * s, PKC.rose, false, "right");
+  hit({
+   x: x + wd - aw - 8 * s,
+   y: ny,
+   w: aw + 12 * s,
+   h: 22 * s,
+   addGoal: String(yr)
+  });
+  var show = gl.length > rows ? Math.max(0, rows - 1) : gl.length;
+  for (var i = 0; i < show; i++) {
+   var n = gl[i], g = goalSteps(n.id), ry = y0 + i * lh, by = ry + lh / 2 + 1 * s, bw = 64 * s, bx = x + wd - 34 * s - bw;
+   var col = ppHex(tagColor(n.tags) || "#D0612D");
+   ppEmoji(ctx, String(n.emoji || "🎯").trim() || "🎯", x + 7 * s, ry + lh / 2 + 1.5 * s, 11 * s);
+   ctx.save();
+   ctx.font = ppHandFont(14.5 * s);
+   var tt = pkFit(ctx, String(n.title || "").trim() || noteName(n), bx - x - 26 * s);
+   ctx.restore();
+   ppHand(ctx, tt, x + 17 * s, ry + lh - 4.5 * s, 14.5 * s, PAP.ink, bx - x - 22 * s);
+   ctx.fillStyle = "rgba(110, 84, 50, 0.16)";
+   ctx.beginPath();
+   if (ctx.roundRect) ctx.roundRect(bx, by - 2.6 * s, bw, 5.2 * s, 2.6 * s); else ctx.rect(bx, by - 2.6 * s, bw, 5.2 * s);
+   ctx.fill();
+   if (g.n && g.done) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by - 2.6 * s, Math.max(5.2 * s, bw * g.done / g.n), 5.2 * s, 2.6 * s); else ctx.rect(bx, by - 2.6 * s, bw * g.done / g.n, 5.2 * s);
+    ctx.fill();
+   }
+   ppSerif(ctx, g.n ? (g.done === g.n ? "✓ " : "") + g.done + "/" + g.n : "–", x + wd, by + 3.2 * s, 9.5 * s, g.n && g.done === g.n ? col : PAP.lab, false, "right");
+   hit({
+    x: x,
+    y: ry,
+    w: wd,
+    h: lh,
+    note: n.id
+   });
+  }
+  if (gl.length > show) {
+   var my = y0 + show * lh;
+   ppSerif(ctx, "+ " + (gl.length - show) + " weitere Ziele", x + 17 * s, my + lh - 5 * s, 11 * s, PAP.muted, true);
+   hit({
+    x: x,
+    y: my,
+    w: wd,
+    h: lh,
+    notesList: true
+   });
+  }
+ }
  function pkTplYear(ctx, yr, w, h, hit) {
   var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(14 * s), half = w / 2, g = 8 * s, gc = 12 * s;
   var land = h < w * .9, nc = land ? 3 : 2, nr = land ? 2 : 3, gr = 8 * s;
@@ -21123,6 +21283,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ctx.fillStyle = PAP.ink;
    ctx.fillRect(x, ny + 20 * s, wd, 1.1 * s);
    pkRules(ctx, x, ny + 20 * s, h - m, wd, 18 * s);
+   if (k === 0) pkYearGoals(ctx, yr, x, ny, wd, h - m, s, hit);
    if (k === 1) {
     /* Legende: Kästchen in den vier Farben mit verplanter Zeit, rechtsbündig */
     var lx = x + wd, ly = ny + 14 * s, lf = 8.6 * s, bs = 7.5 * s;
@@ -21684,6 +21845,18 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (PK.dirtyKey) pkSave(true);
  }
  function pkGo(h) {
+  if (h.note) {
+   openNote(h.note);
+   return;
+  }
+  if (h.addGoal) {
+   goalNew(h.addGoal);
+   return;
+  }
+  if (h.notesList) {
+   openBrowse("notes");
+   return;
+  }
   if (h.bm) {
    pkBmTap(h.bm);
    return;
