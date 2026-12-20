@@ -22826,6 +22826,74 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  function pkQ15(m) {
   return Math.round(m / 15) * 15;
  }
+ /* Zeitstrich (20.12.2026, 15:33, ihre Idee: „wenn ich so einen Strich von z.b. 15 bis 18 Uhr mache, dass es da den Zeitraum wählt, wenn ich das
+    alles markiere“): ein gerader, senkrechter Strich (jede Stiftart, auch Textmarker), mindestens 0,9 Stundenabstände hoch und mindestens 1,6-mal
+    so hoch wie die übrige Schrift. Er bestimmt Beginn und Ende (je auf die Viertelstunde gerundet) und gehört nicht zur Handschrift des Termins –
+    er verschwindet mit der übrigen Schrift von der Seite (Rückgängig holt beides zurück). Abgesetzt gezogene Stücke zählen zusammen.
+    minH = Mindesthöhe in Seiteneinheiten. Rückgabe { lines, rest, x, y0, y1 } oder null (dann gilt wie bisher der Kasten der Schrift). */
+ function pkTimeLine(strokes, minH) {
+  var bx = [], cand = [], rest = [];
+  (strokes || []).forEach(function(st) {
+   var p = st && st.p || [], x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+   for (var i = 0; i + 1 < p.length; i += 2) {
+    x0 = Math.min(x0, p[i]);
+    x1 = Math.max(x1, p[i]);
+    y0 = Math.min(y0, p[i + 1]);
+    y1 = Math.max(y1, p[i + 1]);
+   }
+   if (!(y1 >= y0)) return;
+   var o = {
+    st: st,
+    x0: x0,
+    x1: x1,
+    y0: y0,
+    y1: y1,
+    h: y1 - y0
+   }, ok = o.h >= minH && x1 - x0 <= .3 * o.h && p.length >= 4;
+   if (ok) {
+    /* gerade: kein Punkt weiter als 12 % der Höhe (mindestens 3) von der Verbindung Anfang–Ende */
+    var ax = p[0], ay = p[1], ex = p[p.length - 2], ey = p[p.length - 1], L = Math.hypot(ex - ax, ey - ay) || 1, tol = Math.max(3, .12 * o.h);
+    for (var j = 0; j + 1 < p.length && ok; j += 2) if (Math.abs((ex - ax) * (ay - p[j + 1]) - (ax - p[j]) * (ey - ay)) / L > tol) ok = false;
+    if (L < .8 * o.h) ok = false;
+   }
+   (ok ? cand : rest).push(o);
+   bx.push(o);
+  });
+  if (!cand.length || !rest.length) return null;
+  var ry0 = Infinity, ry1 = -Infinity;
+  rest.forEach(function(o) {
+   ry0 = Math.min(ry0, o.y0);
+   ry1 = Math.max(ry1, o.y1);
+  });
+  var rh = Math.max(1, ry1 - ry0), lines = cand.filter(function(o) {
+   return o.h >= 1.6 * rh;
+  });
+  if (!lines.length) return null;
+  var y0 = Infinity, y1 = -Infinity, sx = 0;
+  lines.forEach(function(o) {
+   y0 = Math.min(y0, o.y0);
+   y1 = Math.max(y1, o.y1);
+   sx += (o.x0 + o.x1) / 2;
+  });
+  return {
+   lines: lines.map(function(o) {
+    return o.st;
+   }),
+   rest: bx.filter(function(o) {
+    return lines.indexOf(o) < 0;
+   }).map(function(o) {
+    return o.st;
+   }),
+   x: sx / lines.length,
+   y0: y0,
+   y1: y1
+  };
+ }
+ /* Beginn und Ende aus dem Zeitstrich: beides auf die nächste Viertelstunde, mindestens eine Viertelstunde */
+ function pkTlSpan(a, z) {
+  var lo = PAP.h0 * 60, hi = PAP.h1 * 60, st = Math.max(lo, Math.min(hi - 15, pkQ15(a))), en = Math.min(hi, Math.max(st + 15, pkQ15(z)));
+  return [ hhmm(st), hhmm(Math.min(1439, en)) ];
+ }
  function pkLselTermin() {
   var o = pkLselOk(true);
   if (!o) return;
@@ -22834,7 +22902,12 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return;
   }
   var b = pkLselBox(o.sel), g = o.kd === "d" ? ppTlGeo(o.ds, o.c.w, o.c.h) : null, cx = b ? (b.x0 + b.x1) / 2 : 0;
-  var yTop = b ? b.y0 + 6 : 0, yBot = b ? b.y1 - 6 : 0;
+  var yTop = b ? b.y0 + 6 : 0, yBot = b ? b.y1 - 6 : 0, tl = g ? pkTimeLine(o.sel.strokes, .9 * g.h / ppTlUnits(g.ev)) : null;
+  if (tl && ppTlIn(g, tl.x, tl.y0)) {
+   var sp = pkTlSpan(ppTlMinAt(g, tl.y0), ppTlMinAt(g, tl.y1));
+   pkHwTerminNew(o, o.ds, sp[0], sp[1], null, false, tl.rest);
+   return;
+  }
   if (!(b && g && ppTlIn(g, cx, yTop))) {
    pkHwForm(o, "termin");
    return;
@@ -22855,6 +22928,14 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var b = pkLselBox(o.sel), G = pkWkGeo(o.c.w, o.c.h), ws = o.key.slice(2, 12), td = today();
   if (!b) return;
   var cx = (b.x0 + b.x1) / 2, ci = G.col(cx), yTop = b.y0 + 6, yBot = b.y1 - 6, lo = PAP.h0 * 60, hi = PAP.h1 * 60;
+  var tl = pkTimeLine(o.sel.strokes, .9 * G.hp), tc = tl ? G.col(tl.x) : -1;
+  if (tl && tl.y0 >= G.y0 - 4 && tl.y0 <= G.y1 + 4 && (tc >= 0 && tc <= 6 || ci >= 0 && ci <= 6)) {
+   var tm = function(py) {
+    return lo + (py - G.y0) / G.hp * 60;
+   }, sp = pkTlSpan(tm(tl.y0), tm(tl.y1));
+   pkHwTerminNew(o, addDays(ws, tc >= 0 && tc <= 6 ? tc : ci), sp[0], sp[1], null, true, tl.rest);
+   return;
+  }
   if (ci < 0 || ci > 6) {
    o.ds = td >= ws && td <= addDays(ws, 6) ? td : ws;
    pkHwForm(o, "termin");
@@ -22881,8 +22962,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   pkHwForm(o, "termin");
  }
  /* Termin aus der eingekreisten Schrift sofort anlegen; start/end = "HH:MM" oder null (ganztägig), until = letzter Tag oder null */
- function pkHwTerminNew(o, ds, start, end, until, withDay) {
-  var hw = pkHwPack(o.sel.strokes), now = isoNow(), ref = newItemRef(ds, "handschrift");
+ function pkHwTerminNew(o, ds, start, end, until, withDay, strokes) {
+  var hw = pkHwPack(strokes || o.sel.strokes), now = isoNow(), ref = newItemRef(ds, "handschrift");
   var data = {
    kind: "termin",
    title: "Handschrift",
