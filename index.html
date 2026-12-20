@@ -649,6 +649,8 @@ body.dragging .panel, body.dragging .panel-scrim { opacity: 0; pointer-events: n
   font: 400 14px/1.2 var(--f-serif); color: var(--fg); text-align: left;
 }
 .menu button + button { border-top: 1px solid var(--line); }
+.menu button[hidden] { display: none; }
+.menu button[hidden] + button { border-top: 0; }
 .menu svg { flex: none; width: 15px; height: 15px; color: var(--red); }
 .menu small { margin-left: auto; font: 500 10px/1 var(--f-cond); letter-spacing: 0.06em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bscrim {
@@ -1966,6 +1968,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-fab[hidden], .pk-ub[hidden], .pk-tools[hidden] { display: none; }
 .pk-fab svg { width: 25px; height: 25px; }
 .pk-fab.on { background: #2B3A67; color: #F1E6CF; }
+.pk-fab.is-press { box-shadow: 0 0 0 4px rgba(43, 58, 103, 0.28); }
 .pk-dot { position: absolute; right: 6px; bottom: 6px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #F1E6CF; }
 .pk-ub { position: fixed; right: calc(max(14px, env(safe-area-inset-right, 0px)) + 64px); bottom: calc(23px + env(safe-area-inset-bottom, 0px)); z-index: 21; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid rgba(110, 84, 50, 0.33); background: #F1E6CF; color: #2B3A67; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(20, 20, 40, 0.28); touch-action: manipulation; }
 .pk-ub svg { width: 20px; height: 20px; }
@@ -2064,6 +2067,11 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .pp-time-t { margin: 0; font: 400 15px/1.35 var(--f-serif); }
 .pp-time input { font-size: 20px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); color: var(--fg); }
 .ink-task-hint { margin: -6px 0 0; font-size: 12px; color: var(--fg-soft); }
+.paste-fld { min-height: 120px; max-height: 180px; overflow: hidden; border: 1.5px dashed var(--line-strong); border-radius: 12px; padding: 12px; background: var(--bg); color: var(--fg); font-size: 15px; outline: none; -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
+.paste-fld:focus { border-color: var(--red); }
+.paste-bg { align-items: flex-start; padding-top: max(16px, 9vh); }
+.paste-fld:empty::before { content: "Hier lange drücken → „Einsetzen“"; color: var(--muted); font-style: italic; pointer-events: none; }
+.paste-fld img { max-width: 100%; max-height: 150px; }
 .ink-task-prev { display: block; align-self: center; max-width: 100%; max-height: 120px; width: auto; height: auto; border-radius: 8px; box-shadow: 0 0 0 1px var(--line-strong); }
 .pp-time-b { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .ppt-row { display: flex; align-items: center; gap: 8px; }
@@ -2122,6 +2130,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .hm-acts .menu-dot svg { width: 15px; height: 15px; }
 .hm-acts .pk-fab { position: relative; right: auto; bottom: auto; width: 32px; height: 32px; border-width: 1.3px; box-shadow: none; translate: none !important; }
 .hm-acts .pk-fab svg { width: 17px; height: 17px; }
+.hm-acts .pk-fab.is-press { box-shadow: 0 0 0 3px rgba(43, 58, 103, 0.3); }
 .hm-acts .pk-dot { right: -2px; bottom: -2px; width: 10px; height: 10px; border-width: 1.5px; }
 .hm-acts .pk-ub { position: static; width: 30px; height: 30px; box-shadow: none; translate: none !important; }
 .hm-acts .pk-ub svg { width: 16px; height: 16px; }
@@ -2239,6 +2248,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
 <div class="menu-scrim" id="menuScrim" hidden></div>
 <input type="file" id="photoIn" accept="image/*" multiple hidden>
 <div class="menu" id="menu" role="menu" aria-label="Menü" hidden>
+  <button type="button" role="menuitem" id="menuPkTools" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg>Stifte &amp; Werkzeuge</button>
   <button type="button" role="menuitem" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>Suche</button>
   <button type="button" role="menuitem" data-tab="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Notizen<small id="menuNotes"></small></button>
   <button type="button" role="menuitem" data-tab="tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1l7.9 7.9a1.4 1.4 0 0 1 0 2l-6.1 6.1a1.4 1.4 0 0 1-2 0z"/><circle cx="8.3" cy="8.3" r="1.5" fill="currentColor" stroke="none"/></svg>Nach Tags</button>
@@ -3927,6 +3937,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    nopaper: !!(sr.offp && sr.offp[ds]),
    psym: sr.psym || "",
    pname: sr.pname || "",
+   hw: sr.hw || null,
    missed: isDaily(sr) && ds < today() && !(sr.done && sr.done[ds]),
    overdue: nextOnly(sr) && !(sr.done && sr.done[ds]) && (nextDue(sr) || ds) < ds ? nextDue(sr) : null
   };
@@ -7828,7 +7839,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (!S.db) return;
   var f = readForm();
   if (f.err) return formMsg(f.err);
-  var now = isoNow(), p, created = null, after = S.afterCreate, afterSave = S.afterSave;
+  var now = isoNow(), p, created = null, createdS = null, after = S.afterCreate, afterSave = S.afterSave;
   $("#saveBtn").disabled = true;
   var it = S.editing ? getEntry(S.editing) : null;
   var rep = f.repeat;
@@ -7901,7 +7912,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     return expSeries(f.date);
    });
   } else if (rule && !it) {
-   p = seriesRef(f.title || f.emoji).set(seriesData(f, rule, f.date, now));
+   var sref = seriesRef(f.title || f.emoji);
+   createdS = sref.id;
+   p = sref.set(seriesData(f, rule, f.date, now));
    msg = "Wiederholung angelegt: " + ruleText(rule) + ".";
   } else if (rule && it && !it.isOcc) {
    var sd = seriesData(f, rule, f.date, now);
@@ -8043,7 +8056,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    if (offNew !== null && offNew !== off0 && (created || eid)) ppSetOff(created || eid, offKey, offNew).catch(function() {});
    closeSheet();
    if (msg) toast(msg); else if (night) toast((label(f) || "Eintrag") + " geht über Mitternacht bis " + fmtMin(toMin(f.end)) + " am nächsten Tag."); else if (f.kind === "ausgabe" && rep && !(it && it.isOcc)) toast("Als Abo angelegt – kommt " + (rep === "yearly" ? "jedes Jahr" : "jeden Monat") + " automatisch."); else if (f.date && f.date !== S.date && f.kind !== "hinweis" && $("#browse").hidden) toast("Gespeichert für " + shortDate(f.date) + ".");
-   if (created && after) after(created);
+   if (created && after) after(created); else if (createdS && after && after.series) after(createdS, true);
    if (afterSave) afterSave(created || eid);
   }).catch(function(err) {
    $("#saveBtn").disabled = false;
@@ -8369,6 +8382,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var lnt = S.loaded ? lnToday() : null;
   $("#menuLearnN").textContent = lnt && lnt.due ? lnt.due + " fällig" : "";
   $("#menuPkalN").textContent = pkOn() ? "an" : "Test";
+  /* Werkzeuge auch über das Menü (20.12.2026, ihre Meldung: „Manchmal funktioniert es nicht lange auf den Stift zu drücken, damit sich das Menü
+     öffnet. Neben dran die Punkte mit Menü gehen besser.“) – nur im Buch, ganz oben */
+  $("#menuPkTools").hidden = !(typeof pkShown === "function" && pkShown());
   m.hidden = false;
   $("#menuScrim").hidden = false;
   b.setAttribute("aria-expanded", "true");
@@ -14911,29 +14927,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     Der paste-Event kommt auf dem iPhone ohne Tastatur nie an, deshalb ein Knopf mit navigator.clipboard.read(); Safari zeigt dazu „Einsetzen“. */
  function inkPasteImage() {
   if (!INK) return;
-  if (!(navigator.clipboard && navigator.clipboard.read)) {
-   inkMsg("Einsetzen geht in diesem Browser nicht. Speichere das Bild und nimm „+ Bild“.", true);
-   return;
-  }
   var st = INK;
-  navigator.clipboard.read().then(function(items) {
-   var it = null, ty = null;
-   for (var i = 0; i < items.length && !it; i++) for (var j = 0; j < items[i].types.length; j++) if (/^image\//.test(items[i].types[j])) {
-    it = items[i];
-    ty = items[i].types[j];
-    break;
-   }
-   if (INK !== st) return;
-   if (!it) {
-    inkMsg("In der Zwischenablage ist kein Bild. Bild lange drücken → „Kopieren“, dann hier „Einsetzen“.", true);
-    return;
-   }
-   return it.getType(ty).then(function(bl) {
-    if (INK === st) inkInsertFile(bl);
-   });
-  }).catch(function(err) {
-   if (INK !== st) return;
-   if (err && err.name === "NotAllowedError") inkMsg("Nicht eingesetzt. Tippe nochmal und dann auf „Einsetzen“.", true); else inkMsg("Das Bild ließ sich nicht einsetzen. Versuch es nochmal.", true);
+  /* Wie im Buch: erst direkt, sonst Feld zum Einsetzen (20.12.2026, s. clipImage) */
+  clipImage(function(bl) {
+   if (INK === st) inkInsertFile(bl);
   });
  }
  function inkImgBar() {
@@ -18191,6 +18188,14 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap;
   /* Ab 20.12.2026: Zeitleiste endet früher, Abend enger (ppTlv, ppTlEnd); darunter bleibt Papier */
   var ev = ppTlv(ds) === 2, yT = ev ? Math.max(y0 + 60 * s, Math.min(y1, ppTlEnd(h))) : y1;
+  (PAP.tlg || (PAP.tlg = {}))[ds + "|" + w + "|" + h] = {
+   x: m,
+   y: y0,
+   w: tlW,
+   h: yT - y0,
+   ev: ev,
+   s: s
+  };
   ppTimeline(ctx, ds, list, m, y0, tlW, yT - y0, s, hit, !!hits, ev);
   var todos = ppTodos(ds, list);
   /* Aufgaben-Schrift auf neuen Tagesseiten etwas kleiner (19.12.2026, 18:53, ihr Wunsch: „Die Schrift von den Aufgaben könnte auch ein kleines
@@ -18225,6 +18230,19 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  /* Unterkante der Zeitleiste auf neuen Tagesseiten */
  function ppTlEnd(h) {
   return Math.round(h * PP_TLEND);
+ }
+ /* Lage der Zeitleiste einer Tagesseite (gemerkt beim Zeichnen in ppTpl) und die Uhrzeit an einer Stelle – für Termine aus Handschrift und
+    lange drücken auf die Zeitleiste (20.12.2026). Minuten ab Mitternacht, auf den Bereich der Zeitleiste begrenzt. */
+ function ppTlGeo(ds, w, h) {
+  return PAP.tlg && PAP.tlg[ds + "|" + w + "|" + h] || null;
+ }
+ function ppTlMinAt(g, py) {
+  var hp = g.h / ppTlUnits(g.ev), lo = PAP.h0 * 60, hi = PAP.h1 * 60, cut = g.ev ? PP_EVE * 60 : hi, yc = g.y + (cut - lo) / 60 * hp;
+  var mm = py <= yc ? lo + (py - g.y) / hp * 60 : cut + (py - yc) / (hp * PP_EVF) * 60;
+  return Math.max(lo, Math.min(hi, mm));
+ }
+ function ppTlIn(g, x, y) {
+  return !!g && x >= g.x && x <= g.x + g.w && y >= g.y - 4 && y <= g.y + g.h + 4;
  }
  function ppTimeline(ctx, ds, list, x, y, w, h, s, hit, live, ev) {
   var hp = h / ppTlUnits(ev), lw = 15 * s, aw = 17 * s, bx = x + lw + 6 * s, bw = w - lw - 6 * s - aw - 3 * s;
@@ -18303,13 +18321,24 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ctx.beginPath();
    ctx.rect(xa, ya, ww, hh);
    ctx.clip();
-   var fs = Math.min(17 * s, Math.max(11.5 * s, hh * 1.05));
-   ctx.font = ppHandFont(fs);
-   var lh = fs * .82, ml = Math.max(1, Math.floor((hh - 2 * s) / lh)), txt = (b.i.start || fmtMin(b.s)) + " " + (label(b.i) || "Termin");
-   var lines = ppWrap(ctx, txt, ww - 9 * s, ml);
-   lines.forEach(function(l, k) {
-    ppHand(ctx, l, xa + 7 * s, ya + Math.min(fs * .78, hh - 2 * s) + k * lh, fs, PAP.ink);
-   });
+   var fs = Math.min(17 * s, Math.max(11.5 * s, hh * 1.05)), hdT = ppHwData(b.i);
+   if (hdT) {
+    /* Termin aus Handschrift (20.12.2026): Uhrzeit gedruckt, dahinter ihre Schrift – höchstens so hoch wie der Block */
+    var tfs = Math.min(13 * s, Math.max(10 * s, hh * .9)), tt = b.i.start || fmtMin(b.s);
+    ctx.font = ppHandFont(tfs);
+    var ttw = ctx.measureText(tt).width;
+    ppHand(ctx, tt, xa + 7 * s, ya + Math.min(tfs * .78, hh - 2 * s), tfs, PAP.ink);
+    var hx0 = xa + 7 * s + ttw + 5 * s, mw = Math.max(20 * s, xa + ww - 4 * s - hx0);
+    var hkT = Math.min(ppHwFit(hdT, mw, s, false), mw / hdT.w, Math.max(4 * s, hh - 3 * s) / hdT.h);
+    ppHwPaint(ctx, hdT, hx0, ya + 1.5 * s, hkT, b.i.tags);
+   } else {
+    ctx.font = ppHandFont(fs);
+    var lh = fs * .82, ml = Math.max(1, Math.floor((hh - 2 * s) / lh)), txt = (b.i.start || fmtMin(b.s)) + " " + (label(b.i) || "Termin");
+    var lines = ppWrap(ctx, txt, ww - 9 * s, ml);
+    lines.forEach(function(l, k) {
+     ppHand(ctx, l, xa + 7 * s, ya + Math.min(fs * .78, hh - 2 * s) + k * lh, fs, PAP.ink);
+    });
+   }
    ctx.restore();
    hit({
     x: xa,
@@ -18572,6 +18601,21 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   });
   return out;
  }
+ /* Handschrift (hw) an der Stelle x, y im Maßstab k zeichnen – mit Tag in der Tag-Farbe, sonst ihre eigene Tinte (Termine und Habits, 20.12.2026) */
+ function ppHwPaint(ctx, hd, x, y, k, tags, alpha) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  if (alpha != null) ctx.globalAlpha = alpha;
+  var hs = ppHwWeight(tagColor(tags) ? ppHwInk(hd, ppTagInk(tags)) : hd.strokes, k);
+  hs.forEach(function(st) {
+   if (st.t === "m") inkStroke(ctx, st);
+  });
+  hs.forEach(function(st) {
+   if (st.t !== "m") inkStroke(ctx, st);
+  });
+  ctx.restore();
+ }
  /* Striche einer Handschrift-Aufgabe (hw.ink = JSON-Anhang wie eine Handschrift-Seite); null, solange sie lädt */
  function ppHwData(t) {
   var h = t && t.hw;
@@ -18657,7 +18701,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     und Name darunter (pname, sonst Titel). Antippen = abhaken; beim Schreiben lässt es sich wie ein Sticker verschieben (marks). */
  function ppSym(ctx, hb, cx, cy, s, hit, small, cwIn) {
   /* small = auf die Zeitleiste gezogen (13.12.2026, ihre Idee): Kreis gut halb so groß, Name daneben statt darunter; cwIn = Breite der Zelle */
-  var z = small ? .6 : 1, r = 14.5 * s * z, cw = cwIn > 0 ? cwIn : 60 * s, col = ppHex(tagColor(hb.tags) || PAP.muted), sym = String(hb.psym || hb.emoji || "").trim();
+  var z = small ? .6 : 1, r = 14.5 * s * z, cw = cwIn > 0 ? cwIn : 60 * s, col = ppHex(tagColor(hb.tags) || PAP.muted), sym = String(hb.psym || hb.emoji || (hb.hw ? "✍️" : "")).trim();
+  /* Habit aus Handschrift (20.12.2026): ihre Schrift steht als Name unter dem Symbol, solange kein „Name (Papier)“ gesetzt ist */
+  var hdS = hb.hw && !String(hb.pname || "").trim() ? ppHwData(hb) : null;
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, 2 * Math.PI);
@@ -18690,7 +18736,11 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var nm = String(hb.pname || hb.title || "").trim(), ncol = hb.done ? PAP.ink : "#6E7391";
   if (small) {
    var nfs = 12.5 * s, nw = 0;
-   if (nm) {
+   if (hdS) {
+    var hks = ppHabHwK(hdS, 72 * s, 15 * s, s);
+    nw = hdS.w * hks;
+    ppHwPaint(ctx, hdS, cx + r + 4 * s, cy - hdS.h * hks / 2, hks, null, hb.done ? 1 : .75);
+   } else if (nm) {
     ctx.save();
     ctx.font = ppHandFont(nfs);
     nw = Math.min(72 * s, ctx.measureText(nm).width);
@@ -18710,7 +18760,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    });
    return;
   }
-  if (nm) ppHand(ctx, nm, cx + 2 * s, cy + r + 13 * s, 13 * s, ncol, cw - 2 * s, true);
+  if (hdS) {
+   var hkn = ppHabHwK(hdS, cw - 4 * s, 17 * s, s);
+   ppHwPaint(ctx, hdS, cx - hdS.w * hkn / 2, cy + r + 3 * s, hkn, null, hb.done ? 1 : .75);
+  } else if (nm) ppHand(ctx, nm, cx + 2 * s, cy + r + 13 * s, 13 * s, ncol, cw - 2 * s, true);
   hit({
    x: cx - cw / 2,
    y: cy - r - 3 * s,
@@ -18722,6 +18775,11 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ax: cx,
    ay: cy
   });
+ }
+ /* Maßstab für ihre Schrift als Habit-Name: Mittelband etwa wie die gedruckten Namen, höchstens maxW breit und maxH hoch */
+ function ppHabHwK(hd, maxW, maxH, s) {
+  var m = ppHwMid(hd), k = m ? 4.4 * s / m : maxH / hd.h;
+  return Math.max(.12, Math.min(k, 3, maxW / hd.w, maxH / hd.h));
  }
  /* Gezeichnete Symbole für Dinge ohne passendes Emoji (Vanessas Wunsch 06.12.: Waschmaschine) – im Feld psym als Wort */
  var PP_ICON = {
@@ -21261,7 +21319,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return td + "|" + live + "|" + JSON.stringify(days.map(function(ds) {
     var dd = S.days.get(ds) || {}, list = S.loaded ? itemsFor(ds) : [];
     var tds = kd === "d" ? ppTodos(ds, list) : null;
-    return [ list, dd.wake, dd.bed, dd.bedNextDay, wxOf(ds), tds ? [ tds, (S.days.get(addDays(ds, -1)) || {}).bed, ouraOf(ds).sleepMin, ppHwSig(tds), hnOn(ds).map(function(q) {
+    return [ list, dd.wake, dd.bed, dd.bedNextDay, wxOf(ds), tds ? [ tds, (S.days.get(addDays(ds, -1)) || {}).bed, ouraOf(ds).sleepMin, ppHwSig(tds), ppHwSig(list.filter(function(i) {
+     return i.hw && i.kind !== "aufgabe";
+    })), hnOn(ds).map(function(q) {
      return q.id + (ppHwData({
       hw: {
        ink: q.d.ink
@@ -21366,6 +21426,15 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      an der Seite und man kann da nicht schreiben? Und dann ist alles so an die Buchinnenseite gequetscht“): zwei Blätter nebeneinander, links
      [−Rand … Bund], rechts [Bund … Breite + Rand]. Die Seite selbst (Vordruck, Koordinaten) bleibt gleich; Geschriebenes im Rand hat x < 0 bzw. x > Breite. */
   var k1 = stack ? Math.min(1.6, avail / Math.max(sp.x, c.w - sp.x)) : Math.min(1.2, avail / c.w) * (split ? PK_DAY_K : 1);
+  /* Woche und Monat ohne Scrollen (20.12.2026, ihr Wunsch: „Kannst du auch die Wochen und Monate so machen, dass man nicht scrollen muss?
+     Vllt einfach insgesamt etwas kleiner?“): mit Mini-Kopfzeile wird die ganze Doppelseite so weit verkleinert, dass sie unter die Kopfzeile
+     passt (zugeklappt passte sie schon). Seite und Koordinaten bleiben gleich – Geschriebenes wird mit kleiner; Zoomen geht wie bisher. */
+  var kdk = key.charAt(0);
+  if ((kdk === "w" || kdk === "m") && !stack && typeof HEADMINI !== "undefined" && HEADMINI.on) {
+   var pkTopDoc = PK.el.getBoundingClientRect().top + window.scrollY + (parseFloat(getComputedStyle(PK.el).paddingTop) || 0);
+   var availH = window.innerHeight - pkTopDoc - 6, ph = c.h - PK.top - PK.bot;
+   if (availH > 200 && ph > 0) k1 = Math.min(k1, Math.floor(availH / ph * 1e3) / 1e3);
+  }
   PK.tplX0 = 0;
   PK.tplX1 = c.w;
   if (split) {
@@ -22210,6 +22279,179 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    toast(kd === "j" ? "Aufgabe angelegt – sie steht auf der Tagesseite unter den anderen Aufgaben." : "Aufgabe angelegt – Claude tippt sie ab.");
   }, function(e) {
    toast(e && e.code ? errText(e) : "Die Aufgabe ließ sich nicht anlegen. Mit Rückgängig holst du die Schrift zurück.");
+  });
+ }
+ /* ---------- Termine und Habits aus Handschrift (20.12.2026) ----------
+    Ihre Fragen: „Wenn ich Schrift einkreise, kann ich eine Aufgabe anlegen. Könnte ich auch Habits anlegen? Wie könnte es mit Terminen
+    funktionieren? Auch mit lange drücken auf die Zeitleiste?“
+    - Als Termin: Steht die eingekreiste Schrift auf der Zeitleiste, wird sofort ein Termin daraus – Beginn = Oberkante der Schrift (auf
+      Viertelstunden abgerundet – wer knapp unter die Stundenlinie schreibt, meint diese Stunde), Ende = Unterkante, mindestens eine Stunde. Die Schrift wandert in den Termin (hw wie bei Handschrift-Aufgaben) und
+      steht im Block hinter der Uhrzeit; wird der Termin verschoben, wandert sie mit. Sonst (Aufgabenspalte, Rand, Journal) öffnet sich das
+      Formular als Termin ohne Uhrzeit, die Schrift wandert erst beim Speichern.
+    - Als Habit: Formular als Habit (täglich vorgewählt), Titel „Handschrift“; beim Speichern wandert die Schrift ans Habit und steht auf dem
+      Papier als Name unter dem Symbol (✍️, bis ein anderes gesetzt ist).
+    - Lange drücken auf eine freie Stelle der Zeitleiste: Formular für einen neuen Termin zu dieser Uhrzeit (eine Stunde).
+    Für Claude: Titel abtippen wie bei Handschrift-Aufgaben (Bild: attachments bzw. bei Wiederholungen hw.png), emoji passend setzen, note leeren,
+    hw stehen lassen. */
+ var PK_HW_NOTE = "Claude: bitte die Handschrift abtippen und als Titel setzen.";
+ function pkLselOk() {
+  var sel = PK.lsel, key = PK.key, kd = key ? key.charAt(0) : "", c = PK.cache[key];
+  if (!sel || !c || !sel.strokes.length || !(kd === "d" || kd === "j")) return null;
+  if (!S.db || !S.assets) {
+   toast("Gerade lässt sich nichts speichern. Lade die Seite neu.");
+   return null;
+  }
+  return {
+   sel: sel,
+   key: key,
+   kd: kd,
+   c: c,
+   ds: key.slice(2, 12)
+  };
+ }
+ function pkQ15(m) {
+  return Math.round(m / 15) * 15;
+ }
+ function pkLselTermin() {
+  var o = pkLselOk();
+  if (!o) return;
+  var b = pkLselBox(o.sel), g = o.kd === "d" ? ppTlGeo(o.ds, o.c.w, o.c.h) : null, cx = b ? (b.x0 + b.x1) / 2 : 0;
+  var yTop = b ? b.y0 + 6 : 0, yBot = b ? b.y1 - 6 : 0;
+  if (!(b && g && ppTlIn(g, cx, yTop))) {
+   pkHwForm(o, "termin");
+   return;
+  }
+  var lo = PAP.h0 * 60, hi = PAP.h1 * 60, st = Math.max(lo, Math.min(hi - 15, Math.floor((ppTlMinAt(g, yTop) + 3) / 15) * 15));
+  var en = Math.min(hi, Math.max(st + 60, pkQ15(ppTlMinAt(g, Math.max(yTop, yBot)))));
+  if (en >= 1440) en = 1439;
+  var hw = pkHwPack(o.sel.strokes), now = isoNow(), ref = newItemRef(o.ds, "handschrift");
+  var data = {
+   kind: "termin",
+   title: "Handschrift",
+   emoji: "✍️",
+   date: o.ds,
+   start: hhmm(st),
+   end: hhmm(en),
+   est: null,
+   until: null,
+   tags: [],
+   note: PK_HW_NOTE,
+   order: nextOrder(o.ds),
+   done: false,
+   createdAt: now,
+   updatedAt: now,
+   source: "planer"
+  };
+  if (o.sel.imgs.length) o.sel.imgs = [];
+  pkLselDelete();
+  pkHwUpload(hw, "Termin-Handschrift").then(function(ids) {
+   PAP.data[ids.ink] = {
+    d: hw,
+    imgs: [],
+    err: false
+   };
+   data.hw = {
+    ink: ids.ink,
+    w: hw.w,
+    h: hw.h
+   };
+   data.attachments = [ {
+    id: ids.png,
+    name: "Termin-Handschrift.png",
+    type: "image/png",
+    size: ids.size
+   } ];
+   return ref.set(data);
+  }).then(function() {
+   toast("Termin " + data.start + "–" + data.end + " angelegt – antippen zum Ändern. Claude tippt ihn ab.");
+  }, function(e) {
+   toast(e && e.code ? errText(e) : "Der Termin ließ sich nicht anlegen. Mit Rückgängig holst du die Schrift zurück.");
+  });
+ }
+ function pkLselHabit() {
+  var o = pkLselOk();
+  if (o) pkHwForm(o, "habit");
+ }
+ /* Formular mit der eingekreisten Schrift: erst Bild und Striche hochladen, dann das Formular öffnen. Beim Speichern bekommt der neue Eintrag
+    (bzw. die neue Wiederholung) hw und das Bild, die Schrift verschwindet von der Seite (Rückgängig holt sie zurück). Abbrechen = nichts passiert. */
+ function pkHwForm(o, kind) {
+  var keep = o.sel.strokes.slice(), hw = pkHwPack(keep), base = kind === "habit" ? "Habit-Handschrift" : "Termin-Handschrift";
+  toast("Einen Moment …");
+  pkHwUpload(hw, base).then(function(ids) {
+   PAP.data[ids.ink] = {
+    d: hw,
+    imgs: [],
+    err: false
+   };
+   openSheet(null, {
+    kind: kind,
+    date: o.ds,
+    start: "",
+    end: ""
+   });
+   $("#f-title").value = "Handschrift";
+   $("#f-emoji").value = "✍️";
+   if (kind === "habit") {
+    $("#f-rfreq").value = "daily";
+    $("#f-rint").value = 1;
+    S.rdays = [];
+    renderRep();
+   }
+   var after = function(id, isSeries) {
+    if (!id) return;
+    var t = isSeries ? S.series.get(id) : S.items.get(id), upd = {
+     hw: {
+      ink: ids.ink,
+      w: hw.w,
+      h: hw.h
+     },
+     updatedAt: isoNow()
+    };
+    if (isSeries) upd.hw.png = ids.png; else upd.attachments = (t && Array.isArray(t.attachments) ? t.attachments : []).concat([ {
+     id: ids.png,
+     name: base + ".png",
+     type: "image/png",
+     size: ids.size
+    } ]);
+    if (!t || String(t.title || "").trim() === "Handschrift" && !String(t.note || "").trim()) upd.note = PK_HW_NOTE;
+    S.db.doc((isSeries ? "series/" : "items/") + id).update(upd).catch(function(e) {
+     toast(errText(e));
+    });
+    pkCutStrokes(o.key, keep);
+   };
+   after.series = true;
+   S.afterCreate = after;
+  }, function(e) {
+   toast(e && e.code ? errText(e) : "Die Schrift ließ sich nicht hochladen. Versuch es nochmal.");
+  });
+ }
+ /* Eingekreiste Striche nach dem Speichern von der Seite nehmen (wie „Löschen“, mit Rückgängig) */
+ function pkCutStrokes(key, strokes) {
+  var c = PK.cache[key];
+  if (!c || PK.key !== key || !pkShown()) {
+   toast("Gespeichert – die Schrift steht noch auf der Seite, radier sie bei Bedarf weg.");
+   return;
+  }
+  var still = strokes.filter(function(st) {
+   return c.strokes.indexOf(st) >= 0;
+  });
+  if (!still.length) return;
+  PK.lsel = {
+   key: key,
+   strokes: still,
+   imgs: []
+  };
+  pkLselDelete();
+ }
+ /* Lange drücken auf die Zeitleiste: neuer Termin zur gedrückten Uhrzeit (Viertelstunde), eine Stunde lang */
+ function pkTlNew(ds, min) {
+  var lo = PAP.h0 * 60, hi = PAP.h1 * 60, st = Math.max(lo, Math.min(hi - 15, pkQ15(min))), en = Math.min(1439, st + 60);
+  if (PK.lsel) pkLselClear();
+  openSheet(null, {
+   kind: "termin",
+   date: ds,
+   start: hhmm(st),
+   end: hhmm(en)
   });
  }
  /* Striche auf ihre eigene Box verschieben (oben links = 0,0) */
@@ -23381,25 +23623,123 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   fi.click();
  }
  function pkImgPaste() {
+  clipImage(pkImgFile);
+ }
+ /* Bild aus der Zwischenablage (Buch und Handschrift-Editor). 20.12.2026, ihre Meldung: „Bild einfügen hat nicht geklappt, hat mir immer gesagt,
+    da wäre nichts in der Zwischenablage, konnte es aber wo anders einfügen.“ Safari gibt über navigator.clipboard.read() nur manche Bildarten
+    heraus (vermutlich kein JPEG/HEIC, wie es z. B. die Fotos-App kopiert) – beim gewöhnlichen Einsetzen in ein Feld kommt das Bild dagegen als
+    Datei an. Deshalb: erst clipboard.read() (Bild direkt oder als data:-Bild im HTML); klappt das nicht, öffnet sich ein Feld zum Einsetzen
+    („Hier lange drücken → Einsetzen“), das das Bild aus dem paste-Ereignis nimmt. */
+ function clipImage(onFile) {
   if (!(navigator.clipboard && navigator.clipboard.read)) {
-   toast("Einsetzen geht in diesem Browser nicht. Speichere das Bild und nimm „+ Bild“.");
+   pastePad(onFile);
    return;
   }
   navigator.clipboard.read().then(function(items) {
-   var it = null, ty = null;
-   for (var i = 0; i < items.length && !it; i++) for (var j = 0; j < items[i].types.length; j++) if (/^image\//.test(items[i].types[j])) {
-    it = items[i];
-    ty = items[i].types[j];
-    break;
+   var it = null, ty = null, ht = null;
+   for (var i = 0; i < items.length && !it; i++) for (var j = 0; j < items[i].types.length; j++) {
+    if (/^image\//.test(items[i].types[j])) {
+     it = items[i];
+     ty = items[i].types[j];
+     break;
+    }
+    if (!ht && items[i].types[j] === "text/html") ht = items[i];
    }
-   if (!it) {
-    toast("In der Zwischenablage ist kein Bild. Bild lange drücken → „Kopieren“, dann hier „Einsetzen“.");
+   if (it) return it.getType(ty).then(onFile);
+   var pad = function() {
+    pastePad(onFile, "Safari gibt das Bild hier nicht direkt heraus. Tippe lange in das Feld und dann auf „Einsetzen“.");
+   };
+   if (!ht) return pad();
+   return ht.getType("text/html").then(function(bl) {
+    return bl.text();
+   }).then(function(tx) {
+    var m = /<img[^>]+src\s*=\s*["'](data:image\/[^"']+)["']/i.exec(tx || "");
+    if (!m) throw new Error("kein Bild");
+    return fetch(m[1]).then(function(r) {
+     return r.blob();
+    });
+   }).then(onFile, pad);
+  }).catch(function(err) {
+   pastePad(onFile, err && err.name === "NotAllowedError" ? "Nicht eingesetzt. Tippe lange in das Feld und dann auf „Einsetzen“." : null);
+  });
+ }
+ function pastePad(onFile, msg) {
+  var old = $("#pastePad");
+  if (old) old.remove();
+  var bg = el("div", "pp-time-bg paste-bg"), box = el("div", "pp-time");
+  bg.id = "pastePad";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-label", "Bild einsetzen");
+  var hint = el("p", "ink-task-hint", msg || "Tippe lange in das Feld und dann auf „Einsetzen“.");
+  var fld = el("div", "paste-fld");
+  fld.contentEditable = "true";
+  fld.setAttribute("role", "textbox");
+  fld.setAttribute("aria-label", "Hier das Bild einsetzen");
+  var done = false, scanT = 0;
+  var close = function() {
+   done = true;
+   clearTimeout(scanT);
+   bg.remove();
+  };
+  var take = function(f) {
+   if (done || !f) return;
+   close();
+   onFile(f);
+  };
+  var nope = function(t) {
+   hint.textContent = t;
+   fld.textContent = "";
+  };
+  var scan = function() {
+   if (done) return;
+   var im = fld.querySelector("img");
+   if (!im) {
+    if (fld.textContent.trim()) nope("Da war kein Bild dabei. Bild in der anderen App lange drücken → „Kopieren“, dann hier nochmal einsetzen.");
     return;
    }
-   return it.getType(ty).then(pkImgFile);
-  }).catch(function(err) {
-   toast(err && err.name === "NotAllowedError" ? "Nicht eingesetzt. Tippe nochmal und dann auf „Einsetzen“." : "Das Bild ließ sich nicht einsetzen. Versuch es nochmal.");
+   var src = im.getAttribute("src") || "";
+   fetch(src).then(function(r) {
+    if (!r.ok) throw new Error("http");
+    return r.blob();
+   }).then(function(bl) {
+    if (!/^image\//.test(bl.type || "")) throw new Error("typ");
+    take(bl);
+   }).catch(function() {
+    nope("Dieses Bild lässt sich hier nicht übernehmen. Speichere es und nimm „+ Bild“.");
+   });
+  };
+  fld.addEventListener("paste", function(e) {
+   var dt = e.clipboardData, f = null, i;
+   if (dt && dt.files) for (i = 0; i < dt.files.length && !f; i++) if (/^image\//.test(dt.files[i].type || "")) f = dt.files[i];
+   if (!f && dt && dt.items) for (i = 0; i < dt.items.length && !f; i++) if (dt.items[i].kind === "file" && /^image\//.test(dt.items[i].type || "")) f = dt.items[i].getAsFile();
+   if (f) {
+    e.preventDefault();
+    take(f);
+    return;
+   }
+   clearTimeout(scanT);
+   scanT = setTimeout(scan, 80);
   });
+  fld.addEventListener("input", function() {
+   clearTimeout(scanT);
+   scanT = setTimeout(scan, 80);
+  });
+  var cancel = el("button", "btn", "Abbrechen");
+  cancel.type = "button";
+  cancel.addEventListener("click", close);
+  var row = el("div", "pp-time-b");
+  row.append(cancel);
+  box.append(el("p", "pp-time-t", "Bild einsetzen"), hint, fld, row);
+  bg.append(box);
+  bg.addEventListener("click", function(e) {
+   if (e.target === bg) close();
+  });
+  document.body.append(bg);
+  try {
+   fld.focus({
+    preventScroll: true
+   });
+  } catch (x) {}
  }
  function pkSticker(it) {
   var a = (it.h || 1) / (it.w || 1), w = pkImgBase() * .32, h = w * a, mh = window.innerHeight / PK.k * .4;
@@ -23519,6 +23859,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.lbar.hidden = !on;
   if (PK.lbTask) PK.lbTask.hidden = !(kd === "d" || kd === "j") || !(PK.lsel && PK.lsel.strokes.length);
   if (PK.lbHaft) PK.lbHaft.hidden = PK.lbTask ? PK.lbTask.hidden : true;
+  if (PK.lbTerm) PK.lbTerm.hidden = PK.lbHab.hidden = PK.lbTask ? PK.lbTask.hidden : true;
   if (PK.lbJr) PK.lbJr.hidden = kd !== "d";
  }
  function pkSelDraw(ctx) {
@@ -23888,7 +24229,12 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.tools = el("div", "pk-tools");
   PK.lbar = el("div", "pk-lbar");
   var lbDel = el("button", "pk-lb danger", "Löschen"), lbOff = el("button", "pk-lb", "Fertig"), lbTask = el("button", "pk-lb", "Als Aufgabe"), lbJr = el("button", "pk-lb", "Ins Journal"), lbHaft = el("button", "pk-lb", "📌 Haftnotiz");
-  lbDel.type = lbOff.type = lbTask.type = lbJr.type = lbHaft.type = "button";
+  var lbTerm = el("button", "pk-lb", "Als Termin"), lbHab = el("button", "pk-lb", "Als Habit");
+  lbDel.type = lbOff.type = lbTask.type = lbJr.type = lbHaft.type = lbTerm.type = lbHab.type = "button";
+  lbTerm.addEventListener("click", pkLselTermin);
+  lbHab.addEventListener("click", pkLselHabit);
+  PK.lbTerm = lbTerm;
+  PK.lbHab = lbHab;
   lbHaft.addEventListener("click", pkLselHaft);
   PK.lbHaft = lbHaft;
   lbDel.addEventListener("click", pkLselDelete);
@@ -23897,7 +24243,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   lbJr.addEventListener("click", pkLselToJr);
   PK.lbTask = lbTask;
   PK.lbJr = lbJr;
-  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Kreis = drehen · Ecke = Größe · Farbe = umfärben"), lbHaft, lbTask, lbJr, lbDel, lbOff);
+  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Kreis = drehen · Ecke = Größe · Farbe = umfärben"), lbHaft, lbTask, lbTerm, lbHab, lbJr, lbDel, lbOff);
   PK.lbar.hidden = true;
   document.body.append(PK.lbar);
   PK.ibar = el("div", "pk-lbar pk-ibar");
@@ -23919,39 +24265,77 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   document.body.append(PK.tools, PK.ub, PK.sendB, PK.fab);
   hmPlace();
   if (S.db) PK.sub = S.db.collection("pkal").onSnapshot(pkDocs);
-  /* Knopf: kurz = Schreiben an/aus, lang = Werkzeuge */
-  var lp = null, long = false, down = false;
-  PK.fab.addEventListener("pointerdown", function(e) {
-   e.preventDefault();
-   down = true;
+  /* Knopf: kurz = Schreiben an/aus, lang = Werkzeuge.
+     Lange drücken in der Mini-Kopfzeile (19.12.2026, 18:34, ihre Meldung: „Lange auf den Stift drücken funktioniert nicht, Menü öffnet sich nicht“):
+     Safari startet dort sonst eigene Gesten (Textauswahl, Lupe) und bricht den Druck ab – deshalb die Berührung am Knopf selbst nicht weitergeben.
+     20.12.2026 (ihre Meldung: „Manchmal funktioniert es nicht lange auf den Stift zu drücken, damit sich das Menü öffnet“): robuster gemacht –
+     Druck beginnt mit pointerdown oder touchstart (was zuerst kommt), der Finger bleibt am Knopf gebunden (Pointer-Capture), ein pointercancel
+     beim Finger bricht nicht mehr ab (es zählt touchend/touchcancel), die gedrückte Zeit wird aus den Zeitstempeln der Ereignisse gemessen
+     (ist die Seite gerade beschäftigt und der Zeitgeber kommt zu spät, zählt das Loslassen trotzdem als lang) und schon ab 0,38 s.
+     Zusätzlich gibt es die Werkzeuge im •••-Menü („Stifte & Werkzeuge“). */
+  var lp = null, long = false, downT = 0, downP = 0, PK_FAB_LONG = 380;
+  var fabStart = function(e) {
+   if (downT) return;
+   downT = e && e.timeStamp > 0 ? e.timeStamp : -1;
+   downP = performance.now();
    long = false;
+   PK.fab.classList.add("is-press");
    clearTimeout(lp);
    lp = setTimeout(function() {
+    if (!downT) return;
+    long = true;
+    PK.fab.classList.remove("is-press");
+    pkToolsOpen();
+   }, PK_FAB_LONG);
+  };
+  var fabEnd = function(e, cancel) {
+   if (!downT) return;
+   clearTimeout(lp);
+   var held = downT > 0 && e && e.timeStamp > 0 ? e.timeStamp - downT : -1;
+   if (!(held >= 0 && held < 3e4)) held = performance.now() - downP;
+   downT = 0;
+   PK.fab.classList.remove("is-press");
+   if (long) return;
+   if (held >= PK_FAB_LONG - 20) {
     long = true;
     pkToolsOpen();
-   }, 450);
-  });
-  PK.fab.addEventListener("pointerup", function() {
-   clearTimeout(lp);
-   if (down && !long) {
-    if (PK.tools && !PK.tools.hidden) pkToolsClose(); else pkWrite(!PK.writing);
+    return;
    }
-   down = false;
+   if (cancel) return;
+   if (PK.tools && !PK.tools.hidden) pkToolsClose(); else pkWrite(!PK.writing);
+  };
+  PK.fab.addEventListener("pointerdown", function(e) {
+   e.preventDefault();
+   try {
+    PK.fab.setPointerCapture(e.pointerId);
+   } catch (x) {}
+   fabStart(e);
   });
-  PK.fab.addEventListener("pointercancel", function() {
-   clearTimeout(lp);
-   down = false;
+  PK.fab.addEventListener("pointerup", function(e) {
+   fabEnd(e, false);
+  });
+  PK.fab.addEventListener("pointercancel", function(e) {
+   /* Finger: Safari bricht Pointer manchmal ab, die Berührung läuft aber weiter – dann entscheidet touchend */
+   if (e.pointerType === "touch") return;
+   fabEnd(e, true);
   });
   PK.fab.addEventListener("contextmenu", function(e) {
    e.preventDefault();
   });
-  /* Lange drücken in der Mini-Kopfzeile (19.12.2026, 18:34, ihre Meldung: „Lange auf den Stift drücken funktioniert nicht, Menü öffnet sich nicht“):
-     Safari startet dort sonst eigene Gesten (Textauswahl, Lupe) und bricht den Druck ab – deshalb die Berührung am Knopf selbst nicht weitergeben.
-     Antippen und lange Drücken laufen weiter über pointerdown/pointerup. */
   PK.fab.addEventListener("touchstart", function(e) {
    if (e.cancelable) e.preventDefault();
+   fabStart(e);
   }, {
    passive: false
+  });
+  PK.fab.addEventListener("touchend", function(e) {
+   if (e.cancelable) e.preventDefault();
+   fabEnd(e, false);
+  }, {
+   passive: false
+  });
+  PK.fab.addEventListener("touchcancel", function(e) {
+   fabEnd(e, true);
   });
   PK.fab.addEventListener("click", function(e) {
    if (e.detail === 0) pkWrite(!PK.writing);
@@ -23966,6 +24350,16 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }, true);
   document.addEventListener("visibilitychange", function() {
    if (document.hidden && PK.dirtyKey) pkSave(true);
+  });
+  /* Mit Tastatur (⌘V) direkt ins Buch einsetzen (20.12.2026, zusammen mit dem Feld zum Einsetzen) */
+  document.addEventListener("paste", function(e) {
+   if (!pkShown() || $("#pastePad") || !$("#scrim").hidden || e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+   var its = e.clipboardData && e.clipboardData.items || [];
+   for (var i = 0; i < its.length; i++) if (its[i].kind === "file" && /^image\//.test(its[i].type || "")) {
+    e.preventDefault();
+    pkImgFile(its[i].getAsFile());
+    return;
+   }
   });
   [ "gesturestart", "gesturechange" ].forEach(function(t) {
    document.addEventListener(t, function(e) {
@@ -24308,6 +24702,14 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     if (h && h.toggle) {
      tp.done = true;
      ppTimeDialog(h.toggle, PK.key.slice(2));
+    } else if (!h && !tp.moved) {
+     /* Lange drücken auf eine freie Stelle der Zeitleiste = neuer Termin zu dieser Uhrzeit (20.12.2026, ihre Frage: „Wie könnte es mit
+        Terminen funktionieren? Auch mit lange drücken auf die Zeitleiste?“) */
+     var cc = PK.cache[PK.key], ds = PK.key.slice(2), g = cc && ppTlGeo(ds, cc.w, cc.h);
+     if (g && ppTlIn(g, tp.p[0], tp.p[1])) {
+      tp.done = true;
+      pkTlNew(ds, ppTlMinAt(g, tp.p[1]));
+     }
     }
    }, 550);
   };
@@ -25526,6 +25928,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  $("#menuPkal").addEventListener("click", function() {
   closeMenu();
   pkToggle(!pkOn());
+ });
+ $("#menuPkTools").addEventListener("click", function() {
+  closeMenu();
+  if (pkShown()) pkToolsOpen();
  });
  $("#lbClose").addEventListener("click", closeLightbox);
  $("#lbPrev").addEventListener("click", function() {
