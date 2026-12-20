@@ -26756,14 +26756,42 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  /* Haftnotizen und Lesezeichen (nur im Buch) */
  $("#vHaft").addEventListener("click", hnList);
  /* Journal im Papierbuch: öffnet das Heft des angezeigten Tages (bzw. heute aus Woche/Monat) */
+ /* Seit 20.12.2026 (ihr Wunsch im Journal: „dass wenn ich auf Journal tippe auf den letzten Eintrag komme, wo ich dann direkt weiter
+    schreiben kann und nicht erst noch blättern muss“): öffnet die letzte beschriebene Doppelseite, scrollt zur ersten freien Zeile unter
+    ihrer Schrift bzw. Claudes Kasten (ist die Doppelseite voll, die nächste) und schaltet den Stift ein – auch, wenn das Journal schon offen ist. */
  $("#vJour").addEventListener("click", function() {
-  if (S.view === "day" && PK.jr) return;
-  var ds = S.view === "day" ? S.date : today();
+  var ds = S.view === "day" ? S.date : today(), n = Math.max(1, pkJrLast(ds));
+  if (S.view === "day" && PK.jr && PK.jrDs === ds && PK.jr === n) return pkJrGoEnd(ds, n);
   PK.year = false;
-  PK.jr = 1;
+  PK.jr = n;
   PK.jrDs = ds;
   setView("day", ds);
+  window.scrollTo(0, 0);
+  pkJrGoEnd(ds, n);
  });
+ function pkJrGoEnd(ds, n) {
+  pkJrReady("j-" + ds + "-" + n).then(function(c) {
+   if (S.view !== "day" || S.date !== ds || PK.jr !== n) return;
+   var g = pkJrGeo(c.w, c.h, c.sc), b = pkJrBoxBottoms(ds, n, g, pkJrBottoms(c, g)), nn = n;
+   var col = b[1] >= 0 ? 1 : 0, r = b[col] < 0 ? 0 : Math.max(0, Math.ceil((b[col] - 6 * g.s - g.tm) / g.lh));
+   if (r >= g.rows) {
+    if (col === 0) col = 1; else nn++, col = 0;
+    r = 0;
+   }
+   PK.jr = nn;
+   PK.talkGo = {
+    ds: ds,
+    n: nn,
+    col: col,
+    r: Math.max(0, r - 2),
+    m: 1
+   };
+   render();
+   setTimeout(function() {
+    if (pkShown() && PK.jr && !PK.writing) pkWrite(true);
+   }, 0);
+  }, function() {});
+ }
  $("#vPaper").addEventListener("click", function() {
   if (S.view !== "day" || !S.paper) paperMode(true);
  });
