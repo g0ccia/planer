@@ -2133,7 +2133,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .hm-acts { display: none; }
 .head.mini, .head.mini * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .head.mini .hm-acts { display: flex; align-items: center; gap: 6px; flex: none; }
-.hm-extra { display: flex; align-items: center; gap: 10px; flex: none; margin-right: 6px; }
+/* Glas, Cover und Bild links neben dem Datum (20.12.2026, 14:52, ihr Wunsch: „Können die drei Sachen auf die linke Seite? Irgendwie ist es rechts sonst zu voll.“) */
+.hm-extra { display: flex; align-items: center; gap: 10px; flex: none; margin-left: 6px; }
+.head.mini > .head-row:has(> .hm-extra:not([hidden])) { justify-content: flex-start; }
+.head.mini > .head-row:has(> .hm-extra:not([hidden])) > .head-title { flex: 0 1 auto; }
 .hm-extra[hidden], .hm-extra > [hidden] { display: none !important; }
 .hm-extra > button { padding: 0; border: 0; background: transparent; touch-action: none; -webkit-tap-highlight-color: transparent; color: var(--fg); }
 .hm-glass { width: 24px; height: 32px; display: grid; place-items: center; }
@@ -2201,6 +2204,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
         <div class="eyebrow"><span id="dt">&nbsp;</span><span class="rel" id="rel" hidden></span><span class="wx" id="wx" hidden></span><button class="otd" id="otd" type="button" hidden></button></div>
         <h1 id="wd">&nbsp;</h1>
       </div>
+      <div class="hm-extra" id="hmExtra" hidden></div>
       <button class="daynote" id="dayNote" type="button" hidden></button>
       <button class="add" id="addBtn" type="button" aria-label="Neuer Eintrag">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -2211,7 +2215,6 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
       <button class="tally" id="tally" type="button" role="switch" aria-checked="true" aria-label="To-dos und Habits anzeigen"><span class="sw" aria-hidden="true"></span><span id="tallyText"></span></button>
       <div class="money" id="money" aria-label="Ausgaben an diesem Tag" hidden></div>
       <button class="mo-money" id="moBtn" type="button" hidden></button>
-      <div class="hm-extra" id="hmExtra" hidden></div>
       <div class="viewsw" role="group" aria-label="Ansicht">
         <button type="button" id="vDay" aria-pressed="true">Tag</button>
         <button type="button" id="vJour" aria-pressed="false" hidden>Journal</button>
