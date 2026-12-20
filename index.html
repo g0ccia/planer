@@ -22192,8 +22192,13 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }
   if (g.parentNode !== pg) pg.append(g);
   var two = PK.split && PK.parts.length === 2, on = pkShown() && PK.spread > 0 && (two || PK.zoom <= 1.01 && PK.parts.length === 1);
+  /* Gezoomt kann der Bund weit rechts neben der Seite liegen – dann nicht zeigen. Sonst wurde das ganze Dokument breiter, Safari vergrößerte
+     den Ausschnitt für feste Teile und die Stift-Werkzeuge öffneten sich außerhalb des Bildschirms (20.12.2026, ihre Meldung: „Wenn ich vorher
+     gezoomt hatte, öffnet es sich nicht mehr“ – auch nicht über ••• → Werkzeuge, das •••-Menü selbst ging). */
+  var gx = on ? Math.round((pkSpineX() - pg.getBoundingClientRect().left) * 10) / 10 : 0;
+  if (on && (gx < 16 || gx > pg.offsetWidth - 16)) on = false;
   g.hidden = !on;
-  if (on) g.style.left = Math.round((pkSpineX() - pg.getBoundingClientRect().left) * 10) / 10 + "px";
+  if (on) g.style.left = gx + "px";
  }
  /* Bund in Bildschirm-Koordinaten: zwei Blätter → Mitte der Lücke, sonst Bund-Stelle im Canvas */
  function pkSpineX() {
@@ -22575,9 +22580,16 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  function pkToolsOpen() {
   if (!PK.tools) return;
   hmBarB();
+  /* Rechts am Stift-Knopf ausrichten (gemessen wie beim •••-Menü), nicht fest 10 px vom Rand – falls der Ausschnitt für feste Teile breiter
+     ist als der Bildschirm, steht das Fenster trotzdem beim Knopf */
+  var fr = PK.fab && !PK.fab.hidden ? PK.fab.getBoundingClientRect() : null;
+  PK.tools.style.right = fr && fr.width ? Math.max(8, Math.round(window.innerWidth - fr.right - 4)) + "px" : "";
   PK.tools.hidden = false;
   pkToolsRender();
+  var tr = PK.tools.getBoundingClientRect();
+  if (tr.width && tr.left < 8) PK.tools.style.right = Math.max(8, Math.round(window.innerWidth - tr.width - 8)) + "px";
   pkSendSync();
+  if (PK.barsSync) PK.barsSync();
  }
  function pkToolsClose() {
   if (PK.tools) PK.tools.hidden = true;
@@ -25314,7 +25326,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   var barsSet = function(dy) {
    document.querySelectorAll(BARS).forEach(function(el) {
-    if (el.closest(".hm-acts")) {
+    if (el.closest(".hm-acts") || typeof HEADMINI !== "undefined" && HEADMINI.on && el.classList.contains("pk-tools")) {
      if (el.style.translate) el.style.translate = "";
      return;
     }
