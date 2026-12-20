@@ -6308,12 +6308,14 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     kleines Minicover … ohne Buchtitel … Und eventuell … kleines Bild aus den letzten Jahren, das sich jedes Mal wieder wechselt wenn mehrere da sind“).
     Glas: Füllhöhe = getrunken / Tagesziel (Kaffee unten braun, Wasser darüber blau; zählt Kaffee laut Einstellung nicht mit, nur Wasser), antippen =
     ein Glas Wasser, lange drücken = eine Tasse Kaffee. Cover: das heute eingetragene Buch (Gelesen, sonst Gehört), antippen öffnet das Buch.
-    Bild: Fotos und Seiten aus „An diesem Tag“, beim Öffnen des Tages ein zufälliges, danach alle 15 Sekunden das nächste; antippen öffnet es groß. */
+    Bild: Fotos und Seiten aus „An diesem Tag“, ein zufälliges; ein neues beim Aufklappen und wenn sie von woanders zum Tag zurückkommt (14:41, ihr
+    Wunsch statt alle 15 Sekunden: „vllt immer wenn man es aufklappt neu oder wenn man zurück zum Tag wechselt und wo anders war“); antippen öffnet es groß. */
  var HMX = {
   built: false,
-  otdI: 0,
-  otdT: 0,
+  otdId: "",
   otdKey: "",
+  wasOn: false,
+  bad: {},
   sig: ""
  };
  function hmPics(ds) {
@@ -6426,7 +6428,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   ot.append(oi);
   ot.setAttribute("aria-label", "An diesem Tag – groß ansehen");
   ot.addEventListener("click", function() {
-   var list = otdList(S.date), pics = hmPics(S.date), p = pics[HMX.otdI % Math.max(1, pics.length)];
+   var list = otdList(S.date), p = hmPics(S.date).filter(function(x) {
+    return x.id === HMX.otdId;
+   })[0];
    if (list.length) showDiarium(list, p ? p.at : 0);
   });
   box.append(g, cv, ot);
@@ -6437,40 +6441,77 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   HMX.oi = oi;
   HMX.built = true;
  }
- function hmOtdShow(fade) {
-  var pics = hmPics(S.date);
-  if (!pics.length || !HMX.oi) return;
-  var p = pics[HMX.otdI % pics.length], src = blobUrl(p.id), oi = HMX.oi;
-  if (oi.dataset.id === p.id) return;
-  oi.dataset.id = p.id;
-  if (!fade) {
-   oi.src = src;
+ /* Bild erst zeigen, wenn es wirklich geladen ist (20.12.2026, 14:41, ihr Hinweis: „die Anzeigen ohne Bild können ja weg“) – vorher blieb beim Laden
+    bzw. Überblenden kurz ein leeres Kästchen stehen. Klappt ein Bild nicht, bleibt das Kästchen weg (beim „An diesem Tag“-Bild: nächstes Bild). */
+ function hmLoad(box, img, id, onFail) {
+  if (img.dataset.id === id && img.dataset.ok === "1") {
+   box.hidden = false;
    return;
   }
-  oi.classList.add("fade");
-  setTimeout(function() {
-   oi.onload = function() {
-    oi.classList.remove("fade");
+  if (img.dataset.want === id) return;
+  img.dataset.want = id;
+  img.dataset.ok = "";
+  box.hidden = true;
+  var go = function() {
+   var pre = new Image();
+   pre.decoding = "async";
+   pre.onload = function() {
+    if (img.dataset.want !== id) return;
+    if (!(pre.naturalWidth > 2)) {
+     img.dataset.want = "";
+     if (onFail) onFail(id);
+     return;
+    }
+    img.src = pre.src;
+    img.dataset.id = id;
+    img.dataset.ok = "1";
+    box.hidden = false;
    };
-   oi.src = src;
-   setTimeout(function() {
-    oi.classList.remove("fade");
-   }, 1200);
-  }, 600);
+   pre.onerror = function() {
+    if (img.dataset.want !== id) return;
+    img.dataset.want = "";
+    if (onFail) onFail(id);
+   };
+   pre.src = blobUrl(id);
+  };
+  var r = window.__blobReady ? window.__blobReady([ id ]) : null;
+  if (r && r.then) r.then(go, go); else go();
+ }
+ function hmOtdPick(fresh) {
+  var pics = hmPics(S.date).filter(function(p) {
+   return !HMX.bad[p.id];
+  });
+  if (!pics.length) {
+   HMX.ot.hidden = true;
+   return;
+  }
+  if (fresh || !HMX.otdId || !pics.some(function(p) {
+   return p.id === HMX.otdId;
+  })) {
+   var cand = pics.length > 1 ? pics.filter(function(p) {
+    return p.id !== HMX.otdId;
+   }) : pics;
+   HMX.otdId = cand[Math.floor(Math.random() * cand.length)].id;
+  }
+  hmLoad(HMX.ot, HMX.oi, HMX.otdId, function(id) {
+   HMX.bad[id] = 1;
+   HMX.otdId = "";
+   hmOtdPick(false);
+  });
  }
  function hmExtraSync() {
   var box = $("#hmExtra");
   if (!box || !HMX) return;
   var on = typeof HEADMINI !== "undefined" && HEADMINI.on && typeof PK !== "undefined" && pkShown() && S.view === "day" && !PK.jr && S.loaded && window.innerWidth >= 700;
   box.hidden = !on;
-  if (!on) {
-   clearInterval(HMX.otdT);
-   HMX.otdT = 0;
-   return;
-  }
+  /* Neues „An diesem Tag“-Bild, wenn die Leiste wieder erscheint: beim Aufklappen, beim Zurückkommen zum Tag (aus Woche, Monat, Journal …) und bei einem anderen Tag */
+  var fresh = on && (!HMX.wasOn || HMX.otdKey !== S.date);
+  HMX.wasOn = on;
+  if (!on) return;
   if (!HMX.built) hmBuild(box);
+  HMX.otdKey = S.date;
   var t = trackOf(S.date), c = trackCfg(), fc = c.coffeeCounts ? Math.min(1, t.coffee * c.coffee / c.goal) : 0, fw = Math.min(1 - fc, t.water * c.water / c.goal);
-  var top = 2.2, bot = 26.8, H = bot - top, hc = H * fc, hw = H * fw, sg = hc.toFixed(2) + "|" + hw.toFixed(2);
+  var bot = 26.8, H = 24.6, hc = H * fc, hw = H * fw, sg = hc.toFixed(2) + "|" + hw.toFixed(2);
   if (HMX.sig !== sg) {
    HMX.sig = sg;
    var q = function(sel) {
@@ -6487,39 +6528,20 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   HMX.g.setAttribute("aria-label", "Getrunken " + fmtL(ml) + " von " + fmtL(c.goal) + ". Antippen: ein Glas Wasser, lange drücken: eine Tasse Kaffee");
   HMX.g.title = fmtL(ml) + " von " + fmtL(c.goal);
   var bs = readIds(t.print).concat(readIds(t.audio)).map(bookOf).filter(function(b) {
-   return b && b.cover;
+   return b && b.cover && !HMX.bad[b.cover];
   });
-  HMX.cv.hidden = !bs.length;
-  if (bs.length) {
-   if (HMX.cv.dataset.id !== bs[0].id || HMX.ci.dataset.cover !== bs[0].cover) {
-    HMX.cv.dataset.id = bs[0].id;
-    HMX.ci.dataset.cover = bs[0].cover;
-    HMX.ci.src = blobUrl(bs[0].cover);
-   }
+  if (!bs.length) {
+   HMX.cv.hidden = true;
+   HMX.ci.dataset.want = "";
+  } else {
+   HMX.cv.dataset.id = bs[0].id;
    HMX.cv.setAttribute("aria-label", "Buch: " + (bs[0].title || "") + " – öffnen");
+   hmLoad(HMX.cv, HMX.ci, bs[0].cover, function(id) {
+    HMX.bad[id] = 1;
+    HMX.cv.hidden = true;
+   });
   }
-  var pics = hmPics(S.date);
-  HMX.ot.hidden = !pics.length;
-  if (!pics.length) {
-   clearInterval(HMX.otdT);
-   HMX.otdT = 0;
-   return;
-  }
-  if (HMX.otdKey !== S.date) {
-   HMX.otdKey = S.date;
-   HMX.otdI = Math.floor(Math.random() * pics.length);
-   HMX.oi.dataset.id = "";
-  }
-  hmOtdShow(false);
-  if (pics.length > 1 && !HMX.otdT) HMX.otdT = setInterval(function() {
-   if (document.hidden || $("#hmExtra").hidden || PK.cur) return;
-   HMX.otdI = (HMX.otdI + 1) % Math.max(1, hmPics(S.date).length);
-   hmOtdShow(true);
-  }, 15e3);
-  if (pics.length < 2 && HMX.otdT) {
-   clearInterval(HMX.otdT);
-   HMX.otdT = 0;
-  }
+  hmOtdPick(fresh);
  }
  window.addEventListener("resize", function() {
   hmExtraSync();
