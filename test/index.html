@@ -2156,6 +2156,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 html.hm .daybar .pill { visibility: hidden; pointer-events: none; }
 html.hm .pk-tools { bottom: auto; top: var(--hm-b, 56px); max-height: calc(100% - var(--hm-b, 56px) - 12px); overflow-y: auto; }
 html.hm .pk-send, html.hm .pk-wq { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+/* „An Claude“ oben auf der Seite neben dem Datum, auf Höhe des Lesezeichens (22.12.2026, 20:43, ihr Wunsch im Journal) */
+html.hm .pk-send.is-top, html.hm .pk-send.is-ztop { bottom: auto; min-height: 28px; padding: 0 11px 0 9px; border-radius: 14px; font-size: 13.5px; gap: 6px; box-shadow: 0 1px 4px rgba(20, 20, 40, 0.2); }
+html.hm .pk-send.is-top { position: absolute; right: auto; z-index: 14; }
+html.hm .pk-send.is-ztop { top: calc(var(--hm-b, 56px) + 6px); }
 html.hm.pb .pkv { padding-bottom: 0; }
 html.hm.pb .page { padding-bottom: 0; margin-bottom: 6px; }
 /* Im Buch fest oben (19.12.2026, 18:34, ihr Wunsch: „Und die Leiste oben sollte wie bisher fixiert sein, damit sie nicht weg ist beim scrollen“):
@@ -20900,14 +20904,48 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return m.kind !== "impuls";
   }));
   b.hidden = !show;
-  if (!show) return;
-  var wait = !!PK.sending || pkJrTalkWait(S.date, d), lbl = PK.sending ? "Speichert …" : wait ? "Claude liest …" : "An Claude";
-  b.classList.toggle("is-wait", wait);
-  b.disabled = !!PK.sending;
-  if (b.getAttribute("data-l") !== lbl) {
-   b.setAttribute("data-l", lbl);
-   b.innerHTML = '<span class="pk-sd"></span>' + lbl;
+  if (!show) {
+   PK.sendB2.hidden = true;
+   return;
   }
+  var wait = !!PK.sending || pkJrTalkWait(S.date, d), lbl = PK.sending ? "Speichert …" : wait ? "Claude liest …" : "An Claude";
+  [ b, PK.sendB2 ].forEach(function(x) {
+   x.classList.toggle("is-wait", wait);
+   x.disabled = !!PK.sending;
+   if (x.getAttribute("data-l") !== lbl) {
+    x.setAttribute("data-l", lbl);
+    x.innerHTML = '<span class="pk-sd"></span>' + lbl;
+   }
+  });
+  pkSendPlace();
+ }
+ /* Platz von „An Claude“ (22.12.2026, 20:43, ihr Wunsch: „Der An Claude Button muss dann am besten oben neben das Datum, also auf der gleichen Höhe
+    wie das Lesezeichen.“): mit Mini-Kopfzeile oben auf der linken Seite, rechtsbündig zwischen Datum und Bund. Zugeklappt (Seiten untereinander)
+    steht er auf beiden Seiten, damit er auch auf der unteren zu sehen ist (PK.sendB2, rechts neben dem Bändchen). Gezoomt kann der Seitenkopf
+    außerhalb des Bildschirms liegen – dann fest unter der Kopfzeile. Mit ausgeklappter Kopfzeile unten wie bisher. */
+ function pkSendPlace() {
+  var b = PK.sendB, b2 = PK.sendB2, c = PK.cache[PK.key], pg = PK.el && PK.el.closest(".page");
+  var hm = typeof HEADMINI !== "undefined" && HEADMINI.on, top = !!(hm && PK.zoom <= 1.01 && pg && c && c.w > 0 && PK.parts.length && PK.key.charAt(0) === "j");
+  b.classList.toggle("is-top", top);
+  b.classList.toggle("is-ztop", hm && !top);
+  if (!top) {
+   if (b.parentNode !== document.body) document.body.append(b);
+   b.style.left = b.style.top = "";
+   b2.hidden = true;
+   return;
+  }
+  if (b.parentNode !== pg) pg.append(b);
+  if (b2.parentNode !== pg) pg.append(b2);
+  b.style.translate = b2.style.translate = "";
+  var g = pkJrGeo(c.w, c.h, c.sc), pr = pg.getBoundingClientRect(), two = PK.parts.length === 2;
+  var put = function(x, pt, px, right) {
+   var r = pt.cv.getBoundingClientRect(), k = PK.k;
+   x.style.left = Math.round(r.left - pr.left - pg.clientLeft + (px - pt.x0) * k - (right ? x.offsetWidth : 0)) + "px";
+   x.style.top = Math.round(r.top - pr.top - pg.clientTop + (g.tm - PK.top) * k - x.offsetHeight - 4) + "px";
+  };
+  put(b, PK.parts[0], g.cols[0][1], true);
+  b2.hidden = !two;
+  if (two) put(b2, PK.parts[1], g.cols[1][0] + 34 * g.s, false);
  }
  /* „An Claude“: Seite sofort speichern, dann ask schreiben (mit Bild und Strichen der Doppelseite) */
  function pkJrSend() {
@@ -22184,7 +22222,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   document.documentElement.classList.remove("pk-w", "pk-fix");
   if (PK && PK.el && PK.el.style.marginBottom) PK.el.style.marginBottom = "";
   if (PK && PK.barsSync) PK.barsSync();
-  if (PK.sendB) PK.sendB.hidden = true;
+  if (PK.sendB) PK.sendB.hidden = PK.sendB2.hidden = true;
   var wqm = $("#pkWq");
   if (wqm) wqm.remove();
   if (!PK.fab) return;
@@ -22314,6 +22352,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }); else if (a.a === "add") {
    var i = st.indexOf(a.s);
    if (i >= 0) st.splice(i, 1);
+   pkTmKeep([ {
+    i: i,
+    s: a.s
+   } ]);
   } else {
    for (var j = a.list.length - 1; j >= 0; j--) st.splice(Math.min(a.list[j].i, st.length), 0, a.list[j].s);
    if (a.imgs && c.imgs) for (var q = a.imgs.length - 1; q >= 0; q--) c.imgs.splice(Math.min(a.imgs[q].i, c.imgs.length), 0, a.imgs[q].im);
@@ -23406,7 +23448,32 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  }
  /* Uhrzeit im Rand („Journaleintrag in Margin klein eine Uhrzeit“; links auf der linken Seite, rechts auf der rechten – im vorhandenen Rand,
     ihr Hinweis: „noch weniger Platz zum Schreiben wäre doof“). Der erste Strich nach 20 Minuten Pause (oder der erste des Tages) bekommt
-    tm = "HH:MM"; gezeichnet wird die Uhrzeit klein neben der Zeile, in der er steht. Rückgängig oder Radieren nimmt sie mit dem Strich weg. */
+    tm = "HH:MM"; gezeichnet wird die Uhrzeit klein neben der Zeile, in der er steht. Rückgängig oder Radieren: siehe pkTmKeep. */
+ /* Wird der Strich mit der Uhrzeit zurückgenommen oder radiert, geht sie nicht mehr verloren (22.12.2026, ihre Frage im Journal: „Komischerweise ist
+    die Uhrzeit hier beim Eintrag verschwunden, aber warum?“): Sie wandert an den nächsten später geschriebenen Strich derselben Zeile; gibt es
+    keinen, bekommt sie der nächste neue Strich an dieser Stelle (höchstens 2 Minuten später). list = [{ i, s }] der entfernten Striche. */
+ function pkTmKeep(list) {
+  var c = PK.cache[PK.key];
+  if (!c || PK.key.charAt(0) !== "j") return;
+  list.forEach(function(x) {
+   var s = x.s;
+   if (!s || !s.tm || !s.p || s.p.length < 2) return;
+   var lh = pkJrGeo(c.w, c.h, c.sc).lh, right = s.p[0] >= c.w / 2, nx = null;
+   c.strokes.slice(Math.max(0, x.i)).some(function(q) {
+    if (q === s || q.tm || !q.p || q.p[0] >= c.w / 2 !== right || Math.abs(q.p[1] - s.p[1]) > lh * .8) return false;
+    nx = q;
+    return true;
+   });
+   if (nx) nx.tm = s.tm; else PK.tmKeep = {
+    k: PK.key,
+    tm: s.tm,
+    y: s.p[1],
+    r: right,
+    lh: lh,
+    at: Date.now()
+   };
+  });
+ }
  function pkJrLastInk(ds) {
   var t = (PK.jrInk || {})[ds] || 0, re = /^j-(\d{4}-\d\d-\d\d)-\d+$/;
   Object.keys(PK.docs).forEach(function(k) {
@@ -24993,6 +25060,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.sendB.hidden = true;
   PK.sendB.setAttribute("aria-label", "An Claude – speichert die Seite, Claude antwortet darunter");
   PK.sendB.addEventListener("click", pkJrSend);
+  PK.sendB2 = PK.sendB.cloneNode(false);
+  PK.sendB2.className = "pk-send is-top";
+  PK.sendB2.addEventListener("click", pkJrSend);
   document.body.append(PK.tools, PK.ub, PK.sendB, PK.fab);
   hmPlace();
   if (S.db) PK.sub = S.db.collection("pkal").onSnapshot(pkDocs);
@@ -25185,7 +25255,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   var barsSet = function(dy) {
    document.querySelectorAll(BARS).forEach(function(el) {
-    if (el.closest(".hm-acts") || typeof HEADMINI !== "undefined" && HEADMINI.on && el.classList.contains("pk-tools")) {
+    if (el.closest(".hm-acts") || el.matches(".pk-send.is-top, .pk-send.is-ztop") || typeof HEADMINI !== "undefined" && HEADMINI.on && el.classList.contains("pk-tools")) {
      if (el.style.translate) el.style.translate = "";
      return;
     }
@@ -25690,7 +25760,11 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    if (kd.t === "p" && e.pointerType === "pen" && INK_PRS) PK.cur.w = [ inkPrs(e) ];
    PK.prsLo = PK.prsHi = e.pointerType === "pen" ? e.pressure : null;
    PK.curT0 = Date.now();
-   if (PK.key.charAt(0) === "j" && Date.now() - pkJrLastInk(PK.key.slice(2, 12)) >= 12e5) PK.cur.tm = hhmm(nowMin());
+   if (PK.key.charAt(0) === "j") {
+    var tk = PK.tmKeep;
+    PK.tmKeep = null;
+    if (Date.now() - pkJrLastInk(PK.key.slice(2, 12)) >= 12e5) PK.cur.tm = hhmm(nowMin()); else if (tk && tk.k === PK.key && Date.now() - tk.at < 12e4 && tk.r === p[0] >= PK.c.w / 2 && Math.abs(p[1] - tk.y) < tk.lh * 1.5) PK.cur.tm = tk.tm;
+   }
    /* Stift und Füller: nur das neue Stück zeichnen (schnell); Bleistift und Textmarker sind durchscheinend → Ausschnitt neu aufbauen */
    PK.inc = (!PK.cur.t || PK.cur.t === "f" || PK.cur.t === "p") && !PK.cur.x;
    if (!PK.inc) {
@@ -25948,6 +26022,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     var er = PK.erased;
     PK.erased = null;
     if (er.length) {
+     pkTmKeep(er);
      PK.undo.push({
       a: "erase",
       list: er
