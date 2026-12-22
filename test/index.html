@@ -21296,11 +21296,13 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     h: y1 - m,
     day: ds
    });
+   /* Schlafzeiten grau: morgens bis zum Aufwachen, abends ab dem Einschlafen – wie in der normalen Wochenansicht
+      (22.12.2026, ihr Wunsch: „Kannst du in der Wochenansicht im Papierplaner auch die Schlafzeiten grau hinterlegen?“;
+      vorher nur der Morgen und kaum zu sehen) */
    var fr = frameOf(ds);
-   if (fr.wake != null && fr.wake > lo) {
-    ctx.fillStyle = "rgba(43, 58, 103, 0.05)";
-    ctx.fillRect(x + 1, y0, cw - 1, Y(fr.wake) - y0);
-   }
+   ctx.fillStyle = "rgba(84, 80, 82, 0.2)";
+   if (fr.wake != null && fr.wake > lo) ctx.fillRect(x + 1, y0, cw - 1, Y(fr.wake) - y0);
+   if (fr.bed != null && fr.bed > Math.max(lo, fr.wake || 0) && fr.bed < hi) ctx.fillRect(x + 1, Y(fr.bed), cw - 1, y1 - Y(fr.bed));
    list.filter(function(it) {
     return it.kind === "fahrt" && it.start;
    }).forEach(function(it) {
