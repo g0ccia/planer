@@ -2038,7 +2038,7 @@ html.pb .pkv canvas { touch-action: none; }
 .pk-gut { position: absolute; top: 0; bottom: 0; width: 32px; margin-left: -16px; z-index: 13; pointer-events: none; background: linear-gradient(90deg, rgba(70, 48, 24, 0), rgba(70, 48, 24, 0.16) 50%, rgba(70, 48, 24, 0)); }
 .pk-gut::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 0.8px; margin-left: -0.4px; background: rgba(70, 48, 24, 0.22); }
 .pk-gut[hidden] { display: none; }
-/* Journal im Dunkeln (23.12.2026): nur Papier, Vordruck und Oberfläche; ihre Tinten bleiben, wie sie sind */
+/* Dunkles Papier „Nacht“ (23.12.2026): nur Papier, Vordruck und Oberfläche; ihre Tinten bleiben, wie sie sind */
 html.pk-nacht .pk-gut { background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.42) 50%, rgba(0, 0, 0, 0)); }
 html.pk-nacht .pk-gut::after { background: rgba(0, 0, 0, 0.5); }
 html.pk-nacht .pk-shg.f { background: linear-gradient(90deg, rgba(0, 0, 0, 0.4), rgba(255, 240, 215, 0.1) 6%, rgba(255, 240, 215, 0.03) 32%, rgba(0, 0, 0, 0.25)); }
@@ -18352,12 +18352,14 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  }
  function ppRgba(hex, a) {
   var m = /^#([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  if (PAP.nt && a < .5) a *= 1.35;
   if (!m) return "rgba(108, 86, 80, " + a + ")";
   var n = parseInt(m[1], 16);
   return "rgba(" + (n >> 16) + ", " + (n >> 8 & 255) + ", " + (n & 255) + ", " + a + ")";
  }
  function ppHex(c) {
-  return /^#[0-9a-f]{6}$/i.test(String(c || "").trim()) ? String(c).trim() : "#6C5650";
+  var h = /^#[0-9a-f]{6}$/i.test(String(c || "").trim()) ? String(c).trim() : "#6C5650";
+  return PAP.nt ? pkNLift(h, .6) : h;
  }
  function ppFit(ctx, t, maxW) {
   t = String(t);
@@ -18417,7 +18419,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   ctx.font = Math.round(sz * 10) / 10 + "px " + PAP.emo;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#000";
+  ctx.fillStyle = PAP.emc || "#000";
   ctx.fillText(t, x, y);
   ctx.restore();
  }
@@ -18470,7 +18472,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var nt = ppNight(ds);
   if (nt) {
    y += 16 * s;
-   ppSerif(ctx, nt, m, y, (PAP.bare ? 9.5 : 11.5) * s, "#6E6A8A", false, "left", w - 2 * m);
+   ppSerif(ctx, nt, m, y, (PAP.bare ? 9.5 : 11.5) * s, PKC.sleepT, false, "left", w - 2 * m);
   }
   var y0 = y + 14 * s, y1 = h - m, inner = w - 2 * m;
   var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap;
@@ -18592,7 +18594,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   var fr = frameOf(ds);
   if (fr.wake != null && fr.wake > lo) {
-   ctx.fillStyle = "rgba(43, 58, 103, 0.06)";
+   ctx.fillStyle = PKC.slD;
    ctx.fillRect(x, y, w, Y(fr.wake) - y);
   }
   ctx.save();
@@ -18636,7 +18638,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }).forEach(function(i) {
    var a = toMin(i.start), ya = Y(a), yb = Y(a + (duration(i) || 15));
    if (yb - ya < 1.5) return;
-   ctx.fillStyle = "rgba(70, 70, 70, 0.42)";
+   ctx.fillStyle = PKC.drive;
    ctx.fillRect(bx - 5 * s, ya, 3 * s, Math.max(2, yb - ya - 1));
   });
   var minh = Math.max(9 * s, hp * .5);
@@ -18709,8 +18711,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    if (nm >= lo && nm < hi) {
     var ny = Y(nm);
     ctx.save();
-    ctx.strokeStyle = "#C2342B";
-    ctx.fillStyle = "#C2342B";
+    ctx.strokeStyle = PKC.now;
+    ctx.fillStyle = PKC.now;
     ctx.lineWidth = 1.5 * s;
     ctx.beginPath();
     ctx.moveTo(x + lw, ny);
@@ -18747,6 +18749,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  function ppTagInk(tags) {
   var c = tagColor(tags);
   if (!c || !/^#[0-9a-f]{6}$/i.test(String(c).trim())) return PAP.ink;
+  if (PAP.nt) return pkNLift(String(c).trim(), .71);
   var n = parseInt(String(c).trim().slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, L = .299 * r + .587 * g + .114 * b;
   var f = L > 170 ? .55 : L > 130 ? .72 : 1;
   var h2 = function(v) {
@@ -18878,7 +18881,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   ctx.lineTo(x + w, y + h);
   ctx.lineTo(x, y + h);
   ctx.closePath();
-  ctx.fillStyle = "#FFFDFA";
+  ctx.fillStyle = PAP.sheet || "#FFFDFA";
   ctx.fill();
   ctx.strokeStyle = col;
   ctx.lineWidth = 1 * s;
@@ -19122,7 +19125,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   ctx.restore();
   /* Habit mit einer Notiz auf Papier für diesen Tag: kleines Blatt am Kreis (ansehen über lange drücken) */
   if (ppNotePages(hb).length) ppNoteIcon(ctx, cx + r * .62, cy - r * .8, s * z * .85, col);
-  var nm = String(hb.pname || hb.title || "").trim(), ncol = hb.done ? PAP.ink : "#6E7391";
+  var nm = String(hb.pname || hb.title || "").trim(), ncol = hb.done ? PAP.ink : PKC.habit;
   if (small) {
    var nfs = 12.5 * s, nw = 0;
    if (hdS) {
@@ -19180,7 +19183,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   ctx.save();
   ctx.lineWidth = 1.2 * s;
   ctx.strokeStyle = PAP.ink;
-  ctx.fillStyle = "#FFFDFA";
+  ctx.fillStyle = PAP.sheet || "#FFFDFA";
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(x, y, w, h, 2.5 * s); else ctx.rect(x, y, w, h);
   ctx.fill();
@@ -19201,7 +19204,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var dr = w * .32, dy = y + h * .6;
   ctx.beginPath();
   ctx.arc(cx, dy, dr, 0, 2 * Math.PI);
-  ctx.fillStyle = "#FFFDFA";
+  ctx.fillStyle = PAP.sheet || "#FFFDFA";
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
@@ -20227,46 +20230,102 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   paper: "#DDCBA8",
   surface: "#E6D7B9"
  } ];
- /* Journal im Dunkeln (23.12.2026, 20:16, ihre Idee mit Screenshot einer dunklen Buch-Doppelseite: „Meinst du so ein Dunkelmodus würde
+ /* Dunkles Papier „Nacht“ (23.12.2026, 20:16, ihre Idee mit Screenshot einer dunklen Buch-Doppelseite: „Meinst du so ein Dunkelmodus würde
     funktionieren? Wäre abends vllt ganz angenehm.“ – nach einer Vorschau mit ihren Tinten: „Ich find die Farben bei nur Papier dunkel gar nicht
-    so schlecht. Können wir mal ausprobieren ohne die Tinten anzupassen.“). Zum Ausprobieren, nur im Journal: Werkzeuge → Papier → „Nacht“
-    (planer.pbNight). Dunkel sind Papier, Linien, Kopf, Claudes Kästen und die Oberfläche; ihre Striche werden unverändert gezeichnet (nur der
-    Textmarker deckt statt zu multiplizieren, sonst wäre er auf Dunkel nicht zu sehen). Die Nacht-Farben gelten nur, während etwas auf den
-    Bildschirm gezeichnet wird (pkNightDo) – gespeicherte Bilder (Claude, Notizen, Tagebuch) bleiben auf hellem Papier. */
+    so schlecht. Können wir mal ausprobieren ohne die Tinten anzupassen.“). Zuerst nur im Journal, seit 20:33 im ganzen Buch („Sieht ganz gut aus,
+    dann mach doch auch noch den Rest mit der Papieroption.“). Werkzeuge → Papier → „Nacht“ (planer.pbNight). Dunkel sind Papier, Vordruck und
+    Oberfläche; ihre Striche werden unverändert gezeichnet (nur der Textmarker deckt statt zu multiplizieren, sonst wäre er auf Dunkel nicht zu
+    sehen). Tag-Farben im Vordruck werden so weit aufgehellt, dass man sie lesen kann (pkNLift über ppHex/ppTagInk; auch Handschrift, die in der
+    Tag-Farbe gezeichnet wird). Die Nacht-Farben gelten nur, während etwas auf den Bildschirm gezeichnet wird (pkNightDo) – gespeicherte Bilder
+    (Claude, Notizen, Tagebuch), der Editor und die normale Papier-Ansicht bleiben auf hellem Papier. */
  var PB_NIGHT = {
   name: "Nacht",
   paper: "#2B2420",
-  surface: "#362E29"
+  surface: "#362E29",
+  pap: {
+   nt: true,
+   ink: "#D9CDB8",
+   muted: "#A99DC4",
+   lab: "#A3967F",
+   line: "rgba(222, 196, 160, 0.18)",
+   emc: "#D9CDB8",
+   sheet: "#4A4038"
+  },
+  pkc: {
+   rose: "#E07C5F",
+   roseF: "rgba(208, 97, 45, 0.24)",
+   lav: "rgba(170, 158, 215, 0.07)",
+   out: "rgba(0, 0, 0, 0.2)",
+   rule: "rgba(222, 196, 160, 0.18)",
+   tkLab: "#D798A6",
+   tkInk: "#CFCBE6",
+   tkBg: "rgba(186, 172, 226, 0.13)",
+   load: "rgba(205, 195, 178, 0.9)",
+   slD: "rgba(175, 170, 180, 0.09)",
+   slW: "rgba(175, 170, 180, 0.15)",
+   sleepT: "#ACA4C0",
+   drive: "rgba(200, 192, 182, 0.5)",
+   now: "#E25B4E",
+   habit: "#ABA6B6",
+   track: "rgba(230, 205, 170, 0.17)"
+  },
+  heat: [ null, "#5E4833", "#96622F", "#D0612D", "#A8324A" ],
+  note: "#E8D68F"
  };
  try {
   PK.night = localStorage.getItem("planer.pbNight") === "1";
  } catch (e) {}
  function pkNight() {
-  return !!(PK && PK.on && PK.night && PK.jr && S.view === "day");
+  return !!(PK && PK.on && PK.night);
  }
  function pkPaperCol() {
   return pkNight() ? PB_NIGHT.paper : INK_CREAM;
  }
  function pkNightDo(fn) {
   if (!pkNight()) return fn();
-  var a = [ INK_CREAM, PAP.ink, PKC.rule, PKC.tkLab, PKC.tkInk, PKC.load, PKC.tkBg ];
+  var old = [], cream = INK_CREAM, note = HN_COL, put = function(o, v) {
+   Object.keys(v).forEach(function(k) {
+    old.push([ o, k, o[k] ]);
+    o[k] = v[k];
+   });
+  };
+  put(PAP, PB_NIGHT.pap);
+  put(PKC, PB_NIGHT.pkc);
+  put(PK_HEAT, PB_NIGHT.heat);
   INK_CREAM = PB_NIGHT.paper;
-  PAP.ink = "#D9CDB8";
-  PKC.rule = "rgba(222, 196, 160, 0.18)";
-  PKC.tkLab = "#D798A6";
-  PKC.tkInk = "#CFCBE6";
-  PKC.load = "rgba(205, 195, 178, 0.9)";
-  PKC.tkBg = "rgba(186, 172, 226, 0.13)";
+  HN_COL = PB_NIGHT.note;
   try {
    return fn();
   } finally {
-   INK_CREAM = a[0];
-   PAP.ink = a[1];
-   PKC.rule = a[2];
-   PKC.tkLab = a[3];
-   PKC.tkInk = a[4];
-   PKC.load = a[5];
-   PKC.tkBg = a[6];
+   INK_CREAM = cream;
+   HN_COL = note;
+   old.reverse().forEach(function(x) {
+    x[0][x[1]] = x[2];
+   });
+  }
+ }
+ /* Farbe bei gleichem Farbton auf mindestens die Helligkeit min bringen (OKLCH, 0–1); was hell genug ist, bleibt */
+ var PK_NL = {};
+ function pkNLift(c, min) {
+  var key = c + min;
+  if (PK_NL[key]) return PK_NL[key];
+  var v = [ 1, 3, 5 ].map(function(i) {
+   var u = parseInt(c.slice(i, i + 2), 16) / 255;
+   return u <= .04045 ? u / 12.92 : Math.pow((u + .055) / 1.055, 2.4);
+  });
+  var l = Math.cbrt(.4122214708 * v[0] + .5363325363 * v[1] + .0514459929 * v[2]), m = Math.cbrt(.2119034982 * v[0] + .6806995451 * v[1] + .1073969566 * v[2]), q = Math.cbrt(.0883024619 * v[0] + .2817188376 * v[1] + .6299787005 * v[2]);
+  var L = .2104542553 * l + .793617785 * m - .0040720468 * q, A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * q, B = .0259040371 * l + .7827717662 * m - .808675766 * q;
+  if (L >= min) return PK_NL[key] = c;
+  for (var f = 1; ;f *= .95) {
+   var a = A * f, b = B * f, x = Math.pow(min + .3963377774 * a + .2158037573 * b, 3), y = Math.pow(min - .1055613458 * a - .0638541728 * b, 3), z = Math.pow(min - .0894841775 * a - 1.291485548 * b, 3);
+   var o = [ 4.0767416621 * x - 3.3077115913 * y + .2309699292 * z, -1.2684380046 * x + 2.6097574011 * y - .3413193965 * z, -.0041960863 * x - .7034186147 * y + 1.707614701 * z ];
+   if (f < .02 || o.every(function(u) {
+    return u >= -.001 && u <= 1.001;
+   })) return PK_NL[key] = "#" + o.map(function(u) {
+    u = Math.max(0, Math.min(1, u));
+    u = u <= .0031308 ? 12.92 * u : 1.055 * Math.pow(u, 1 / 2.4) - .055;
+    return ("0" + Math.round(255 * u).toString(16)).slice(-2);
+   }).join("");
   }
  }
  function pkNightSet(on) {
@@ -20287,7 +20346,15 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   tkLab: "rgba(168, 92, 116, 0.95)",
   tkInk: "#2B3563",
   load: "rgba(80, 86, 114, 0.9)",
-  tkBg: ""
+  tkBg: "",
+  /* Vordruck Tag, Woche, Jahr: Schlaf (Tag, Woche), Schlaf-Zeile, Fahrten, Uhrzeit-Strich, offene Habits, Fortschritts-Balken */
+  slD: "rgba(43, 58, 103, 0.06)",
+  slW: "rgba(84, 80, 82, 0.2)",
+  sleepT: "#6E6A8A",
+  drive: "rgba(70, 70, 70, 0.42)",
+  now: "#C2342B",
+  habit: "#6E7391",
+  track: "rgba(110, 84, 50, 0.16)"
  };
  function pkDays(a, b) {
   return Math.round((parseYmd(b) - parseYmd(a)) / 864e5);
@@ -21708,7 +21775,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
       ctx.fill();
      }
     }
-    ppSerif(ctx, String(parseYmd(ds).getDate()), cx, ry + rh / 2 + fs * .36, fs, lv >= 3 ? "#FFF6EA" : ds === td ? PKC.rose : c >= 5 ? PAP.muted : PAP.ink, false, "center");
+    ppSerif(ctx, String(parseYmd(ds).getDate()), cx, ry + rh / 2 + fs * .36, fs, lv >= (PAP.nt ? 1 : 3) ? "#FFF6EA" : ds === td ? PKC.rose : c >= 5 ? PAP.muted : PAP.ink, false, "center");
     if (opt.dots && S.loaded && pkTermine(itemsFor(ds)).length) {
      ctx.fillStyle = PKC.rose;
      ctx.beginPath();
@@ -21820,7 +21887,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
       (22.12.2026, ihr Wunsch: „Kannst du in der Wochenansicht im Papierplaner auch die Schlafzeiten grau hinterlegen?“;
       vorher nur der Morgen und kaum zu sehen) */
    var fr = frameOf(ds);
-   ctx.fillStyle = "rgba(84, 80, 82, 0.2)";
+   ctx.fillStyle = PKC.slW;
    if (fr.wake != null && fr.wake > lo) ctx.fillRect(x + 1, y0, cw - 1, Y(fr.wake) - y0);
    if (fr.bed != null && fr.bed > Math.max(lo, fr.wake || 0) && fr.bed < hi) ctx.fillRect(x + 1, Y(fr.bed), cw - 1, y1 - Y(fr.bed));
    list.filter(function(it) {
@@ -21828,7 +21895,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    }).forEach(function(it) {
     var a = toMin(it.start), ya = Y(a), yb = Y(a + (duration(it) || 15));
     if (yb - ya < 1.5) return;
-    ctx.fillStyle = "rgba(70, 70, 70, 0.4)";
+    ctx.fillStyle = PKC.drive;
     ctx.fillRect(x + 1.5 * s, ya, 2.2 * s, Math.max(2, yb - ya - 1));
    });
    /* Aktivitäten (Gassi …) als dünner Strich in Tag-Farbe am rechten Spaltenrand, wie in der normalen Wochenansicht
@@ -21879,8 +21946,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     if (nm >= lo && nm < hi) {
      var ny = Y(nm);
      ctx.save();
-     ctx.strokeStyle = "#C2342B";
-     ctx.fillStyle = "#C2342B";
+     ctx.strokeStyle = PKC.now;
+     ctx.fillStyle = PKC.now;
      ctx.lineWidth = 1.4 * s;
      ctx.beginPath();
      ctx.moveTo(x, ny);
@@ -22102,7 +22169,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    var tt = pkFit(ctx, String(n.title || "").trim() || noteName(n), bx - x - 26 * s);
    ctx.restore();
    ppHand(ctx, tt, x + 17 * s, ry + lh - 4.5 * s, 14.5 * s, PAP.ink, bx - x - 22 * s);
-   ctx.fillStyle = "rgba(110, 84, 50, 0.16)";
+   ctx.fillStyle = PKC.track;
    ctx.beginPath();
    if (ctx.roundRect) ctx.roundRect(bx, by - 2.6 * s, bw, 5.2 * s, 2.6 * s); else ctx.rect(bx, by - 2.6 * s, bw, 5.2 * s);
    ctx.fill();
@@ -22262,6 +22329,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (t.width !== W) t.width = W;
   if (t.height !== H) t.height = H;
   var g = t.getContext("2d"), hits = [], kd = PK.key.charAt(0), arg = PK.key.slice(2);
+  g._nacht = pkNight();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = INK_CREAM;
   g.fillRect(0, 0, t.width, t.height);
@@ -22531,7 +22599,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.el.classList.toggle("is-split", split);
   PK.el.style.columnGap = split ? PK.gap + "px" : "";
   PK.el.classList.toggle("is-zoom", PK.zoom > 1.01);
-  var sig = pkSig(key, c) + "|" + PK.f + "|" + PK.spread + "|" + c.w + "x" + c.h + "|" + PK.tplX0 + "," + PK.tplX1 + "|" + pkPaperCol() + "|" + PAP.fonts;
+  var sig = pkSig(key, c) + "|" + PK.f + "|" + PK.spread + "|" + c.w + "x" + c.h + "|" + PK.tplX0 + "," + PK.tplX1 + "|" + pkPaperCol() + "|" + PAP.fonts + (key.charAt(0) === "j" ? "" : "|" + JSON.stringify(S.colors || 0));
   if (sig !== PK.sig || resized || !PK.tpl) {
    pkTplBuild(c);
    PK.sig = sig;
@@ -23127,14 +23195,12 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     rp.lastChild.style.background = PB_TONES[n].paper;
     rp.append(el("span", "pk-lbl pk-lbl0", PB_TONES[n].name));
    });
-   if (S.view === "day" && PK.jr) {
-    rp.append(btn("pk-tone", "", "Nacht: Journal auf dunklem Papier (nochmal antippen = wieder hell)", pkNight(), function() {
-     pkNightSet(!pkNight());
-     pkToolsRender();
-    }));
-    rp.lastChild.style.background = PB_NIGHT.paper;
-    rp.append(el("span", "pk-lbl pk-lbl0", PB_NIGHT.name));
-   }
+   rp.append(btn("pk-tone", "", "Nacht: dunkles Papier (nochmal antippen = wieder hell)", pkNight(), function() {
+    pkNightSet(!pkNight());
+    pkToolsRender();
+   }));
+   rp.lastChild.style.background = PB_NIGHT.paper;
+   rp.append(el("span", "pk-lbl pk-lbl0", PB_NIGHT.name));
    rows.push(rp);
   } else if (PK.fold === "cover") {
    var rc = el("div", "pk-row pk-subrow");
@@ -24415,7 +24481,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     if (st.t !== "m") inkStroke(ctx, st);
    });
    ctx.restore();
-  } else ppSerif(ctx, "Haftnotiz lädt …", X + pd, Y + pd + top + 11 * s, 10 * s, PAP.muted, true);
+  } else ppSerif(ctx, "Haftnotiz lädt …", X + pd, Y + pd + top + 11 * s, 10 * s, "#8A7FA8", true);
   ppSerif(ctx, "vom " + q.d.ds.slice(8, 10) + "." + q.d.ds.slice(5, 7) + ".", X + W - 5 * s, Y + H - 4 * s, 7.5 * s, "rgba(120, 95, 40, 0.75)", true, "right");
   ctx.restore();
   hit({
