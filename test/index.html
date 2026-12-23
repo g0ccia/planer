@@ -2068,6 +2068,16 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .pp-time-bg { position: fixed; inset: 0; z-index: 90; background: var(--scrim); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .pp-time { width: min(340px, 100%); background: var(--surface); color: var(--fg); border-radius: 14px; padding: 16px; box-shadow: 0 8px 30px var(--shadow); display: flex; flex-direction: column; gap: 12px; }
 .pp-time-t { margin: 0; font: 400 15px/1.35 var(--f-serif); }
+.pp-time.is-long { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.pp-time.is-long > * { flex-shrink: 0; }
+.ppt-note .btn { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+.ppt-pw { flex: 1 1 auto; min-width: 0; }
+.ppt-pw .ppick { max-height: min(40vh, 320px); }
+.pp-note { width: min(520px, 100%); }
+.pn-text { font: 400 15px/1.45 var(--f-serif); cursor: text; }
+.pn-text textarea { display: block; width: 100%; box-sizing: border-box; min-height: 110px; max-height: 45vh; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); color: var(--fg); font: 400 16px/1.45 var(--f-serif); resize: none; -webkit-user-select: text; user-select: text; }
+.pn-page { display: block; width: 100%; padding: 0; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: #FFFDFA; }
+.pn-page img { display: block; width: 100%; height: auto; min-height: 48px; }
 .pp-time input { font-size: 20px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); color: var(--fg); }
 .ink-task-hint { margin: -6px 0 0; font-size: 12px; color: var(--fg-soft); }
 .paste-fld { min-height: 120px; max-height: 180px; overflow: hidden; border: 1.5px dashed var(--line-strong); border-radius: 12px; padding: 12px; background: var(--bg); color: var(--fg); font-size: 15px; outline: none; -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
@@ -3793,6 +3803,28 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var v = nextDue(sr), t = today();
   return v && v < t ? t : v;
  }
+ /* Notizen auf Papier an wiederkehrenden Aufgaben und Habits (23.12.2026): gelten nur für das eine Mal, ov[Datum].att = Blätter wie bei attachments.
+    Aufgaben, die „nur das nächste Mal“ zeigen, nehmen sie mit, solange sie offen sind (liegengeblieben oder verschoben). */
+ var OCA = new WeakMap;
+ function occAtt(sr, ds) {
+  if (!sr || !sr.ov) return [];
+  var ks = OCA.get(sr);
+  if (!ks) {
+   ks = Object.keys(sr.ov).filter(function(k) {
+    return sr.ov[k] && Array.isArray(sr.ov[k].att);
+   }).sort();
+   OCA.set(sr, ks);
+  }
+  if (!ks.length) return [];
+  if (ks.indexOf(ds) >= 0) return sr.ov[ds].att;
+  if (!nextOnly(sr)) return [];
+  var k0 = ks.filter(function(k) {
+   return k < ds;
+  }).pop();
+  if (!k0) return [];
+  var h = handledBefore(sr, ds);
+  return h && h >= k0 ? [] : sr.ov[k0].att;
+ }
  function occ(sr, ds) {
   var ov = sr.ov && sr.ov[ds] || {};
   return {
@@ -3810,6 +3842,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    est: sr.est,
    note: ov.note !== undefined ? ov.note : sr.note || "",
    noteOv: ov.note !== undefined,
+   attachments: occAtt(sr, ds),
    done: !!(sr.done && sr.done[ds]),
    order: sr.order || 0,
    paper: !!sr.paper,
@@ -7852,6 +7885,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   S.att = it && !occ && Array.isArray(it.attachments) ? it.attachments.slice() : [];
   S.attOff = occ;
   renderAtt();
+  occInkHint(occ ? it : null);
   $("#f-amount").value = it && typeof it.amount === "number" ? (it.amount > 0 ? "+" : "") + Math.abs(it.amount).toFixed(2).replace(".", ",") : "";
   $("#delBtn").hidden = !it;
   $("#delBtn").textContent = occ ? sr.kind === "ausgabe" ? "Nur dieses Mal streichen" : nextOnly(sr) ? "Diesmal überspringen" : "Nur diesen Tag löschen" : "Löschen";
@@ -8145,6 +8179,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
       note: f.note,
       psym: f.psym || "",
       pname: f.pname || "",
+      attachments: (it.attachments || []).slice(),
       order: nextOrder(f.date),
       done: false,
       createdAt: now,
@@ -8284,6 +8319,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      until: null,
      tags: it.tags,
      note: it.note || "",
+     attachments: (it.attachments || []).slice(),
      order: nextOrder(nd),
      done: false,
      createdAt: now,
@@ -9055,12 +9091,22 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    seen: seen
   };
  }
+ /* Die Auswahl steht im Formular und seit 23.12.2026 auch im Lange-drücken-Fenster auf dem Papier (PP.ui = dessen Teile; pick = gleich speichern) */
+ function ppUi() {
+  return PP.ui || {
+   val: $("#f-parent"),
+   txt: $("#parentTxt"),
+   btn: $("#parentBtn"),
+   box: $("#parentPick")
+  };
+ }
  function setParent(v) {
   var it = v ? S.items.get(v) : null;
   if (!it || PP.excl.has(v)) v = "", it = null;
   PP.cur = v;
-  $("#f-parent").value = v;
-  var t = $("#parentTxt");
+  var ui = ppUi();
+  ui.val.value = v;
+  var t = ui.txt;
   t.replaceChildren();
   t.classList.toggle("none", !it);
   if (!it) {
@@ -9080,8 +9126,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   });
  }
  function renderParentPick(scrollTo) {
-  var box = $("#parentPick"), st = box.scrollTop;
-  $("#parentBtn").setAttribute("aria-expanded", PP.open ? "true" : "false");
+  var ui = ppUi(), box = ui.box, st = box.scrollTop;
+  ui.btn.setAttribute("aria-expanded", PP.open ? "true" : "false");
   box.hidden = !PP.open;
   box.replaceChildren();
   if (!PP.open) return;
@@ -9114,6 +9160,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     setParent(val);
     PP.open = false;
     renderParentPick();
+    if (ui.pick) ui.pick(PP.cur);
    });
    r.append(pk);
    box.append(r);
@@ -9145,7 +9192,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }
   renderParentPick(PP.open);
  }
- function fillParent(selfId, cur) {
+ function fillParent(selfId, cur, ui) {
+  PP.ui = ui || null;
   var excl = selfId ? descendants(selfId) : new Set;
   if (selfId) excl.add(selfId);
   PP.excl = excl;
@@ -15456,6 +15504,11 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      p: s.p.slice()
     };
     if (s.t) o.t = String(s.t);
+    /* Pinsel-Breiten, Effekt-Tinte und Drehung nicht verlieren, wenn eine Seite zum Weiterschreiben geöffnet wird (23.12.2026) */
+    if (Array.isArray(s.w)) o.w = s.w.slice();
+    if (s.x) o.x = s.x;
+    if (s.ra) o.ra = s.ra;
+    if (s.hn) o.hn = s.hn;
     return o;
    })
   };
@@ -16996,6 +17049,11 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      ty1 = Math.max(ty1, s.p[tj + 1]);
     }
     var th = tx1 - tx0 < 4 / INK.k && ty1 - ty0 < 4 / INK.k ? ppHitAt([ s.p[0], s.p[1] ], INK.paper.hits) : null;
+    if (th && th.tnote) {
+     inkDraw();
+     ppNoteDialog(th.tnote, INK.paper.ds);
+     return;
+    }
     if (th && th.toggle) {
      inkDraw();
      ppInkToggle(th.toggle);
@@ -18696,21 +18754,24 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  function ppTodo(ctx, t, ds, x, y, w, s, hit, small) {
   /* small = auf die Zeitleiste gezogen (13.12.2026, ihre Idee: „Symbole kleiner + ToDo? – oder variabel, wenn es nach links verschoben wird“) */
   var z = (small ? .74 : 1) * (PAP.tk || 1), fs = 18 * s * z, lh = 15.5 * s * z, bs = 11 * s * z, col = ppTagInk(t.tags), hd = ppHwData(t), lines = [], tw = 0, hk = 1, hh = 0;
+  /* Mit Notiz (23.12.2026): kleines Blatt hinter der Schrift, antippen = Notiz ansehen; nw = Platz dafür */
+  var note = ppHasNote(t), nw = note ? 15 * s * z : 0, nx = 0, ny = 0, nTop = 0;
   if (hd) {
    /* Handschrift-Aufgabe (13.12.2026, ihre Idee: „Lasso Text zu Aufgabe – vielleicht einfach nur ein Kästchen davor dran, dass man abhaken kann?“):
       ihre eigene Schrift mit Kästchen statt Druckschrift, höchstens so breit wie die Spalte.
       Immer etwa gleich groß (14.12.2026, ihre Frage: „kann es dann immer ungefähr die gleiche Größe haben egal wie groß oder klein ich schreibe?“):
       gemessen am Mittelband der Schrift (seit 19.12.2026, vorher Median der Strichhöhen) statt am ganzen eingekreisten Kasten – so bleiben auch zwei Zeilen lesbar. */
-   hk = ppHwFit(hd, w - bs - 9 * s, s, small);
+   hk = ppHwFit(hd, w - bs - 9 * s - nw, s, small);
    tw = hd.w * hk;
    hh = hd.h * hk;
   } else {
    var txt = (t.start ? t.start + " " : "") + (label(t) || "Aufgabe") + (t.date && t.date < ds ? " (seit " + shortDate(t.date) + ")" : "");
    ctx.save();
    ctx.font = ppHandFont(fs);
-   lines = ppWrap(ctx, txt, Math.max(40 * s, w - bs - 9 * s), 2);
+   lines = ppWrap(ctx, txt, Math.max(40 * s, w - bs - 9 * s - nw), 2);
    lines.forEach(function(l) {
     tw = Math.max(tw, ctx.measureText(l).width);
+    nx = ctx.measureText(l).width;
    });
    ctx.restore();
   }
@@ -18768,11 +18829,23 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     ctx.restore();
    }
   });
+  if (note) {
+   if (hd) {
+    nx = hx + tw + 4 * s;
+    ny = hy + hh / 2;
+    nTop = y;
+   } else {
+    nx = hx + nx + 6 * s;
+    ny = y + lines.length * lh - .5 * s - fs * .24;
+    nTop = y + (lines.length - 1) * lh;
+   }
+   ppNoteIcon(ctx, nx, ny, s * z, col, t.done ? .55 : 1);
+  }
   /* Trefferfeld nur so breit wie die Schrift (06.12.2026, 22:22, ihre Meldung: „Die Felder zum Verschieben … sind zu lang“) */
   hit({
    x: x - 4 * s,
    y: y,
-   w: bs + 8 * s + tw + 10 * s,
+   w: bs + 8 * s + tw + (note ? 2 : 10) * s,
    h: rowH,
    gx: x + bs + 8 * s + fs * 1.15,
    toggle: t.id,
@@ -18780,7 +18853,44 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ax: x,
    ay: y
   });
+  if (note) hit({
+   x: nx - 4 * s,
+   y: nTop,
+   w: 22 * s,
+   h: y + rowH - nTop,
+   tnote: t.id
+  });
   return rowH;
+ }
+ /* Kleines Blatt mit Eselsohr und Zeilen: Hier hängt eine Notiz dran (x = linke Kante, cy = Mitte) */
+ function ppNoteIcon(ctx, x, cy, s, col, alpha) {
+  var w = 8.5 * s, h = 11 * s, y = cy - h / 2, e = 3 * s;
+  ctx.save();
+  if (alpha != null) ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w - e, y);
+  ctx.lineTo(x + w, y + e);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
+  ctx.fillStyle = "#FFFDFA";
+  ctx.fill();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1 * s;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+  ctx.lineWidth = .8 * s;
+  ctx.beginPath();
+  ctx.moveTo(x + w - e, y);
+  ctx.lineTo(x + w - e, y + e);
+  ctx.lineTo(x + w, y + e);
+  [ .5, .75 ].forEach(function(q) {
+   ctx.moveTo(x + 2 * s, y + h * q);
+   ctx.lineTo(x + w - 2 * s, y + h * q);
+  });
+  ctx.stroke();
+  ctx.restore();
  }
  /* Größe einer eingekreisten Schrift = Höhe des Mittelbands (x-Höhe: wo a, e, n, o liegen). Gemerkt je Daten; null, wenn kaum Schrift da ist.
     Vorher der Median der Strichhöhen (14.12.) – der schwankte je nach Schreibweise: Querstriche (E, t, Unterstreichen) machten ihn klein,
@@ -19006,6 +19116,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ctx.fillText(String(hb.title || "?").replace(/\s+/g, "").slice(0, 3), cx, cy + s * z);
   }
   ctx.restore();
+  /* Habit mit einer Notiz auf Papier für diesen Tag: kleines Blatt am Kreis (ansehen über lange drücken) */
+  if (ppNotePages(hb).length) ppNoteIcon(ctx, cx + r * .62, cy - r * .8, s * z * .85, col);
   var nm = String(hb.pname || hb.title || "").trim(), ncol = hb.done ? PAP.ink : "#6E7391";
   if (small) {
    var nfs = 12.5 * s, nw = 0;
@@ -19200,6 +19312,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     note: it.note || "",
     psym: it.psym || "",
     pname: it.pname || "",
+    attachments: (it.attachments || []).slice(),
     order: nextOrder(nd),
     done: false,
     createdAt: now,
@@ -19264,10 +19377,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (!it) return;
   var old = $("#ppTime");
   if (old) old.remove();
-  var bg = el("div", "pp-time-bg"), box = el("div", "pp-time");
+  var bg = el("div", "pp-time-bg"), box = el("div", "pp-time is-long");
   bg.id = "ppTime";
   bg.setAttribute("role", "dialog");
-  bg.setAttribute("aria-label", "Uhrzeit oder Tag ändern");
+  bg.setAttribute("aria-label", "Notiz, Uhrzeit oder Tag ändern");
   box.append(el("p", "pp-time-t", label(it) || "Eintrag"));
   var close = function() {
    bg.remove();
@@ -19288,6 +19401,17 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return x;
   };
   var nm = label(it) || "Eintrag";
+  /* Notiz an der Aufgabe (23.12.2026, ihr Wunsch: „Im Papierplaner würde ich gerne auch bei Aufgaben Notizen schreiben können, also auch auf Papier“) */
+  var rn = el("div", "ppt-row ppt-note"), hasN = ppHasNote(it);
+  rn.append(el("span", null, "Notiz"), btn("btn", "✍️ Auf Papier", function() {
+   if (!ppNoteInkOk()) return;
+   close();
+   ppNoteInk(id, ds, null, after);
+  }), btn("btn", hasN ? "Ansehen" : "Tippen", function() {
+   close();
+   ppNoteDialog(id, ds, after, !hasN);
+  }));
+  box.append(rn);
   var r1 = el("div", "ppt-row"), tin = el("input");
   tin.type = "time";
   tin.step = 300;
@@ -19327,6 +19451,44 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    });
    rk.append(el("span", null, "Art"), kp);
    box.append(rk);
+  }
+  /* Gehört zu (23.12.2026, ihr Wunsch: „die Aufgabe an andere Notizen hängen wie in der anderen Ansicht“): dieselbe Auswahl wie im Formular,
+     wird sofort gespeichert; wie dort nur bei Einzel-Einträgen */
+  if (!it.isOcc) {
+   var rp = el("div", "ppt-tags"), pw = el("div", "ppt-pw"), pb = el("button", "pp-btn"), ptx = el("span", "pp-txt"), ppk = el("div", "ppick");
+   pb.type = "button";
+   pb.setAttribute("aria-label", "Gehört zu: Notiz auswählen");
+   pb.append(ptx);
+   pb.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+   ppk.setAttribute("role", "tree");
+   ppk.setAttribute("aria-label", "Gehört zu auswählen");
+   ppk.hidden = true;
+   pw.append(pb, ppk);
+   var par0 = it.parent && S.items.has(it.parent) ? it.parent : "";
+   fillParent(id, par0, {
+    val: {},
+    txt: ptx,
+    btn: pb,
+    box: ppk,
+    pick: function(v) {
+     if (v === par0) return;
+     var was = par0;
+     par0 = v;
+     S.db.doc("items/" + id).update({
+      parent: v || null,
+      updatedAt: isoNow()
+     }).then(function() {
+      if (after) after();
+     }).catch(function(e) {
+      par0 = was;
+      if (bg.isConnected) setParent(was);
+      toast(errText(e));
+     });
+    }
+   });
+   pb.addEventListener("click", toggleParentPick);
+   rp.append(el("span", null, "Gehört zu"), pw);
+   box.append(rp);
   }
   /* Tags = Farbe (14.12.2026, ihr Wunsch: Handschrift-Aufgaben in die Farben der Tags). Antippen = dieser Tag kommt nach vorn und gibt die Farbe,
      ein gesetzter Tag nochmal angetippt = weg. Bei Wiederholungen gilt es für die ganze Serie (wie im Formular). */
@@ -19399,16 +19561,264 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    run(ppSetOff(id, ds, true), nm + " steht heute nur in der Tagesansicht. Zurück aufs Papier: im Eintrag den Haken setzen.");
   }));
   var r3 = el("div", "pp-time-b");
-  r3.append(btn("btn", "Abbrechen", close));
+  r3.append(btn("btn", "Schließen", close));
   box.append(r3);
   bg.append(box);
+  ppBgClose(bg, close);
+  document.body.append(bg);
+ }
+ /* Daneben tippen oder Escape schließt – aber nur, wenn die Berührung auch daneben begonnen hat (nicht das Loslassen nach dem Öffnen) */
+ function ppBgClose(bg, close) {
+  var dn = false;
+  bg.addEventListener("pointerdown", function(e) {
+   dn = e.target === bg;
+  });
   bg.addEventListener("click", function(e) {
-   if (e.target === bg) close();
+   if (e.target === bg && dn) close();
   });
   bg.addEventListener("keydown", function(e) {
-   if (e.key === "Escape") close();
+   if (e.key !== "Escape") return;
+   e.stopPropagation();
+   close();
   });
+ }
+ /* ---------- Notizen an Aufgaben auf dem Papier (23.12.2026) ----------
+    Dieselben Daten wie im Formular: getippter Text = note, Blätter = Anhänge mit ink (weiterschreiben geht in beiden Ansichten).
+    Bei Wiederholungen gilt der Text für alle Male (wie im Formular), Blätter nur für dieses Mal (ov[Datum].att, s. occAtt).
+    Die Abtipp-Bitte an Claude und das Bild einer Handschrift-Aufgabe zählen nicht als Notiz. */
+ var PP_HWASK = /^Claude: bitte die Handschrift[^\n]*\n*/;
+ function ppNotePages(it) {
+  return (Array.isArray(it && it.attachments) ? it.attachments : []).filter(function(a) {
+   return a && a.ink;
+  });
+ }
+ function ppNoteText(it) {
+  return String(it && it.note || "").replace(PP_HWASK, "").trim();
+ }
+ function ppNoteFiles(it) {
+  return (Array.isArray(it && it.attachments) ? it.attachments : []).filter(function(a) {
+   return a && !a.ink && !/^(Aufgabe|Termin|Habit)-Handschrift\.png$/.test(a.name || "");
+  });
+ }
+ function ppHasNote(it) {
+  return !!(ppNoteText(it) || ppNotePages(it).length || ppNoteFiles(it).length);
+ }
+ function ppSetNote(id, text) {
+  var it = getEntry(id);
+  if (!it || !S.db) return Promise.reject(new Error("weg"));
+  var u = {
+   updatedAt: isoNow()
+  };
+  if (it.isOcc && it.noteOv) {
+   u.ov = {};
+   u.ov[it.date] = {
+    note: text
+   };
+  } else u.note = text;
+  return S.db.doc(it.isOcc ? "series/" + it.sid : "items/" + id).update(u);
+ }
+ /* Blätter speichern: olds (beim Öffnen geladene) durch list ersetzen, alles andere am Eintrag bleibt */
+ function ppSetPages(id, olds, list) {
+  var it = getEntry(id);
+  if (!it || !S.db) return Promise.reject(new Error("weg"));
+  var ids = olds.map(function(a) {
+   return a.id;
+  }), cur = (it.attachments || []).slice(), pos = cur.findIndex(function(a) {
+   return a && ids.indexOf(a.id) >= 0;
+  });
+  cur = cur.filter(function(a) {
+   return !(a && ids.indexOf(a.id) >= 0);
+  });
+  if (pos < 0 || pos > cur.length) pos = cur.length;
+  cur.splice.apply(cur, [ pos, 0 ].concat(list || []));
+  var u = {
+   updatedAt: isoNow()
+  };
+  if (it.isOcc) {
+   u.ov = {};
+   u.ov[it.date] = {
+    att: cur
+   };
+  } else u.attachments = cur;
+  return S.db.doc(it.isOcc ? "series/" + it.sid : "items/" + id).update(u);
+ }
+ function ppNoteInkOk() {
+  if (INK) {
+   toast("Tippe erst oben auf „Fertig“, dann kannst du die Notiz auf Papier schreiben.");
+   inkMsg("Tippe erst oben auf „Fertig“, dann kannst du die Notiz auf Papier schreiben.");
+   return false;
+  }
+  if (!S.assets) {
+   toast("Handschrift lässt sich gerade nicht speichern. Lade die Seite neu.");
+   return false;
+  }
+  return true;
+ }
+ /* Notiz mit dem Stift: neues Blatt (die Aufgabe steht oben drauf) bzw. weiterschreiben auf dem Blatt at (sonst dem letzten) */
+ function ppNoteInk(id, ds, at, after) {
+  var it = getEntry(id);
+  if (!it || !ppNoteInkOk()) return;
+  var set = ppNotePages(it), nm = label(it) || "Aufgabe";
+  var done = function(olds) {
+   return function(list) {
+    var n = 0;
+    (function go() {
+     ppSetPages(id, olds, list).then(function() {
+      toast(list && list.length ? "Notiz gespeichert. Das kleine Blatt an „" + shorten(nm, 30) + "“ zeigt sie dir." : "Die Notiz auf Papier ist weg.");
+      if (after) after();
+     }).catch(function(e) {
+      /* kurz ohne Netz: noch zweimal versuchen, damit nichts verloren geht */
+      if (++n < 3) setTimeout(go, 2500 * n); else toast(errText(e));
+     });
+    })();
+   };
+  };
+  if (!set.length) {
+   var ttl = String(it.title || "").trim();
+   openInk(null, 0, done([]), null, {
+    prompt: (ttl && ttl !== "Handschrift" ? "Zu: " + nm : "Notiz zur Aufgabe") + " · " + shortDate(ds || it.date || today())
+   });
+   return;
+  }
+  toast("Öffnet deine Notiz …");
+  Promise.all(set.map(function(x) {
+   return blobGet(x.ink).then(function(r) {
+    if (!r.ok) throw new Error("http");
+    return r.json();
+   }).then(function(d) {
+    return d && d.w > 0 && Array.isArray(d.strokes) ? {
+     att: x,
+     data: d
+    } : null;
+   }).catch(function() {
+    return null;
+   });
+  })).then(function(res) {
+   if (INK) return;
+   res = res.filter(Boolean);
+   var start = at ? res.findIndex(function(r) {
+    return r.att.id === at.id;
+   }) : res.length - 1;
+   if (start < 0) {
+    toast("Deine Notiz ließ sich gerade nicht laden. Versuch es gleich nochmal.");
+    return;
+   }
+   $("#toast").hidden = true;
+   openInk(res, start, done(res.map(function(r) {
+    return r.att;
+   })), null);
+  });
+ }
+ /* Notiz ansehen: getippter Text (antippen = ändern), Blätter (antippen = weiterschreiben), andere Anhänge */
+ function ppNoteDialog(id, ds, after, edit) {
+  var it = getEntry(id);
+  if (!it) return;
+  var old = $("#ppTime");
+  if (old) old.remove();
+  var bg = el("div", "pp-time-bg"), box = el("div", "pp-time is-long pp-note"), orig = ppNoteText(it), pages = ppNotePages(it), files = ppNoteFiles(it), ta = null;
+  bg.id = "ppTime";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-label", "Notiz");
+  var commit = function() {
+   if (!ta) return;
+   var v = ta.value.trim();
+   ta = null;
+   if (v === orig) return;
+   ppSetNote(id, v).then(function() {
+    if (after) after();
+   }).catch(function(e) {
+    toast(errText(e));
+   });
+  };
+  var close = function() {
+   commit();
+   bg.remove();
+  };
+  var btn = function(cls, text, fn) {
+   var x = el("button", cls, text);
+   x.type = "button";
+   x.addEventListener("click", fn);
+   return x;
+  };
+  box.append(el("p", "pp-time-t", "📝 " + (label(it) || "Aufgabe")));
+  if (it.isOcc) box.append(el("p", "ink-task-hint", "Getippter Text gilt für alle Male, Blätter nur für dieses Mal."));
+  var tx = el("div", "pn-text"), tb = null;
+  var write = function() {
+   if (ta) return;
+   ta = el("textarea");
+   ta.value = orig;
+   ta.placeholder = "Notiz tippen …";
+   ta.setAttribute("aria-label", "Notiz");
+   var grow = function() {
+    if (!ta) return;
+    ta.style.height = "auto";
+    ta.style.height = Math.max(110, ta.scrollHeight + 2) + "px";
+   };
+   ta.addEventListener("input", grow);
+   tx.replaceChildren(ta);
+   tx.hidden = false;
+   bg.classList.add("paste-bg");
+   if (tb) tb.remove();
+   if (bg.isConnected) {
+    grow();
+    ta.focus();
+   }
+  };
+  if (orig) tx.append(mdRender(orig)); else tx.hidden = true;
+  tx.addEventListener("click", function(e) {
+   if (!ta && !mdClick(e)) write();
+  });
+  box.append(tx);
+  pages.forEach(function(a, i) {
+   var b = btn("pn-page", null, function() {
+    if (!ppNoteInkOk()) return;
+    close();
+    ppNoteInk(id, ds, a, after);
+   }), im = el("img");
+   im.src = blobUrl(a.id);
+   im.alt = "Notiz auf Papier, Seite " + (i + 1);
+   b.setAttribute("aria-label", "Auf Seite " + (i + 1) + " weiterschreiben");
+   b.append(im);
+   box.append(b);
+  });
+  if (files.length) {
+   var ps = photoStrip({
+    id: it.id,
+    attachments: files
+   });
+   if (ps) {
+    ps.addEventListener("click", function(e) {
+     if (e.target !== ps) close();
+    }, true);
+    box.append(ps);
+   }
+  }
+  var r3 = el("div", "pp-time-b");
+  tb = btn("btn", orig ? "Text ändern" : "Tippen", write);
+  r3.append(tb, btn("btn", pages.length ? "✍️ Weiterschreiben" : "✍️ Auf Papier", function() {
+   if (!ppNoteInkOk()) return;
+   close();
+   ppNoteInk(id, ds, null, after);
+  }), btn("btn primary", "Fertig", close));
+  box.append(r3);
+  if (edit) write();
+  bg.append(box);
+  ppBgClose(bg, close);
   document.body.append(bg);
+  if (ta) ta.focus();
+ }
+ /* Im Formular einer Wiederholung (dort gibt es keine Anhänge): Blätter dieses Mals öffnen */
+ function occInkHint(it) {
+  var b = $("#occInk"), pg = ppNotePages(it);
+  if (b) b.remove();
+  if (!pg.length) return;
+  b = el("button", "talk-hint", "✍️ Deine Notiz auf Papier öffnen");
+  b.type = "button";
+  b.id = "occInk";
+  b.addEventListener("click", function() {
+   ppNoteInk(it.id, it.date, pg[0]);
+  });
+  $("#attRow").parentNode.insertBefore(b, $("#attRow"));
  }
  function ppInkToggle(id) {
   toggle(id);
@@ -19464,7 +19874,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    pkHnBg(g, strokes, sz.w, true);
   }, "creme");
   PAP.hits = hits;
-  hint.textContent = c && c.err ? "Deine Seite ließ sich nicht laden. Tippe aufs Papier, um es nochmal zu versuchen." : doc && !data ? "Lädt deine Seite …" : doc ? "" : "Mit dem Stift aufs Papier tippen (oder eine freie Stelle antippen) = schreiben. Kästchen und Habit-Symbole antippen = abhaken, lange drücken = Uhrzeit, anderer Tag oder vom Papier nehmen.";
+  hint.textContent = c && c.err ? "Deine Seite ließ sich nicht laden. Tippe aufs Papier, um es nochmal zu versuchen." : doc && !data ? "Lädt deine Seite …" : doc ? "" : "Mit dem Stift aufs Papier tippen (oder eine freie Stelle antippen) = schreiben. Kästchen und Habit-Symbole antippen = abhaken, lange drücken = Notiz, Uhrzeit, anderer Tag und mehr.";
  }
  function openPaperInk(ds) {
   if (INK || !S.db) return;
@@ -19633,9 +20043,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    st.lp = setTimeout(function() {
     if (st !== me || !PAP.view) return;
     var h0 = ppHitAt(me.p);
-    if (h0 && h0.toggle) {
+    if (h0 && (h0.toggle || h0.tnote)) {
      st = null;
-     ppTimeDialog(h0.toggle, PAP.view.ds);
+     ppTimeDialog(h0.toggle || h0.tnote, PAP.view.ds);
     }
    }, 550);
   });
@@ -19653,7 +20063,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    if (!s0 || s0.id !== e.pointerId || !PAP.view || INK) return;
    if (Math.abs(e.clientX - s0.x) > 8 || Math.abs(e.clientY - s0.y) > 8 || Date.now() - s0.t > 700) return;
    var h = ppHitAt(pt(e));
-   if (h && h.toggle) toggle(h.toggle); else if (h && h.open) openSheet(h.open); else openPaperInk(PAP.view.ds);
+   if (h && h.tnote) ppNoteDialog(h.tnote, PAP.view.ds); else if (h && h.toggle) toggle(h.toggle); else if (h && h.open) openSheet(h.open); else openPaperInk(PAP.view.ds);
   });
   cv.addEventListener("contextmenu", function(e) {
    e.preventDefault();
@@ -22248,6 +22658,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (PK.dirtyKey) pkSave(true);
  }
  function pkGo(h) {
+  if (h.tnote) {
+   ppNoteDialog(h.tnote, PK.key.slice(2));
+   return;
+  }
   if (h.note) {
    openNote(h.note);
    return;
@@ -25416,7 +25830,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      solange der Stift schreibt oder gerade über dem Display schwebt (< 0,7 s), lösen Finger/Handballen außerhalb der Buchseite nichts aus
      (kein Antippen, kein Scrollen). Die Knöpfe des Buchs selbst bleiben bedienbar. */
   var penNear = function() {
-   return pkShown() && PK.writing && Date.now() - Math.max(PK.lastPen || 0, PK.lastHover || 0) < 700;
+   return pkShown() && !INK && PK.writing && Date.now() - Math.max(PK.lastPen || 0, PK.lastHover || 0) < 700;
   };
   document.addEventListener("pointermove", function(e) {
    if (e.pointerType !== "pen") return;
@@ -25500,9 +25914,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    tp.lp = setTimeout(function() {
     if (PK.tap !== tp && PK.scroll !== tp) return;
     var h = ppHitAt(tp.p, PK.hits);
-    if (h && h.toggle) {
+    if (h && (h.toggle || h.tnote)) {
      tp.done = true;
-     ppTimeDialog(h.toggle, PK.key.slice(2));
+     ppTimeDialog(h.toggle || h.tnote, PK.key.slice(2));
     } else if (!h && !tp.moved) {
      /* Lange drücken auf eine freie Stelle der Zeitleiste = neuer Termin zu dieser Uhrzeit (20.12.2026, ihre Frage: „Wie könnte es mit
         Terminen funktionieren? Auch mit lange drücken auf die Zeitleiste?“) */
@@ -26001,7 +26415,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    if (PK.lasso) {
     var poly = PK.lasso;
     PK.lasso = null;
+    var ln = poly.length < 8 && PK.key.charAt(0) === "d" ? ppHitAt(poly, PK.hits) : null;
     pkLassoEnd(poly);
+    if (ln && ln.tnote) pkGo(ln);
     pkFabSync();
     pkToolsRender();
     return;
@@ -26041,6 +26457,13 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      /* Kurzer Stift-Tipp aufs Lesezeichen = Lesezeichen (kein Punkt) */
      pkDraw();
      pkBmTap(th.bm);
+     if (PK.later) renderPk(); else pkFabSync();
+     return;
+    }
+    if (th && th.tnote) {
+     /* Kurzer Stift-Tipp aufs kleine Blatt = Notiz der Aufgabe */
+     pkDraw();
+     pkGo(th);
      if (PK.later) renderPk(); else pkFabSync();
      return;
     }
