@@ -2238,11 +2238,22 @@ html.pb.es .page .head-title h1, html.pb.es .page .head-title #dt, html.pb.es .p
   font-family: var(--f-es); font-weight: 400; letter-spacing: 0; text-transform: none;
 }
 html.pb.es .page .head-title #dt { font-size: 15px; line-height: 1.2; }
-html.pb.es .page .viewsw button:not(#vHaft) { font-size: 13px; line-height: 17px; padding: 3px 12px 4px 14px; }
-html.pb.es .hm-today { font-size: 13px; }
+/* Umschalter schmaler (24.12.2026, 23:45, ihr Wunsch: „Können wir oben die Leiste rechts bisschen kleiner machen? … damit es auf die rechte Seite passt …
+   Die Zwischenräume bei der Schrift könnten auch kleiner sein“): einzelne Buchstaben statt der weit geschriebenen ganzen Wörter (calt aus), weniger Rand */
+html.pb.es .page .viewsw { gap: 0; }
+html.pb.es .page .viewsw button:not(#vHaft) { font-size: 12.5px; line-height: 17px; padding: 3px 8px 4px 9px; font-feature-settings: "calt" 0; letter-spacing: -0.2px; }
+html.pb.es .hm-today { font-size: 12.5px; font-feature-settings: "calt" 0; letter-spacing: -0.2px; }
 html.pb.es .head.mini .head-title, html.pb.es .head.mini #dt { overflow: visible; }
 html.pb.es .page .head.mini .head-title h1, html.pb.es .page .head.mini .head-title #dt { font-size: 18px; line-height: 19px; }
 html.pb.es .head.mini .head-title { gap: 11px; }
+/* Aufgeklappt (Klasse hm-two, --hm-gut = Bund, s. hmTwo): Datum, Glas & Co. und Rückgängig bleiben auf der linken Seite, Umschalter, Stift und Menü auf der
+   rechten. Rückgängig steht größer links am Bund (24.12.2026, ihr Vorschlag: „auch auf die linke Seite oder so“) */
+html.hm.pb.hm-two .page > .head.mini > .head-row { flex: 0 0 calc(var(--hm-gut) - var(--pl) - 14px); }
+html.hm.pb.hm-two .page > .head.mini > .subrow { flex: 1 1 0; min-width: 0; justify-content: flex-end; }
+.head.mini > .head-row > .pk-ub { position: relative; right: auto; bottom: auto; flex: none; margin: -1px 0 -1px auto; width: 52px; height: 34px; border-radius: 17px; box-shadow: none; translate: none !important; }
+.head.mini > .head-row > .pk-ub svg { width: 22px; height: 22px; }
+html.pk-nacht .head.mini > .head-row > .pk-ub { background: var(--surface); border-color: var(--line-strong); color: var(--fg); }
+.head.mini > .head-row > .pk-ub::after { content: ""; position: absolute; inset: -8px -10px -6px -4px; }
 html.pb.es .menu button { font-family: var(--f-es); font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 16px; }
 /* Seite fest bzw. ganze Blätter (19.12.2026, 18:53, s. pkSnapSync): kein Gummiband, Safari scrollt nicht selbst */
 html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
@@ -2261,10 +2272,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   .head.mini .head-title[data-short] > * { display: none !important; }
   .head.mini .head-title[data-short]::after { content: attr(data-short); font: 600 15px/1.2 var(--f-serif); color: var(--fg); white-space: nowrap; }
   html.pb.es .head.mini .head-title[data-short]::after { font: 400 15.5px/19px var(--f-es); }
-  html.pb.es .page .head.mini .viewsw button:not(#vHaft) { font-size: 10.5px; line-height: 16px; padding: 3px 5px 3px 7px; }
+  html.pb.es .page .head.mini .viewsw button:not(#vHaft) { font-size: 10.5px; line-height: 16px; padding: 3px 4px 3px 5px; }
   html.pb.es .hm-today { font-size: 10.5px; }
   /* mit „Heute“-Knopf wird es eng: Umschalter etwas kleiner, damit das Datum ganz zu sehen ist */
-  html.pb.es .page .head.mini:has(#hmToday:not([hidden])) .viewsw button:not(#vHaft) { font-size: 9.5px; padding: 3px 2px 3px 5px; }
+  html.pb.es .page .head.mini:has(#hmToday:not([hidden])) .viewsw button:not(#vHaft) { font-size: 9.5px; padding: 3px 2px 3px 3px; }
 }
 </style>
 </head>
@@ -5072,14 +5083,31 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (on) {
    if (mb.parentNode !== slot) slot.append(mb);
    if (typeof PK !== "undefined" && PK.fab) {
-    if (PK.ub.parentNode !== slot || PK.fab.parentNode !== slot) slot.insertBefore(PK.ub, mb), slot.insertBefore(PK.fab, mb);
+    if (PK.fab.parentNode !== slot) slot.insertBefore(PK.ub, mb), slot.insertBefore(PK.fab, mb);
     PK.fab.style.translate = PK.ub.style.translate = "";
    }
   } else {
    if (dock && mb.parentNode !== dock) dock.append(mb);
    if (typeof PK !== "undefined" && PK.fab && PK.fab.parentNode === slot) document.body.append(PK.ub, PK.fab);
   }
+  hmTwo();
   hmBarB();
+ }
+ /* Aufgeklappt im Buch: Kopfzeile am Bund geteilt, Rückgängig groß auf der linken Seite; sonst (zugeklappt) wie bisher neben dem Stift.
+    Bund-Stelle nur ungezoomt übernehmen, gezoomt bleibt die Kopfzeile, wie sie ist. */
+ function hmTwo() {
+  var de = document.documentElement;
+  if (typeof PK === "undefined" || !PK.ub) return;
+  var g = PK.gut, wide = HEADMINI.on && window.innerWidth >= 900 && pkShown();
+  if (wide && g && !g.hidden && g.isConnected && !(PK.zoom > 1.01)) PK.gutX = parseFloat(g.style.left) || 0;
+  var two = wide && PK.gutX > 300;
+  if (two && de.style.getPropertyValue("--hm-gut") !== PK.gutX + "px") de.style.setProperty("--hm-gut", PK.gutX + "px");
+  de.classList.toggle("hm-two", two);
+  if (!HEADMINI.on) return;
+  var slot = $("#hmActs"), row = document.querySelector(".page > .head > .head-row"), to = two ? row : slot;
+  if (!to || PK.ub.parentNode === to) return;
+  if (two) row.append(PK.ub); else slot.insertBefore(PK.ub, PK.fab.parentNode === slot ? PK.fab : null);
+  PK.ub.style.translate = "";
  }
  /* Unterkante der Mini-Kopfzeile – dort hängen die Stift-Werkzeuge; Höhe für den Abstand der Seite unter der festen Kopfzeile im Buch */
  /* Rundung der Papier-Ecken (24.12.2026): am iPhone Duo (Safari meldet immer die Maße des Außendisplays, 466 × 678) folgt sie den Ecken des
@@ -22877,6 +22905,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (on && (gx < 16 || gx > pg.offsetWidth - 16)) on = false;
   g.hidden = !on;
   if (on) g.style.left = gx + "px";
+  hmTwo();
  }
  /* Bund in Bildschirm-Koordinaten: zwei Blätter → Mitte der Lücke, sonst Bund-Stelle im Canvas */
  function pkSpineX() {
@@ -26074,7 +26103,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   var barsSet = function(dy) {
    document.querySelectorAll(BARS).forEach(function(el) {
-    if (el.closest(".hm-acts") || el.matches(".pk-send.is-top, .pk-send.is-ztop") || typeof HEADMINI !== "undefined" && HEADMINI.on && el.classList.contains("pk-tools")) {
+    if (el.closest(".hm-acts, .head-row") || el.matches(".pk-send.is-top, .pk-send.is-ztop") || typeof HEADMINI !== "undefined" && HEADMINI.on && el.classList.contains("pk-tools")) {
      if (el.style.translate) el.style.translate = "";
      return;
     }
