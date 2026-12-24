@@ -2232,6 +2232,18 @@ html.hm.pb.pk-sc .page:not(.pk-hc) > .head.mini::before {
   clip-path: polygon(0 -1px, calc(100% + 12px) -1px, calc(100% + 12px) calc(var(--hr) + 1px), calc(100% - 5px) calc(var(--hr) + 1px), calc(100% - 5px) var(--hm-h, 47px), 5px var(--hm-h, 47px), 5px calc(var(--hr) + 1px), 0 calc(var(--hr) + 1px));
 }
 html.hm.pb.pk-sc .page:not(.pk-hc) > .head.mini::before { box-shadow: inset 16px 0 14px -12px rgba(60, 40, 20, 0.28), var(--pb-kanten); }
+/* Eigene Schrift (24.12.2026, s. ES): im Papierbuch auch Datum, Umschalter und Menü */
+html.pb.es { --f-es: "Eigene Schrift", Lora, Georgia, serif; }
+html.pb.es .page .head-title h1, html.pb.es .page .head-title #dt, html.pb.es .page .viewsw button:not(#vHaft), html.pb.es .hm-today {
+  font-family: var(--f-es); font-weight: 400; letter-spacing: 0; text-transform: none;
+}
+html.pb.es .page .head-title #dt { font-size: 15px; line-height: 1.2; }
+html.pb.es .page .viewsw button:not(#vHaft) { font-size: 13px; line-height: 17px; padding: 3px 12px 4px 14px; }
+html.pb.es .hm-today { font-size: 13px; }
+html.pb.es .head.mini .head-title, html.pb.es .head.mini #dt { overflow: visible; }
+html.pb.es .page .head.mini .head-title h1, html.pb.es .page .head.mini .head-title #dt { font-size: 18px; line-height: 19px; }
+html.pb.es .head.mini .head-title { gap: 11px; }
+html.pb.es .menu button { font-family: var(--f-es); font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 16px; }
 /* Seite fest bzw. ganze Blätter (19.12.2026, 18:53, s. pkSnapSync): kein Gummiband, Safari scrollt nicht selbst */
 html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
 /* Mini-Kopfzeile bleibt einzeilig (sonst rutscht die Seite beim Schreiben nach unten); nur eine Fehlermeldung bekommt eine eigene Zeile */
@@ -2248,6 +2260,11 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   /* schmal: kurzes Datum („So 20.12.“), damit es neben den Knöpfen ganz zu sehen ist */
   .head.mini .head-title[data-short] > * { display: none !important; }
   .head.mini .head-title[data-short]::after { content: attr(data-short); font: 600 15px/1.2 var(--f-serif); color: var(--fg); white-space: nowrap; }
+  html.pb.es .head.mini .head-title[data-short]::after { font: 400 15.5px/19px var(--f-es); }
+  html.pb.es .page .head.mini .viewsw button:not(#vHaft) { font-size: 10.5px; line-height: 16px; padding: 3px 5px 3px 7px; }
+  html.pb.es .hm-today { font-size: 10.5px; }
+  /* mit „Heute“-Knopf wird es eng: Umschalter etwas kleiner, damit das Datum ganz zu sehen ist */
+  html.pb.es .page .head.mini:has(#hmToday:not([hidden])) .viewsw button:not(#vHaft) { font-size: 9.5px; padding: 3px 2px 3px 5px; }
 }
 </style>
 </head>
@@ -6667,7 +6684,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var htl = document.querySelector(".page > .head .head-title");
   if (htl) {
    var d0 = parseYmd(S.date), sh;
-   if (typeof PK !== "undefined" && pkShown() && PK.year) sh = String(d0.getFullYear()); else if (S.view === "month") sh = MONS[d0.getMonth()] + " " + d0.getFullYear(); else if (S.view === "week") sh = "KW " + isoWeek(weekStart(S.date)); else sh = WD[d0.getDay()].slice(0, 2) + " " + d0.getDate() + "." + (d0.getMonth() + 1) + ".";
+   if (typeof PK !== "undefined" && pkShown() && PK.year && S.view === "month") sh = String(d0.getFullYear()); else if (S.view === "month") sh = MONS[d0.getMonth()] + " " + d0.getFullYear(); else if (S.view === "week") sh = "KW " + isoWeek(weekStart(S.date)); else sh = WD[d0.getDay()].slice(0, 2) + " " + d0.getDate() + "." + (d0.getMonth() + 1) + ".";
    if (htl.getAttribute("data-short") !== sh) htl.setAttribute("data-short", sh);
   }
   hmExtraSync();
@@ -18328,6 +18345,110 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   fonts: false,
   fontP: null
  };
+ /* Eigene Schrift (24.12.2026, ihr Wunsch: „dass alles an Text im Planer (außer was du abtippst und in die Notizen schreibst oder generell Text in den
+    Notizen), in meiner Handschrift ist?“): aus ihrer Vorlage gebaut. Die Schriftdatei liegt wie die Anhänge im geschützten Speicher, nicht hier im
+    öffentlichen Code; config/schrift = { id: Anhang-ID der WOFF2-Datei, aus: true = wieder gedruckt }. Auf dem Gerät zwischengespeichert
+    (Cache „planer-schrift“). Ohne die Datei bleibt alles wie vorher (Reenie Beanie, Lora). Claudes Kästen und Formulare bleiben gedruckt. */
+ var ES = {
+  id: "",
+  ok: false,
+  p: null,
+  face: null,
+  n: 0
+ };
+ function esFont(px, alt) {
+  return Math.round(px * 100) / 100 + 'px "Eigene Schrift", ' + (alt || PAP.hand);
+ }
+ /* Einzeiler, die nicht ganz passen: lieber bis min (Faktor) kleiner als mit „…“ abgeschnitten. each = nur das längste Wort muss passen */
+ function esSize(ctx, t, maxW, fs, min, each) {
+  if (!ES.ok || !(maxW > 0)) return fs;
+  ctx.save();
+  ctx.font = ppHandFont(fs);
+  var w = 0;
+  (each ? String(t).split(/\s+/) : [ String(t) ]).forEach(function(x) {
+   w = Math.max(w, ctx.measureText(x).width);
+  });
+  ctx.restore();
+  return w <= maxW ? fs : fs * Math.max(min, maxW / w * .99);
+ }
+ function esBuf(id) {
+  var key = new URL("_schrift/" + id, location.href).href, box = "caches" in window ? caches.open("planer-schrift") : Promise.reject(new Error("kein Cache"));
+  return box.then(function(c) {
+   return c.match(key);
+  }).then(function(r) {
+   if (!r) throw new Error("nicht im Cache");
+   return r.arrayBuffer();
+  }).catch(function() {
+   return blobGet(id).then(function(r) {
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.arrayBuffer();
+   }).then(function(buf) {
+    box.then(function(c) {
+     return c.keys().then(function(ks) {
+      return Promise.all(ks.map(function(k) {
+       return k.url === key ? null : c.delete(k);
+      }));
+     }).then(function() {
+      return c.put(key, new Response(buf.slice(0)));
+     });
+    }).catch(function() {});
+    return buf;
+   });
+  });
+ }
+ function esShow() {
+  document.documentElement.classList.toggle("es", ES.ok);
+  if (INK && INK.paper) inkDraw();
+  if (S.loaded && !busy()) render();
+ }
+ function esSet(cfg) {
+  var id = cfg && !cfg.aus && typeof cfg.id === "string" && /^[a-z0-9]{8,40}$/i.test(cfg.id) ? cfg.id : "";
+  try {
+   if (id) localStorage.setItem("planer.schrift", id); else localStorage.removeItem("planer.schrift");
+  } catch (e) {}
+  if (!id) {
+   var was = ES.ok;
+   ES.id = "";
+   ES.ok = false;
+   ES.p = null;
+   if (ES.face) document.fonts.delete(ES.face);
+   ES.face = null;
+   if ("caches" in window) caches.delete("planer-schrift").catch(function() {});
+   if (was) esShow();
+   return Promise.resolve();
+  }
+  if (id === ES.id && ES.p) return ES.p;
+  ES.id = id;
+  ES.p = esBuf(id).then(function(buf) {
+   return new FontFace("Eigene Schrift", buf).load();
+  }).then(function(f) {
+   if (ES.id !== id) return;
+   if (ES.face) document.fonts.delete(ES.face);
+   document.fonts.add(f);
+   ES.face = f;
+   ES.ok = true;
+   esShow();
+  }).catch(function() {
+   /* vor dem Anmelden oder ohne Netz: später noch einmal */
+   if (ES.id !== id) return;
+   ES.p = null;
+   if (ES.n++ < 6) setTimeout(function() {
+    if (ES.id === id && !ES.p) esSet({
+     id: id
+    });
+   }, 4e3 * ES.n);
+  });
+  return ES.p;
+ }
+ setTimeout(function() {
+  var id = null;
+  try {
+   id = localStorage.getItem("planer.schrift");
+  } catch (e) {}
+  if (id && !ES.p) esSet({
+   id: id
+  });
+ }, 0);
  function ppFonts() {
   if (PAP.fonts) return Promise.resolve();
   if (!PAP.fontP) {
@@ -18336,7 +18457,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    } : function() {
     return Promise.resolve();
    };
-   PAP.fontP = Promise.race([ Promise.all([ ld('20px "Reenie Beanie"'), ld("400 16px Lora"), ld("italic 400 16px Lora") ]), new Promise(function(ok) {
+   PAP.fontP = Promise.race([ Promise.all([ ld('20px "Reenie Beanie"'), ld("400 16px Lora"), ld("italic 400 16px Lora"), ES.p ]), new Promise(function(ok) {
     setTimeout(ok, 4e3);
    }) ]).then(function() {
     PAP.fonts = true;
@@ -18447,6 +18568,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   });
  }
  function ppHandFont(sz) {
+  /* ihre Schrift ist breiter und hat größere kleine Buchstaben als Reenie Beanie: so etwa gleich groß wie ihre echten Handschrift-Aufgaben */
+  if (ES.ok) return esFont(sz * .67);
   return Math.round(sz * 10) / 10 + "px " + PAP.hand;
  }
  function ppHand(ctx, t, x, y, sz, col, maxW, center) {
@@ -18457,13 +18580,13 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   t = ppFit(ctx, t, maxW);
   if (center) x -= ctx.measureText(t).width / 2;
   ctx.translate(x, y);
-  ctx.transform(1, 0, PAP.slant, 1, 0, 0);
+  if (!ES.ok) ctx.transform(1, 0, PAP.slant, 1, 0, 0);
   ctx.fillText(t, 0, 0);
   ctx.restore();
  }
  function ppSerif(ctx, t, x, y, sz, col, italic, align, maxW) {
   ctx.save();
-  ctx.font = (italic ? "italic " : "") + "400 " + Math.round(sz * 10) / 10 + "px Lora, Georgia, serif";
+  ctx.font = ES.ok ? esFont(sz * .76, "Lora, Georgia, serif") : (italic ? "italic " : "") + "400 " + Math.round(sz * 10) / 10 + "px Lora, Georgia, serif";
   ctx.fillStyle = col || PAP.ink;
   ctx.textAlign = align || "left";
   ctx.textBaseline = "alphabetic";
@@ -18563,7 +18686,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     wie vorher (sonst verrutscht die Zeitleiste unter Geschriebenem), nur so breit wie die Zeitleiste (aufgeklappt das linke Blatt); passt nicht alles,
     steht am Ende „+ n“. Antippen öffnet den Eintrag. */
  function ppAllDayRow(ctx, items, x0, y, maxW, s, hit) {
-  var fz = 11 * s, ch = 14.5 * s, gap = 4 * s, pad = 5.5 * s, x = x0, end = x0 + maxW, font = "italic 400 " + Math.round(fz * 10) / 10 + "px Lora, Georgia, serif";
+  var fz = 11 * s, ch = 14.5 * s, gap = 4 * s, pad = 5.5 * s, x = x0, end = x0 + maxW, font = ES.ok ? esFont(fz * .78, "Lora, Georgia, serif") : "italic 400 " + Math.round(fz * 10) / 10 + "px Lora, Georgia, serif";
   for (var n = 0; n < items.length; n++) {
    var i = items[n], col = ppHex(tagColor(i.tags) || "#8A7FA8"), rest = items.length - n - 1, more = rest ? 26 * s : 0;
    ctx.save();
@@ -19113,11 +19236,42 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (free0.length) {
    ppSerif(ctx, "Aufgaben", x, cy + 11 * s, 13 * s, PAP.muted, true);
    cy += 21 * s;
-   var lim = y + h * (two ? .9 : .62);
-   free0.forEach(function(t) {
-    if (cy > lim) return;
+   var lim = y + h * (two ? .9 : .62), tk0 = PAP.tk, rest = [];
+   /* Passen nicht alle hin (24.12.2026, vorher fielen die letzten ohne Hinweis weg): erst etwas kleiner und enger, sonst unten „+ n weitere“ –
+      antippen nennt sie. Nur auf neuen Tagesseiten; auf älteren bleiben Größe und Abstand, wie sie waren. */
+   if (two) {
+    var mc = PAP.mc || (PAP.mc = document.createElement("canvas").getContext("2d")), fitK = [ 1, .94, .88, .82 ].filter(function(k) {
+     var my = cy, ok = true;
+     PAP.tk = (tk0 || 1) * k;
+     free0.forEach(function(t) {
+      if (my > lim) ok = false;
+      my += ppTodo(mc, t, ds, x, my, tw, s, function() {}) + 2 * s * k;
+     });
+     return ok;
+    })[0] || .82;
+    PAP.tk = (tk0 || 1) * fitK;
+   }
+   free0.forEach(function(t, k) {
+    if (cy > lim || rest.length || two && k < free0.length - 1 && cy > lim - 12 * s && cy + 14 * s > lim) {
+     rest.push(t);
+     return;
+    }
     cy += ppTodo(ctx, t, ds, x, cy, tw, s, hit) + 2 * s;
    });
+   PAP.tk = tk0;
+   if (rest.length) {
+    var rw = ppSerif(ctx, "+ " + rest.length + " weitere", x, cy + 11 * s, 11.5 * s, PKC.rose, true);
+    hit({
+     x: x - 4 * s,
+     y: cy - 2 * s,
+     w: rw + 10 * s,
+     h: 18 * s,
+     rest: rest.map(function(t) {
+      return label(t) || "Aufgabe";
+     })
+    });
+    cy += 14 * s;
+   }
    cy += 10 * s;
   }
   /* Haftnotizen, die heute wieder auftauchen sollen (noch nicht verschoben) */
@@ -19214,7 +19368,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (hdS) {
    var hkn = ppHabHwK(hdS, cw - 4 * s, 17 * s, s);
    ppHwPaint(ctx, hdS, cx - hdS.w * hkn / 2, cy + r + 3 * s, hkn, null, hb.done ? 1 : .75);
-  } else if (nm) ppHand(ctx, nm, cx + 2 * s, cy + r + 13 * s, 13 * s, ncol, cw - 2 * s, true);
+  } else if (nm) ppHand(ctx, nm, cx + 2 * s, cy + r + 13 * s, esSize(ctx, nm, cw - 2 * s, 13 * s, .8), ncol, cw - 2 * s, true);
   hit({
    x: cx - cw / 2,
    y: cy - r - 3 * s,
@@ -20129,7 +20283,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    if (!s0 || s0.id !== e.pointerId || !PAP.view || INK) return;
    if (Math.abs(e.clientX - s0.x) > 8 || Math.abs(e.clientY - s0.y) > 8 || Date.now() - s0.t > 700) return;
    var h = ppHitAt(pt(e));
-   if (h && h.tnote) ppNoteDialog(h.tnote, PAP.view.ds); else if (h && h.toggle) toggle(h.toggle); else if (h && h.open) openSheet(h.open); else openPaperInk(PAP.view.ds);
+   if (h && h.rest) pkGo(h); else if (h && h.tnote) ppNoteDialog(h.tnote, PAP.view.ds); else if (h && h.toggle) toggle(h.toggle); else if (h && h.open) openSheet(h.open); else openPaperInk(PAP.view.ds);
   });
   cv.addEventListener("contextmenu", function(e) {
    e.preventDefault();
@@ -21667,6 +21821,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  }
  function pkChip(ctx, i, x, yTop, w, lh, fs, s, cover, cont) {
   var col = ppHex(tagColor(i.tags) || "#8A7FA8"), txt = (cont && cont.l ? "… " : "") + (label(i) || "Ganztägig"), hd = ppHwData(i);
+  if (!hd) fs = esSize(ctx, txt, w - 9 * s, fs, .72);
   ctx.save();
   ctx.font = ppHandFont(fs);
   var t = pkFit(ctx, txt, w - 9 * s), pre = hd && cont && cont.l ? ctx.measureText("… ").width : 0;
@@ -21763,6 +21918,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var mini = short && i.emoji && (i.tags || []).some(function(tg) {
    return /prüfung/i.test(tg);
   }) ? i.emoji : "", ew = mini ? fs * .8 : 0;
+  if (!ppHwData(i)) fs = esSize(ctx, txt, w - 9 * s - ew, fs, .8);
   ctx.save();
   ctx.font = ppHandFont(fs);
   var t = pkFit(ctx, txt, w - 9 * s - ew), tw = Math.min(w, ctx.measureText(t).width + 10 * s + ew), hd = ppHwData(i), hk = 0, ttw = 0, tt = pkTime(i.start);
@@ -21803,6 +21959,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  /* Kleiner Monat (Wochenseite oben rechts und Jahresseite) */
  function pkMonthMini(ctx, first, x0, y, cw, rh, s, opt) {
   var last = monthRange(first).last, st = weekStart(first), rows = Math.ceil((pkDays(st, last) + 1) / 7), td = today(), fs = opt.fs || 6.8 * s;
+  /* eigene Schrift: Zahlen sind breiter, zweistellige sollen nicht zusammenlaufen */
+  if (ES.ok) fs = Math.min(fs, cw * .78);
   [ "M", "D", "M", "D", "F", "S", "S" ].forEach(function(l, c) {
    ppSerif(ctx, l, x0 + c * cw + cw / 2, y, fs * .95, PAP.lab, false, "center");
   });
@@ -21929,8 +22087,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     ctx.fillStyle = isT ? PKC.roseF : PKC.lav;
     ctx.fillRect(x, m, cw, hh - 1 * s);
    }
-   var col0 = isT ? PKC.rose : PAP.ink, tw = ppSerif(ctx, WDK[d.getDay()], x + 4 * s, m + hh - 8 * s, 12.5 * s, col0);
-   ppSerif(ctx, d.getDate() + ".", x + 4 * s + tw + 3.5 * s, m + hh - 8 * s, 12.5 * s, col0);
+   var col0 = isT ? PKC.rose : PAP.ink, kfs = (ES.ok ? 11.2 : 12.5) * s, tw = ppSerif(ctx, WDK[d.getDay()], x + 4 * s, m + hh - 8 * s, kfs, col0);
+   ppSerif(ctx, d.getDate() + ".", x + 4 * s + tw + 3.5 * s, m + hh - 8 * s, kfs, col0);
    var wx = wxOf(ds);
    if (wx) {
     var tt = ppSerif(ctx, deg(wx.max), x + cw - 3 * s, m + hh - 8.5 * s, 9 * s, PAP.muted, false, "right"), ic = wxIcon(wx.sym, false);
@@ -21986,8 +22144,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     ctx.clip();
     var fs = Math.min(14 * s, Math.max(10.5 * s, bh * .9)), hdW = ppHwData(b.i);
     if (hdW) pkHwBlock(ctx, hdW, b.i, pkTime(b.i.start || fmtMin(b.s)), xa, ya, ww, bh, s); else {
+     var txt = pkTime(b.i.start || fmtMin(b.s)) + " " + (label(b.i) || "Termin");
+     fs = esSize(ctx, txt, ww - 6 * s, fs, .7, bh - 2 * s >= 1.64 * fs);
      ctx.font = ppHandFont(fs);
-     var lhh = fs * .82, ml = Math.max(1, Math.floor((bh - 2 * s) / lhh)), txt = pkTime(b.i.start || fmtMin(b.s)) + " " + (label(b.i) || "Termin");
+     var lhh = fs * .82, ml = Math.max(1, Math.floor((bh - 2 * s) / lhh));
      ppWrap(ctx, txt, ww - 6 * s, Math.min(ml, 3)).forEach(function(l, k) {
       ppHand(ctx, l, xa + 5 * s, ya + Math.min(fs * .78, bh - 2 * s) + k * lhh, fs, PAP.ink);
      });
@@ -22659,7 +22819,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.el.classList.toggle("is-split", split);
   PK.el.style.columnGap = split ? PK.gap + "px" : "";
   PK.el.classList.toggle("is-zoom", PK.zoom > 1.01);
-  var sig = pkSig(key, c) + "|" + PK.f + "|" + PK.spread + "|" + c.w + "x" + c.h + "|" + PK.tplX0 + "," + PK.tplX1 + "|" + pkPaperCol() + "|" + PAP.fonts + (key.charAt(0) === "j" ? "" : "|" + JSON.stringify(S.colors || 0));
+  var sig = pkSig(key, c) + "|" + PK.f + "|" + PK.spread + "|" + c.w + "x" + c.h + "|" + PK.tplX0 + "," + PK.tplX1 + "|" + pkPaperCol() + "|" + PAP.fonts + ES.ok + (key.charAt(0) === "j" ? "" : "|" + JSON.stringify(S.colors || 0));
   if (sig !== PK.sig || resized || !PK.tpl) {
    pkTplBuild(c);
    PK.sig = sig;
@@ -22869,6 +23029,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (PK.dirtyKey) pkSave(true);
  }
  function pkGo(h) {
+  if (h.rest) {
+   toast("Passt nicht mehr auf die Seite: " + h.rest.join(" · "));
+   return;
+  }
   if (h.tnote) {
    ppNoteDialog(h.tnote, PK.key.slice(2));
    return;
@@ -27946,6 +28110,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   db.doc("config/track").onSnapshot(function(d) {
    S.tcfg = d.exists ? d.data() : null;
    if (S.loaded && !busy()) renderTrack();
+  }, function() {});
+  db.doc("config/schrift").onSnapshot(function(d) {
+   esSet(d.exists ? d.data() : null);
   }, function() {});
   db.doc("config/look").onSnapshot(function(d) {
    S.look = d.exists ? d.data() : null;
