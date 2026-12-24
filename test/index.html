@@ -2023,9 +2023,15 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-lb.danger { color: #A3342C; border-color: rgba(163, 52, 44, 0.45); }
 .pk-more { margin-left: auto; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: italic 400 12.5px Lora, Georgia, serif; touch-action: manipulation; }
 /* Buch-Rahmen */
+/* Ecken (24.12.2026, 10:30, ihr Wunsch: „die Ecken vom Papier ein bisschen abrunden, so dass man da auch so ganz leicht den roten Einband sieht
+   wie an den Seiten“): --pb-eck = Rundung aller vier Ecken (auch Umblättern liest sie von der .page), --pb-kanten = Blattkanten rechts */
+html.pb {
+  --pb-eck: 18px;
+  --pb-kanten: 1px 0 0 rgba(110, 84, 50, 0.35), 3px 1px 0 -1px var(--pb-paper), 4px 1px 0 -1px rgba(110, 84, 50, 0.45), 6px 2px 0 -2px var(--pb-paper), 7px 2px 0 -2px color-mix(in srgb, rgb(110, 84, 50) 45%, var(--pb-cover, #2B3352));
+}
 html.pb body { background-color: var(--pb-cover, #2B3352); background-image: var(--pb-cover-img, none); }
 html.pb .leaves, html.pb .dash { display: none !important; }
-html.pb .page, html.pb.v-day .page { position: relative; max-width: min(1180px, calc(100% - 18px)); margin: 8px auto 10px; padding-left: max(18px, env(safe-area-inset-left, 0px)); border-radius: 3px 12px 12px 3px; background: var(--bg); box-shadow: inset 16px 0 14px -12px rgba(60, 40, 20, 0.28), 1px 0 0 rgba(110, 84, 50, 0.35), 3px 1px 0 -1px var(--pb-paper), 4px 1px 0 -1px rgba(110, 84, 50, 0.45), 6px 2px 0 -2px var(--pb-paper), 7px 2px 0 -2px rgba(110, 84, 50, 0.45), 10px 14px 30px rgba(0, 0, 0, 0.45); }
+html.pb .page, html.pb.v-day .page { position: relative; max-width: min(1180px, calc(100% - 18px)); margin: 8px auto 10px; padding-left: max(18px, env(safe-area-inset-left, 0px)); border-radius: var(--pb-eck); background: var(--bg); box-shadow: inset 16px 0 14px -12px rgba(60, 40, 20, 0.28), var(--pb-kanten), 10px 14px 30px rgba(0, 0, 0, 0.45); }
 html.pb .pkv canvas { border-radius: 0; box-shadow: none; }
 .pkv.is-stack canvas + canvas { margin-top: 18px; }
 .pkv.is-zoom { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -2183,12 +2189,20 @@ html.hm.pb .page > .head.mini {
   position: fixed; top: 0; z-index: 12;
   --pl: max(18px, env(safe-area-inset-left, 0px)); --pr: max(16px, env(safe-area-inset-right, 0px));
   left: calc((100vw - var(--pw)) / 2); width: var(--pw);
-  margin: 0; padding: calc(14px + env(safe-area-inset-top, 0px)) var(--pr) 6px var(--pl); box-sizing: border-box; border: 0; border-radius: 3px 12px 0 0;
+  margin: 0; padding: calc(14px + env(safe-area-inset-top, 0px)) var(--pr) 6px var(--pl); box-sizing: border-box; border: 0; border-radius: var(--pb-eck) var(--pb-eck) 0 0; box-shadow: var(--pb-kanten);
   background: linear-gradient(var(--line), var(--line)) no-repeat var(--pl) 100% / calc(100% - var(--pl) - var(--pr)) 1px, var(--bg);
 }
-html.hm.pb .page { padding-top: calc(var(--hm-h, 53px) + 6px); }
+/* Bogen beginnt ganz oben wie die Kopfzeile (24.12.2026, vorher 8 px tiefer), damit beide dieselben runden Ecken haben; der Inhalt bleibt, wo er war */
+html.hm.pb .page { margin-top: 0; padding-top: calc(var(--hm-h, 53px) + 14px); }
 /* Papier bis zum unteren Displayrand, auch wenn die Seite kürzer ist */
-html.hm.pb .page { min-height: calc(100vh - 14px); min-height: calc(100dvh - 14px); }
+html.hm.pb .page { min-height: calc(100vh - 6px); min-height: calc(100dvh - 6px); }
+/* Gescrollt (zugeklappt, gezoomt) liegt der Bogen hinter den Ecken der festen Kopfzeile: dort ein Stück Einband dazwischen */
+html.hm.pb.pk-sc .page:not(.pk-hc)::before, html.hm.pb.pk-sc .page:not(.pk-hc)::after {
+  content: ""; position: fixed; top: 0; z-index: 11; height: calc(var(--pb-eck) + 2px); pointer-events: none;
+  background: var(--pb-linen, none) var(--pb-cover, #2B3352);
+}
+html.hm.pb.pk-sc .page:not(.pk-hc)::before { left: calc((100vw - min(1180px, 100vw - 18px)) / 2); width: var(--pb-eck); }
+html.hm.pb.pk-sc .page:not(.pk-hc)::after { right: calc((100vw - min(1180px, 100vw - 18px)) / 2 - 7px); width: calc(var(--pb-eck) + 7px); }
 /* Seite fest bzw. ganze Blätter (19.12.2026, 18:53, s. pkSnapSync): kein Gummiband, Safari scrollt nicht selbst */
 html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
 /* Mini-Kopfzeile bleibt einzeilig (sonst rutscht die Seite beim Schreiben nach unten); nur eine Fehlermeldung bekommt eine eigene Zeile */
@@ -20413,6 +20427,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    "--shadow": "rgba(40, 30, 20, 0.2)",
    "--pb-paper": t.paper,
    "--pb-cover": pkCoverColor(),
+   "--pb-linen": PB_LINEN,
    "--pb-cover-img": (PB_COVERS[PK.cover] || PB_COVERS.tanne).img()
   };
   if (nt) Object.assign(vars, {
@@ -25379,6 +25394,21 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return p[0].toFixed(1) + "px " + p[1].toFixed(1) + "px";
   }).join(",") + ")";
  }
+ /* Blatt mit runden Ecken wie die .page (24.12.2026): r = Rundung, je Ecke an oder aus */
+ function pkRound(x0, x1, H, r, l, ri, top, bot) {
+  var out = [], arc = function(cx, cy, a0, on, x, y) {
+   if (!on || !(r > 0)) return out.push([ x, y ]);
+   for (var i = 0; i <= 6; i++) {
+    var a = (a0 + i * 15) * Math.PI / 180;
+    out.push([ cx + r * Math.cos(a), cy + r * Math.sin(a) ]);
+   }
+  };
+  arc(x0 + r, r, 180, l && top, x0, 0);
+  arc(x1 - r, r, 270, ri && top, x1, 0);
+  arc(x1 - r, H - r, 0, ri && bot, x1, H);
+  arc(x0 + r, H - r, 90, l && bot, x0, H);
+  return out;
+ }
  function pkTurnStart(dir, fx0, fy0) {
   if (!PK.parts.length || INK) return null;
   var y0 = window.scrollY, x0 = window.scrollX, spread = PK.spread > 0 && (PK.parts.length === 1 || PK.split);
@@ -25429,12 +25459,20 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    H: H,
    mode: mode
   };
+  /* Runde Ecken: außen immer, am Bund nur einseitig; oben mit fester Kopfzeile immer, unten nur, wenn der Rand zu sehen ist */
+  var er = Math.min(parseFloat(getComputedStyle(pg).borderTopRightRadius) || 0, H / 2), eT = HEADMINI.on || pr.top >= -1, eB = pr.bottom <= window.innerHeight + 1;
+  var eck = function(xa, xb) {
+   return pkRound(xa, xb, H, er, xa < 1, xb > W - 1, eT, eB);
+  };
+  t.poly = eck(lx0, lx1);
   if (mode === "back") {
    t.under = layer();
+   t.under.style.clipPath = pkPoly(eck(0, W));
    snap(t.under, old, oh, 0, W);
   }
   if (mode === "spread") {
    t.other = layer();
+   t.other.style.clipPath = pkPoly(s > 0 ? eck(0, ax) : eck(ax, W));
    snap(t.other, old, oh, s > 0 ? 0 : ax, s > 0 ? ax : W - ax);
   }
   t.leaf = layer();
@@ -25480,12 +25518,12 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var dx = G[0] - F[0], dy = G[1] - F[1], len = Math.hypot(dx, dy);
   t.p = Math.max(0, Math.min(1, t.s * dx / (2 * t.lw)));
   if (len < .5) {
-   t.leaf.style.clipPath = "";
+   t.leaf.style.clipPath = pkPoly(t.poly);
    t.flap.style.clipPath = t.shU.style.clipPath = t.shF.style.clipPath = "polygon(0 0, 0 0, 0 0)";
    return;
   }
   var nx = dx / len, ny = dy / len, mx = (G[0] + F[0]) / 2, my = (G[1] + F[1]) / 2;
-  var leaf = [ [ t.lx0, 0 ], [ t.lx1, 0 ], [ t.lx1, H ], [ t.lx0, H ] ];
+  var leaf = t.poly;
   var A = pkClipHalf(leaf, mx, my, nx, ny, -1), P = pkClipHalf(leaf, mx, my, nx, ny, 1);
   var Fp = P.map(function(p) {
    var d = 2 * ((p[0] - mx) * nx + (p[1] - my) * ny);
@@ -25886,6 +25924,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   window.addEventListener("scroll", function() {
    VP.scrollAt = Date.now();
+   /* gescrollt: runde Ecken der festen Kopfzeile brauchen ein Stück Einband dahinter */
+   document.documentElement.classList.toggle("pk-sc", window.scrollY > 1);
    PK.barsSync();
   }, {
    passive: true
