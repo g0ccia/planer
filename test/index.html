@@ -2024,9 +2024,12 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-more { margin-left: auto; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: italic 400 12.5px Lora, Georgia, serif; touch-action: manipulation; }
 /* Buch-Rahmen */
 /* Ecken (24.12.2026, 10:30, ihr Wunsch: „die Ecken vom Papier ein bisschen abrunden, so dass man da auch so ganz leicht den roten Einband sieht
-   wie an den Seiten“): --pb-eck = Rundung aller vier Ecken (auch Umblättern liest sie von der .page), --pb-kanten = Blattkanten rechts */
+   wie an den Seiten“): --pb-eck = Rundung aller vier Ecken (auch Umblättern liest sie von der .page), --pb-kanten = Blattkanten rechts.
+   10:38 („Besser geworden, aber man kann es noch nicht so ganz sehen“): runder (vorher 18 px), dazu --pb-oben = Streifen Einband über der
+   festen Kopfzeile, so breit wie der am unteren Rand – vorher schnitt der Displayrand die oberen Ecken ab */
 html.pb {
-  --pb-eck: 18px;
+  --pb-eck: 28px;
+  --pb-oben: 6px;
   --pb-kanten: 1px 0 0 rgba(110, 84, 50, 0.35), 3px 1px 0 -1px var(--pb-paper), 4px 1px 0 -1px rgba(110, 84, 50, 0.45), 6px 2px 0 -2px var(--pb-paper), 7px 2px 0 -2px color-mix(in srgb, rgb(110, 84, 50) 45%, var(--pb-cover, #2B3352));
 }
 html.pb body { background-color: var(--pb-cover, #2B3352); background-image: var(--pb-cover-img, none); }
@@ -2184,25 +2187,29 @@ html.hm.pb .pkv { padding-bottom: 0; }
 html.hm.pb .page { padding-bottom: 0; margin-bottom: 6px; }
 /* Im Buch fest oben (19.12.2026, 18:34, ihr Wunsch: „Und die Leiste oben sollte wie bisher fixiert sein, damit sie nicht weg ist beim scrollen“):
    fest statt „klebend“, auch in Woche, Monat und Jahr; die Seite rückt um ihre Höhe nach unten (--hm-h, gemessen in hmBarB) */
+/* ausgeklappte Kopfzeile: ihre Fläche darf die runde Ecke des Bogens nicht eckig machen */
+html.pb:not(.hm) .page > .head { border-radius: var(--pb-eck) var(--pb-eck) 0 0; }
 html.hm.pb .page > .head.mini {
   --pw: min(1180px, calc(100vw - 18px));
-  position: fixed; top: 0; z-index: 12;
+  position: fixed; top: var(--pb-oben); z-index: 12;
   --pl: max(18px, env(safe-area-inset-left, 0px)); --pr: max(16px, env(safe-area-inset-right, 0px));
   left: calc((100vw - var(--pw)) / 2); width: var(--pw);
-  margin: 0; padding: calc(14px + env(safe-area-inset-top, 0px)) var(--pr) 6px var(--pl); box-sizing: border-box; border: 0; border-radius: var(--pb-eck) var(--pb-eck) 0 0; box-shadow: var(--pb-kanten);
+  margin: 0; padding: calc(14px - var(--pb-oben) + env(safe-area-inset-top, 0px)) var(--pr) 6px var(--pl); box-sizing: border-box; border: 0; border-radius: var(--pb-eck) var(--pb-eck) 0 0;
   background: linear-gradient(var(--line), var(--line)) no-repeat var(--pl) 100% / calc(100% - var(--pl) - var(--pr)) 1px, var(--bg);
 }
-/* Bogen beginnt ganz oben wie die Kopfzeile (24.12.2026, vorher 8 px tiefer), damit beide dieselben runden Ecken haben; der Inhalt bleibt, wo er war */
-html.hm.pb .page { margin-top: 0; padding-top: calc(var(--hm-h, 53px) + 14px); }
+/* Bogen beginnt auf derselben Höhe wie die Kopfzeile (24.12.2026), damit beide dieselben runden Ecken haben; der Inhalt bleibt, wo er war */
+html.hm.pb .page { margin-top: var(--pb-oben); padding-top: calc(var(--hm-h, 47px) + 14px); }
 /* Papier bis zum unteren Displayrand, auch wenn die Seite kürzer ist */
-html.hm.pb .page { min-height: calc(100vh - 6px); min-height: calc(100dvh - 6px); }
-/* Gescrollt (zugeklappt, gezoomt) liegt der Bogen hinter den Ecken der festen Kopfzeile: dort ein Stück Einband dazwischen */
+html.hm.pb .page { min-height: calc(100vh - 6px - var(--pb-oben)); min-height: calc(100dvh - 6px - var(--pb-oben)); }
+/* Gescrollt (zugeklappt, gezoomt, ältere höhere Seiten) läuft der Bogen hinter der festen Kopfzeile durch: dort Einband dazwischen (::before,
+   unter der Kopfzeile) und über dem Bund (::after, nur der Streifen); die Blattkanten zeichnet dann die Kopfzeile mit */
 html.hm.pb.pk-sc .page:not(.pk-hc)::before, html.hm.pb.pk-sc .page:not(.pk-hc)::after {
-  content: ""; position: fixed; top: 0; z-index: 11; height: calc(var(--pb-eck) + 2px); pointer-events: none;
+  content: ""; position: fixed; top: 0; z-index: 11; height: calc(var(--pb-oben) + var(--pb-eck) + 2px); pointer-events: none;
+  left: calc((100vw - min(1180px, 100vw - 18px)) / 2); width: calc(min(1180px, 100vw - 18px) + 7px);
   background: var(--pb-linen, none) var(--pb-cover, #2B3352);
 }
-html.hm.pb.pk-sc .page:not(.pk-hc)::before { left: calc((100vw - min(1180px, 100vw - 18px)) / 2); width: var(--pb-eck); }
-html.hm.pb.pk-sc .page:not(.pk-hc)::after { right: calc((100vw - min(1180px, 100vw - 18px)) / 2 - 7px); width: calc(var(--pb-eck) + 7px); }
+html.hm.pb.pk-sc .page:not(.pk-hc)::after { z-index: 14; height: var(--pb-oben); }
+html.hm.pb.pk-sc .page:not(.pk-hc) > .head.mini { box-shadow: var(--pb-kanten); }
 /* Seite fest bzw. ganze Blätter (19.12.2026, 18:53, s. pkSnapSync): kein Gummiband, Safari scrollt nicht selbst */
 html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
 /* Mini-Kopfzeile bleibt einzeilig (sonst rutscht die Seite beim Schreiben nach unten); nur eine Fehlermeldung bekommt eine eigene Zeile */
@@ -25413,7 +25420,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (!PK.parts.length || INK) return null;
   var y0 = window.scrollY, x0 = window.scrollX, spread = PK.spread > 0 && (PK.parts.length === 1 || PK.split);
   var pg = PK.el.closest(".page") || document.querySelector(".page"), pr = pg.getBoundingClientRect();
-  var L = pr.left, R = pr.right, T = Math.max(pr.top, 0), B = Math.min(pr.bottom, window.innerHeight);
+  var hf = HEADMINI.on && document.querySelector(".page > .head"), L = pr.left, R = pr.right, T = Math.max(pr.top, hf ? hf.getBoundingClientRect().top : 0), B = Math.min(pr.bottom, window.innerHeight);
   if (B - T < 60) return null;
   var W = R - L, H = B - T, bg = pkPaperCol(), ax, s, lx0, lx1, mode;
   if (spread) {
