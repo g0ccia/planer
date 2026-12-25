@@ -2156,6 +2156,7 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
    Messpunkt für den Leisten-Ausgleich da). Tag wechseln per Wischen bzw. Umblättern. Ausgeklappt ist alles wie vorher. */
 .hm-acts { display: none; }
 .head.mini, .head.mini * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.head.mini button { touch-action: none; }
 .head.mini .hm-acts { display: flex; align-items: center; gap: 6px; flex: none; }
 /* Glas, Cover und Bild links neben dem Datum (20.12.2026, 14:52, ihr Wunsch: „Können die drei Sachen auf die linke Seite? Irgendwie ist es rechts sonst zu voll.“) */
 .hm-extra { display: flex; align-items: center; gap: 10px; flex: none; margin-left: 6px; }
@@ -3972,7 +3973,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  }
  function render() {
   var ev = window.event;
-  if (typeof pkInking === "function" && pkInking() && !(ev && ev.isTrusted && /^(click|pointerup|pointerdown|keydown|keyup|touchend|change|input|submit)$/.test(ev.type))) {
+  if (typeof pkInking === "function" && pkInking() && !(PENTAP && PENTAP.on) && !(ev && ev.isTrusted && /^(click|pointerup|pointerdown|keydown|keyup|touchend|change|input|submit)$/.test(ev.type))) {
    PK.renderLater = true;
    pkInkWait();
    return;
@@ -5136,6 +5137,78 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  window.addEventListener("resize", function() {
   hmBarB();
  });
+ /* Stift auf Kopfzeile und Menü (25.12.2026, 20:44, ihr Wunsch: „Kannst du das so machen, dass ich oben das Menü auch mit dem Stift antippen kann in
+    der Mini Leiste? Im Moment geht es ja nur mit dem Finger“). Safari macht aus einem Stift-Tipp oft keinen Klick: Der Pencil wackelt dabei immer
+    ein wenig, und die Seite unterdrückt diese Bewegung (Handballen-Schutz, „Seite fest“). Deshalb wird der Tipp hier selbst ausgewertet: Stift auf
+    einen Knopf der Leiste, ••• oder ins offene Menü bzw. Werkzeugfenster
+    gesetzt und höchstens 16 px weiter abgehoben = Klick. Kommt der Klick von Safari trotzdem noch,
+    wird er geschluckt (sonst ginge das Menü gleich wieder zu). Stift-Knopf, Glas, Cover und Bild werten den Stift schon selbst aus. */
+ var PENTAP = {
+  on: false
+ };
+ (function() {
+  var SEL = ".page > .head .viewsw button, .hm-acts button:not(.pk-fab), .pk-ub, #menuBtn, #menu button, #menuScrim, .pk-tools button:not(.pk-lb)";
+  var d = null, f = null;
+  var near = function(q, x, y, n) {
+   return Math.abs(x - q.x) <= n && Math.abs(y - q.y) <= n;
+  };
+  var fire = function(x, y) {
+   var q = d;
+   d = null;
+   if (!near(q, x, y, 16) || !q.b.isConnected || q.b.disabled) return;
+   f = {
+    x: x,
+    y: y,
+    at: Date.now()
+   };
+   PENTAP.on = true;
+   try {
+    q.b.dispatchEvent(new MouseEvent("click", {
+     bubbles: true,
+     cancelable: true,
+     composed: true,
+     view: window,
+     detail: 1,
+     clientX: x,
+     clientY: y
+    }));
+   } finally {
+    PENTAP.on = false;
+   }
+  };
+  window.addEventListener("pointerdown", function(e) {
+   d = null;
+   if (e.pointerType !== "pen" || e.button > 0) return;
+   var b = e.target.closest && e.target.closest(SEL);
+   if (b) d = {
+    b: b,
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY
+   };
+  }, true);
+  window.addEventListener("pointerup", function(e) {
+   if (d && e.pointerId === d.id) fire(e.clientX, e.clientY);
+  }, true);
+  /* Bricht Safari den Zeiger ab (pointercancel), entscheidet touchend */
+  window.addEventListener("touchend", function(e) {
+   var t = e.changedTouches && e.changedTouches[0];
+   if (d && t) fire(t.clientX, t.clientY);
+   if (f && t && Date.now() - f.at < 300 && near(f, t.clientX, t.clientY, 24) && e.cancelable) e.preventDefault();
+  }, {
+   capture: true,
+   passive: false
+  });
+  window.addEventListener("touchcancel", function() {
+   d = null;
+  }, true);
+  window.addEventListener("click", function(e) {
+   if (!e.isTrusted || !f || Date.now() - f.at > 450 || !near(f, e.clientX, e.clientY, 24)) return;
+   f = null;
+   e.preventDefault();
+   e.stopImmediatePropagation();
+  }, true);
+ })();
  (function() {
   var hd = document.querySelector(".page > .head"), ht = hd && hd.querySelector(".head-title");
   if (!ht) return;
