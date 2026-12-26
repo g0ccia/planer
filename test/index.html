@@ -1469,6 +1469,11 @@ body::before {
 .blk.is-past .blk-note { color: var(--muted); }
 .tlink { display: flex; align-items: baseline; gap: 8px; margin-top: -2px; font-size: 11.5px; line-height: 1.35; color: var(--fg-soft); }
 .tlink .plain-btn { flex: none; padding: 2px; color: var(--red); }
+.pimg { display: flex; align-items: center; gap: 10px; }
+.pimg[hidden], .pimg [hidden] { display: none; }
+.pimg img { flex: none; width: 46px; height: 46px; object-fit: contain; }
+.pimg .pp-btn { flex: 1 1 auto; width: auto; }
+.pimg .plain-btn { flex: none; color: var(--red); }
 .emopick {
   display: flex; flex-wrap: wrap; gap: 4px; margin-top: -2px; padding: 6px;
   background: var(--bg); border: 1px solid var(--line-strong); border-radius: 8px;
@@ -2004,6 +2009,7 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-ibar { flex-wrap: wrap; justify-content: center; row-gap: 6px; width: min(420px, calc(100% - 24px)); }
 .pk-ibar .pk-lbl { flex: 1 1 100%; text-align: center; }
 .pk-stk { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; max-width: 680px; margin: 0 auto; height: min(56vh, 470px); }
+.pk-stk.in-form { z-index: 60; }
 .pk-subrow { padding: 6px 4px 2px; border-top: 1px dashed rgba(110, 84, 50, 0.3); flex-wrap: wrap; row-gap: 6px; }
 .pk-lbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 22; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 8px 10px; border-radius: 14px; background: #F1E6CF; border: 1px solid rgba(110, 84, 50, 0.3); box-shadow: 0 6px 20px rgba(20, 20, 40, 0.3); color: #2B3A67; }
 .pk-lbar[hidden] { display: none; }
@@ -2512,6 +2518,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     <div class="field" id="tagsRow"><label class="field"><span>Tags</span><input id="f-tags" class="cond" type="text" placeholder="z. B. Fahrschule, Home" autocomplete="off"></label><div class="tagpick" id="tagPick" hidden></div></div>
     <label class="pswitch" id="paperRow" hidden><input type="checkbox" id="f-paper"><span>📄 Auf den Papierplaner</span></label>
     <div class="grid2" id="pSymRow" hidden><label class="field"><span>Symbol (Papier)</span><input id="f-psym" type="text" maxlength="24" autocomplete="off" placeholder="Emoji oder Waschmaschine"></label><label class="field"><span>Name (Papier)</span><input id="f-pname" type="text" maxlength="24" autocomplete="off" placeholder="kurz, z. B. Hyg"></label></div>
+    <div class="pimg" id="pImgRow" hidden><img id="pImgPrev" alt="" hidden><button class="pp-btn" type="button" id="pImgBtn">Sticker als Symbol</button><button class="plain-btn" type="button" id="pImgOff" hidden>Entfernen</button></div>
     <div class="field" id="parentRow" hidden><span>Gehört zu</span><button class="pp-btn" type="button" id="parentBtn" aria-expanded="false" aria-controls="parentPick"><span class="pp-txt" id="parentTxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><input type="hidden" id="f-parent"><div class="ppick" id="parentPick" role="tree" aria-label="Gehört zu auswählen" hidden></div></div>
     <div class="tlink" id="terminRow" hidden><span id="terminTxt"></span><button class="plain-btn" type="button" id="terminOff">Lösen</button></div>
     <div class="field note-field">
@@ -3922,6 +3929,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    paper: !!sr.paper,
    nopaper: !!(sr.offp && sr.offp[ds]),
    psym: sr.psym || "",
+   pimg: sr.pimg || "",
    pname: sr.pname || "",
    hw: sr.hw || null,
    missed: isDaily(sr) && ds < today() && !(sr.done && sr.done[ds]),
@@ -7421,6 +7429,15 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var r = document.querySelector('input[name="kind"]:checked');
   return r ? r.value : "aufgabe";
  }
+ /* Sticker als Habit-Symbol (26.12.2026): Auswahl im Formular, S.formPimg = Vorschau-Datei des Stickers */
+ function formPimg(id) {
+  S.formPimg = id || "";
+  var im = $("#pImgPrev");
+  im.hidden = !id;
+  if (id) im.src = blobUrl(id); else im.removeAttribute("src");
+  $("#pImgBtn").textContent = id ? "Anderer Sticker" : "Sticker als Symbol";
+  $("#pImgOff").hidden = !id;
+ }
  function syncKind() {
   var k = kindVal();
   document.querySelectorAll("[data-time]").forEach(function(n) {
@@ -7431,6 +7448,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   $("#repeatRow").hidden = k !== "ausgabe";
   $("#paperRow").hidden = k !== "aufgabe" && k !== "habit";
   $("#pSymRow").hidden = k !== "habit";
+  $("#pImgRow").hidden = k !== "habit" || !S.formPimg && !(S.stickers && S.stickers.length);
   renderTagPick();
   $("#when").classList.toggle("allday", k === "hinweis" || k === "ausgabe");
   if (k === "fahrt" && !S.editing && !$("#f-title").value.trim() && !$("#f-emoji").value.trim()) {
@@ -7662,6 +7680,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    start: f.start,
    end: f.end,
    psym: f.psym || "",
+   pimg: f.pimg || "",
    pname: f.pname || "",
    rule: rule,
    anchor: date,
@@ -8054,6 +8073,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   S.formOff0 = !!(it && ppOff(it, S.date));
   $("#f-paper").checked = !S.formOff0;
   $("#f-psym").value = it && it.psym || "";
+  formPimg(it && it.pimg || "");
   $("#f-pname").value = it && it.pname || "";
   if (!it && preset && preset.tags && preset.tags.length) $("#f-tags").value = preset.tags.join(", ");
   S.formOcc = occ;
@@ -8165,6 +8185,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   if (k === "habit") {
    out.psym = $("#f-psym").value.trim();
+   out.pimg = S.formPimg || "";
    out.pname = $("#f-pname").value.trim();
   }
   if (parent !== undefined) out.parent = parent;
@@ -8276,6 +8297,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      start: f.start,
      end: f.end,
      psym: f.psym || "",
+     pimg: f.pimg || "",
      pname: f.pname || "",
      rule: rule,
      anchor: f.date,
@@ -8319,6 +8341,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     tags: f.tags,
     est: f.est,
     psym: f.psym || "",
+    pimg: f.pimg || "",
     pname: f.pname || "",
     updatedAt: now
    };
@@ -8357,6 +8380,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
       tags: f.tags,
       note: f.note,
       psym: f.psym || "",
+      pimg: f.pimg || "",
       pname: f.pname || "",
       attachments: (it.attachments || []).slice(),
       order: nextOrder(f.date),
@@ -13803,6 +13827,17 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (!$("#saveBtn").disabled) S.afterSave = null;
  });
  $("#parentBtn").addEventListener("click", toggleParentPick);
+ $("#pImgBtn").addEventListener("click", function() {
+  inkStkOpen({
+   form: true,
+   sticker: function(it) {
+    formPimg(it.t || it.id);
+   }
+  });
+ });
+ $("#pImgOff").addEventListener("click", function() {
+  formPimg("");
+ });
  $("#terminOff").addEventListener("click", function() {
   S.formTermin = null;
   renderTerminRow();
@@ -16059,7 +16094,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  function inkStkOpen(o) {
   if (!o && !INK) return;
   inkStkClose();
-  var p = el("div", o ? "ink-stk pk-stk" : "ink-stk");
+  var p = el("div", o ? "ink-stk pk-stk" + (o.form ? " in-form" : "") : "ink-stk");
   p.id = "inkStk";
   p.setAttribute("role", "dialog");
   p.setAttribute("aria-label", "Sticker");
@@ -16071,7 +16106,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    id: "_recent",
    name: "Zuletzt",
    items: recent
-  } ] : []).concat([ {
+  } ] : []).concat(o && o.form ? [] : [ {
    id: "_washi",
    name: "Washi",
    washi: true,
@@ -20331,6 +20366,57 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ppSym(ctx, hb, cx, cyy, s, hit, false, two ? cw : 0);
   });
  }
+ /* Sticker als Habit-Symbol (26.12.2026, Vanessas Idee: „Bei den Haushaltsblobs könnten wir vllt ein bei Habit Symbol Bilder austauschen“):
+    pimg = Vorschau-Datei eines Stickers (WebP, 180 px). Bis das Bild da ist (oder wenn es nicht lädt), steht dort wie bisher psym bzw. das Emoji. */
+ var PP_HIMG = {}, PP_HIMG_T = 0;
+ function ppHabImg(id) {
+  if (typeof id !== "string" || !id) return null;
+  var e = PP_HIMG[id];
+  if (e && e.err && Date.now() - e.at > 2e4) e = null;
+  if (!e) {
+   e = PP_HIMG[id] = {
+    el: new Image,
+    ok: false,
+    err: false,
+    at: 0
+   };
+   e.p = blobGet(id).then(function(r) {
+    if (!r.ok) throw new Error("http");
+    return r.blob();
+   }).then(function(b) {
+    return new Promise(function(ok, no) {
+     e.el.onload = ok;
+     e.el.onerror = no;
+     e.el.src = URL.createObjectURL(b);
+    });
+   }).then(function() {
+    e.ok = true;
+    clearTimeout(PP_HIMG_T);
+    PP_HIMG_T = setTimeout(ppHabImgShow, 60);
+   }).catch(function() {
+    e.err = true;
+    e.at = Date.now();
+   });
+  }
+  return e.ok && e.el.naturalWidth ? e.el : null;
+ }
+ function ppHabImgShow() {
+  if (INK) {
+   if (INK.cur) PP_HIMG_T = setTimeout(ppHabImgShow, 300); else if (INK.paper) inkDraw();
+  } else if (ppShown()) renderPaper(); else if (pkShown()) renderPk();
+ }
+ /* Vor dem Speichern des Seitenbilds: alle Habit-Bilder des Tages laden (höchstens 6 s warten) */
+ function ppHabImgsReady(ds) {
+  var ps = itemsFor(ds).filter(function(i) {
+   return i.kind === "habit" && i.pimg;
+  }).map(function(i) {
+   ppHabImg(i.pimg);
+   return PP_HIMG[i.pimg].p;
+  });
+  return !ps.length ? Promise.resolve() : Promise.race([ Promise.all(ps), new Promise(function(ok) {
+   setTimeout(ok, 6e3);
+  }) ]);
+ }
  /* Ein Habit-Symbol: Kreis in der Tag-Farbe (erledigt gefüllt, offen gestrichelt), Symbol (psym, sonst Emoji, sonst Anfangsbuchstaben)
     und Name darunter (pname, sonst Titel). Antippen = abhaken; beim Schreiben lässt es sich wie ein Sticker verschieben (marks). */
  function ppSym(ctx, hb, cx, cy, s, hit, small, cwIn) {
@@ -20338,10 +20424,26 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var z = small ? .6 : 1, r = 14.5 * s * z, cw = cwIn > 0 ? cwIn : 60 * s, col = ppHex(tagColor(hb.tags) || PAP.muted), sym = String(hb.psym || hb.emoji || (hb.hw ? "✍️" : "")).trim();
   /* Habit aus Handschrift (20.12.2026): ihre Schrift steht als Name unter dem Symbol, solange kein „Name (Papier)“ gesetzt ist */
   var hdS = hb.hw && !String(hb.pname || "").trim() ? ppHwData(hb) : null;
+  /* Sticker statt Kreis: größer; offen blass, erledigt kräftig auf einem Fleck in der Tag-Farbe */
+  var pi = ppHabImg(hb.pimg), pk = pi ? Math.min((small ? 27 * s : Math.min(46 * s, cw - 4 * s)) / pi.naturalWidth, (small ? 22 : 37) * s / pi.naturalHeight) : 0;
+  var pw = pi ? pi.naturalWidth * pk : 0, ph = pi ? pi.naturalHeight * pk : 0, py = small ? cy : cy - 2 * s, rx = pi && small ? Math.max(r, pw / 2) : r;
+  if (pi) {
+   ctx.save();
+   if (hb.done) {
+    ctx.beginPath();
+    ctx.ellipse(cx, py + ph * .36, pw * .56, ph * .2, 0, 0, 2 * Math.PI);
+    ctx.fillStyle = ppRgba(col, .42);
+    ctx.fill();
+   }
+   ctx.globalAlpha = hb.done ? 1 : .55;
+   ctx.imageSmoothingQuality = "high";
+   ctx.drawImage(pi, cx - pw / 2, py - ph / 2, pw, ph);
+   ctx.restore();
+  }
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, 2 * Math.PI);
-  if (hb.done) {
+  if (pi) ; else if (hb.done) {
    ctx.fillStyle = ppRgba(col, .32);
    ctx.fill();
    ctx.strokeStyle = ppRgba(col, .55);
@@ -20359,7 +20461,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   ctx.save();
   ctx.globalAlpha = hb.done ? 1 : .5;
   var ic = PP_ICON[sym.toLowerCase()];
-  if (ic) ic(ctx, cx, cy, r, s * z); else if (sym) ppEmoji(ctx, sym, cx, cy + s * z, 15 * s * z); else {
+  if (pi) ; else if (ic) ic(ctx, cx, cy, r, s * z); else if (sym) ppEmoji(ctx, sym, cx, cy + s * z, 15 * s * z); else {
    ctx.font = "500 " + Math.round(10.5 * s * z * 10) / 10 + "px Lora, Georgia, serif";
    ctx.fillStyle = PAP.ink;
    ctx.textAlign = "center";
@@ -20368,25 +20470,25 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }
   ctx.restore();
   /* Habit mit einer Notiz auf Papier für diesen Tag: kleines Blatt am Kreis (ansehen über lange drücken) */
-  if (ppNotePages(hb).length) ppNoteIcon(ctx, cx + r * .62, cy - r * .8, s * z * .85, col);
+  if (ppNotePages(hb).length) ppNoteIcon(ctx, pi ? cx + pw / 2 - 3 * s * z : cx + r * .62, pi ? py - ph / 2 + 3 * s * z : cy - r * .8, s * z * .85, col);
   var nm = String(hb.pname || hb.title || "").trim(), ncol = hb.done ? PAP.ink : PKC.habit;
   if (small) {
    var nfs = 12.5 * s, nw = 0;
    if (hdS) {
     var hks = ppHabHwK(hdS, 72 * s, 15 * s, s);
     nw = hdS.w * hks;
-    ppHwPaint(ctx, hdS, cx + r + 4 * s, cy - hdS.h * hks / 2, hks, null, hb.done ? 1 : .75);
+    ppHwPaint(ctx, hdS, cx + rx + 4 * s, cy - hdS.h * hks / 2, hks, null, hb.done ? 1 : .75);
    } else if (nm) {
     ctx.save();
     ctx.font = ppHandFont(nfs);
     nw = Math.min(72 * s, ctx.measureText(nm).width);
     ctx.restore();
-    ppHand(ctx, nm, cx + r + 4 * s, cy + nfs * .3, nfs, ncol, 72 * s, false);
+    ppHand(ctx, nm, cx + rx + 4 * s, cy + nfs * .3, nfs, ncol, 72 * s, false);
    }
    hit({
-    x: cx - r - 6 * s,
+    x: cx - rx - 6 * s,
     y: cy - r - 6 * s,
-    w: 2 * r + 12 * s + (nw ? nw + 4 * s : 0),
+    w: 2 * rx + 12 * s + (nw ? nw + 4 * s : 0),
     h: 2 * r + 12 * s,
     toggle: hb.id,
     sym: true,
@@ -20402,9 +20504,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   } else if (nm) ppHand(ctx, nm, cx + 2 * s, cy + r + 13 * s, esSize(ctx, nm, cw - 2 * s, 13 * s, .8), ncol, cw - 2 * s, true);
   hit({
    x: cx - cw / 2,
-   y: cy - r - 3 * s,
+   y: cy - r - (pi ? 6 : 3) * s,
    w: cw,
-   h: 54 * s,
+   h: (pi ? 53 : 54) * s,
    toggle: hb.id,
    sym: true,
    drag: true,
@@ -20562,6 +20664,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     tags: it.tags || [],
     note: it.note || "",
     psym: it.psym || "",
+    pimg: it.pimg || "",
     pname: it.pname || "",
     attachments: (it.attachments || []).slice(),
     order: nextOrder(nd),
@@ -21195,6 +21298,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    })
   };
   inkImgsReady(p.imgs).then(function() {
+   return ppHabImgsReady(ds);
+  }).then(function() {
    return ppFonts();
   }).then(function() {
    var w = data.w, h = data.h, f = Math.min(2.5, 1600 / w);
@@ -21939,6 +22044,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   c.saving = true;
   return inkImgsReady(c.imgs).then(function() {
+   return ppHabImgsReady(ds);
+  }).then(function() {
    return ppFonts();
   }).then(function() {
    /* Im Buch kann auch im Rand neben der Seite geschrieben sein (x < 0 bzw. > Breite): das Bild wird dann so breit, dass es mit drauf ist */
@@ -23715,7 +23822,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     var tds = kd === "d" ? ppTodos(ds, list) : null;
     return [ list, dd.wake, dd.bed, dd.bedNextDay, wxOf(ds), tds ? [ tds, (S.days.get(addDays(ds, -1)) || {}).bed, ouraOf(ds).sleepMin, ppHwSig(tds), ppHwSig(list.filter(function(i) {
      return i.hw && i.kind !== "aufgabe";
-    })), hnOn(ds).map(function(q) {
+    })), list.map(function(i) {
+     return i.kind === "habit" && i.pimg ? ppHabImg(i.pimg) ? "1" : "0" : "";
+    }).join(""), hnOn(ds).map(function(q) {
      return q.id + (ppHwData({
       hw: {
        ink: q.d.ink
