@@ -20471,13 +20471,14 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   ctx.restore();
   /* Habit mit einer Notiz auf Papier für diesen Tag: kleines Blatt am Kreis (ansehen über lange drücken) */
   if (ppNotePages(hb).length) ppNoteIcon(ctx, pi ? cx + pw / 2 - 3 * s * z : cx + r * .62, pi ? py - ph / 2 + 3 * s * z : cy - r * .8, s * z * .85, col);
-  var nm = String(hb.pname || hb.title || "").trim(), ncol = hb.done ? PAP.ink : PKC.habit;
+  var nm = String(hb.pname || hb.title || "").trim(), /* Name in der Tag-Farbe (26.12.2026, ihr Wunsch), wie bei den Aufgaben; ob erledigt, zeigt das Symbol */
+   ncol = tagColor(hb.tags) ? ppTagInk(hb.tags) : hb.done ? PAP.ink : PKC.habit;
   if (small) {
    var nfs = 12.5 * s, nw = 0;
    if (hdS) {
     var hks = ppHabHwK(hdS, 72 * s, 15 * s, s);
     nw = hdS.w * hks;
-    ppHwPaint(ctx, hdS, cx + rx + 4 * s, cy - hdS.h * hks / 2, hks, null, hb.done ? 1 : .75);
+    ppHwPaint(ctx, hdS, cx + rx + 4 * s, cy - hdS.h * hks / 2, hks, hb.tags, hb.done ? 1 : .75);
    } else if (nm) {
     ctx.save();
     ctx.font = ppHandFont(nfs);
@@ -20500,7 +20501,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }
   if (hdS) {
    var hkn = ppHabHwK(hdS, cw - 4 * s, 17 * s, s);
-   ppHwPaint(ctx, hdS, cx - hdS.w * hkn / 2, cy + r + 3 * s, hkn, null, hb.done ? 1 : .75);
+   ppHwPaint(ctx, hdS, cx - hdS.w * hkn / 2, cy + r + 3 * s, hkn, hb.tags, hb.done ? 1 : .75);
   } else if (nm) ppHand(ctx, nm, cx + 2 * s, cy + r + 13 * s, esSize(ctx, nm, cw - 2 * s, 13 * s, .8), ncol, cw - 2 * s, true);
   hit({
    x: cx - cw / 2,
