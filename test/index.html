@@ -2063,9 +2063,6 @@ html.pb, html.pb body { touch-action: pan-x pan-y; }
 html.pb #book { overflow-x: hidden; overflow-x: clip; }
 html.pk-w body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html.pk-w input, html.pk-w textarea, html.pk-w [contenteditable] { -webkit-user-select: text; user-select: text; }
-.pkv.is-split { display: flex; justify-content: center; align-items: flex-start; }
-.pkv.is-split.is-zoom { justify-content: flex-start; }
-.pkv.is-split canvas { margin: 0; flex: none; }
 .pk-cl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .pk-flap { transform-origin: 0 0; }
 .pk-shw { overflow: hidden; }
@@ -16523,9 +16520,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var ctx = $("#inkCv").getContext("2d");
   inkPaint(ctx, INK.dpr * INK.k, INK.w, INK.h, INK.strokes, INK.lines, inkPr(INK.pages[INK.pi]), INK.imgs, INK.pdf ? pdfBg(INK.pi) : INK.paper ? function(g) {
    var hs = [];
-   INK.paper.lay = ppTpl(g, INK.paper.ds, INK.w, INK.h, hs, INK.pages[INK.pi].marks);
+   INK.paper.lay = ppTpl(g, INK.paper.ds, INK.w, INK.h, hs, INK.pages[INK.pi].marks, INK.paper.bd);
    INK.paper.hits = hs;
-   pkHnBg(g, INK.strokes, INK.w, true);
+   pkHnBg(g, INK.strokes, INK.w - INK.paper.bd, true);
   } : null, INK.pdf ? "" : INK.pages[INK.pi].tone);
   if (INKP.tool === "img" && INK.sel != null && INK.imgs[INK.sel]) inkSelDraw(ctx, INK.imgs[INK.sel]);
   if (INKP.tool === "lasso" && (INK.lsel || INK.lasso)) inkLassoDraw(ctx);
@@ -18596,6 +18593,60 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var p = plainObj(S.days.get(ds)).paper;
   return p && typeof p.ink === "string" ? p : null;
  }
+ /* Buchmitte als Papier (26.12.2026, ihre Frage: „Im Journal kann ich über die Mitte vom Buch malen, in der Tagesansicht nicht. Warum? Kannst du
+    das ändern?“). Aufgeklappt bestand die Tagesseite aus zwei getrennten Blättern mit einer Lücke am Bund, dort war kein Papier. Jetzt gehört
+    der Streifen am Bund zur Seite: bd = seine Breite in Seiteneinheiten (PP_BD, so breit wie die Lücke vorher bei ihr); die Seite ist um bd
+    breiter (w = Grundbreite + bd), alles auf der rechten Hälfte steht um bd weiter rechts. Die Seite sieht dadurch aus wie vorher, ist aber
+    eine durchgehende Fläche wie im Journal. Maßstab, Zeitleiste und Spalten richten sich nach der Grundbreite (w − bd).
+    ppBund rechnet ältere Seiten (ohne bd) beim Laden um: Striche gehören zu der Hälfte, auf der sie begonnen wurden – die liefen beim Schreiben
+    schon immer durchgehend weiter, nur das Stück in der Lücke war nicht zu sehen. Gespeichert wird die neue Fassung erst beim nächsten Schreiben.
+    doc.bd ohne bd in den Daten: ein noch offener älterer Planer hat eine schon umgerechnete Seite gespeichert – nicht noch einmal verschieben. */
+ var PP_BD = 56;
+ function ppScale(w, bd) {
+  return Math.max(.85, Math.min(1.3, (w - (bd || 0)) / 540));
+ }
+ /* Lage der Buchmitte: a = Ende der linken Hälfte, b = Beginn der rechten, x = Bund */
+ function ppSpine(w, bd) {
+  bd = bd || 0;
+  var s = ppScale(w, bd), m = Math.round(16 * s), tlW = Math.round(Math.max(150 * s, (w - bd - 2 * m) * .5)), a = m + tlW + 7 * s;
+  return {
+   a: a,
+   b: a + bd,
+   x: a + bd / 2
+  };
+ }
+ function ppBund(d, doc) {
+  if (!d || typeof d.paper !== "string" || d.bd > 0) return d;
+  if (doc && doc.bd > 0) {
+   d.bd = doc.bd;
+   return d;
+  }
+  var a = ppSpine(d.w, 0).a, hb = hnBoxes(d.strokes);
+  d.strokes.forEach(function(st) {
+   if (!st || !Array.isArray(st.p) || !st.p.length) return;
+   var h = st.hn && hb[st.hn];
+   if ((h ? (h.x0 + h.x1) / 2 : st.p[0]) <= a) return;
+   for (var i = 0; i < st.p.length; i += 2) st.p[i] = r1(st.p[i] + PP_BD);
+  });
+  (Array.isArray(d.imgs) ? d.imgs : []).forEach(function(im) {
+   if (im && isNum(im.x) && im.x + (im.w || 0) / 2 > a) im.x = r1(im.x + PP_BD);
+  });
+  if (d.marks && typeof d.marks === "object") Object.keys(d.marks).forEach(function(id) {
+   var q = d.marks[id];
+   if (Array.isArray(q) && isNum(q[0]) && q[0] > a) q[0] = r1(q[0] + PP_BD);
+  });
+  d.w += PP_BD;
+  d.bd = PP_BD;
+  return d;
+ }
+ /* Größe einer Tagesseite aus days/<Datum>.paper, solange die Seite selbst noch lädt */
+ function ppDocSize(doc) {
+  return doc && doc.w > 0 && doc.h > 0 ? {
+   w: doc.w + (doc.bd > 0 ? 0 : PP_BD),
+   h: doc.h,
+   bd: doc.bd > 0 ? doc.bd : PP_BD
+  } : null;
+ }
  function ppLoad(doc, retry) {
   if (!doc) return null;
   var c = PAP.data[doc.ink];
@@ -18613,7 +18664,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return r.json();
   }).then(function(d) {
    if (!d || !(d.w > 0) || !(d.h > 0) || !Array.isArray(d.strokes)) throw new Error("data");
-   c.d = d;
+   c.d = ppBund(d, doc);
    c.imgs = inkImgsFrom(d.imgs);
    return inkImgsReady(c.imgs);
   }).catch(function() {
@@ -18637,7 +18688,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    var p = v && v.paper;
    if (p && p.w > 0 && p.h > 0 && (!best || k > best.k)) best = {
     k: k,
-    w: p.w,
+    w: p.w - (p.bd > 0 ? p.bd : 0),
     h: p.h
    };
   });
@@ -18755,8 +18806,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var sa = a.start ? toMin(a.start) : 9999, sb = b.start ? toMin(b.start) : 9999;
   return sa - sb || (a.order || 0) - (b.order || 0) || String(a.title || "").localeCompare(String(b.title || ""), "de");
  }
- function ppTpl(ctx, ds, w, h, hits, marks) {
-  var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(16 * s), d = parseYmd(ds), list = S.loaded ? itemsFor(ds) : [];
+ function ppTpl(ctx, ds, w, h, hits, marks, bd) {
+  bd = bd || 0;
+  var s = ppScale(w, bd), m = Math.round(16 * s), d = parseYmd(ds), list = S.loaded ? itemsFor(ds) : [];
   var hit = function(o) {
    if (hits) hits.push(o);
   };
@@ -18772,15 +18824,15 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   });
   if (sub.length) {
    y += 17 * s;
-   ppAllDayRow(ctx, sub, m, y, Math.round(Math.max(150 * s, (w - 2 * m) * .5)), s, hit);
+   ppAllDayRow(ctx, sub, m, y, Math.round(Math.max(150 * s, (w - bd - 2 * m) * .5)), s, hit);
   }
   var nt = ppNight(ds);
   if (nt) {
    y += 16 * s;
    ppSerif(ctx, nt, m, y, (PAP.bare ? 9.5 : 11.5) * s, PKC.sleepT, false, "left", w - 2 * m);
   }
-  var y0 = y + 14 * s, y1 = h - m, inner = w - 2 * m;
-  var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap;
+  var y0 = y + 14 * s, y1 = h - m, inner = w - bd - 2 * m;
+  var tlW = Math.round(Math.max(150 * s, inner * .5)), gap = 14 * s, xR = m + tlW + gap + bd;
   /* Ab 20.12.2026: Zeitleiste endet früher, Abend enger (ppTlv, ppTlEnd); darunter bleibt Papier */
   var ev = ppTlv(ds) === 2, yT = ev ? Math.max(y0 + 60 * s, Math.min(y1, ppTlEnd(h))) : y1;
   (PAP.tlg || (PAP.tlg = {}))[ds + "|" + w + "|" + h] = {
@@ -20190,11 +20242,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var ds = S.date, doc = ppDoc(ds), data = ppLoad(doc), c = doc ? PAP.data[doc.ink] : null;
   var sz = data ? {
    w: data.w,
-   h: data.h
-  } : doc && doc.w > 0 && doc.h > 0 ? {
-   w: doc.w,
-   h: doc.h
-  } : ppSize();
+   h: data.h,
+   bd: data.bd || 0
+  } : ppDocSize(doc) || ppSize();
   var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 8), k = Math.min(1.4, avail / sz.w);
   var cw = Math.round(sz.w * k), ch = Math.round(sz.h * k), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   if (cw * ch * dpr * dpr > 14e6) dpr = Math.sqrt(14e6 / (cw * ch));
@@ -20213,8 +20263,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return st && Array.isArray(st.p) && st.p.length >= 2;
   }) : [];
   inkPaint(cv.getContext("2d"), dpr * k, sz.w, sz.h, strokes, false, "", data && c.imgs || null, function(g) {
-   ppTpl(g, ds, sz.w, sz.h, hits, data && data.marks);
-   pkHnBg(g, strokes, sz.w, true);
+   ppTpl(g, ds, sz.w, sz.h, hits, data && data.marks, sz.bd);
+   pkHnBg(g, strokes, sz.w - (sz.bd || 0), true);
   }, "creme");
   PAP.hits = hits;
   hint.textContent = c && c.err ? "Deine Seite ließ sich nicht laden. Tippe aufs Papier, um es nochmal zu versuchen." : doc && !data ? "Lädt deine Seite …" : doc ? "" : "Mit dem Stift aufs Papier tippen (oder eine freie Stelle antippen) = schreiben. Kästchen und Habit-Symbole antippen = abhaken, lange drücken = Notiz, Uhrzeit, anderer Tag und mehr.";
@@ -20236,7 +20286,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var p = INK.pages[0];
   if (!d) {
    var last = ppLastSize(), av = inkAvail();
-   p.w = last ? last.w : av.w;
+   p.w = (last ? last.w : av.w) + PP_BD;
    p.h = last ? last.h : av.h;
   }
   p.page = true;
@@ -20247,6 +20297,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   p.marks = d && d.marks && typeof d.marks === "object" ? JSON.parse(JSON.stringify(d.marks)) : {};
   INK.paper = {
    ds: ds,
+   bd: d ? d.bd || 0 : PP_BD,
    label: "Papier · " + shortDate(ds)
   };
   if (INKP.tool === "lasso") INKP.tool = "pen";
@@ -20266,6 +20317,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    v: 1,
    w: p.w,
    h: Math.ceil(p.h),
+   bd: st.paper.bd,
    page: true,
    lines: false,
    tone: "creme",
@@ -20295,7 +20347,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    cv.width = Math.round(w * f);
    cv.height = Math.round(h * f);
    inkPaint(cv.getContext("2d"), f, w, h, p.strokes, false, "", p.imgs, function(g) {
-    ppTpl(g, ds, w, h, null, data.marks);
+    ppTpl(g, ds, w, h, null, data.marks, data.bd);
    }, "creme");
    return new Promise(function(ok, no) {
     cv.toBlob(function(b) {
@@ -20332,6 +20384,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     png: ids.png,
     w: data.w,
     h: data.h,
+    bd: data.bd,
     at: now
    }, ref = S.db.doc("days/" + ds);
    PAP.data[ids.ink] = {
@@ -20340,7 +20393,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     err: false
    };
    PAP.size = {
-    w: data.w,
+    w: data.w - (data.bd || 0),
     h: data.h
    };
    return S.days.get(ds) ? ref.update({
@@ -20812,13 +20865,14 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (c && (c.saving || PK.dirtyKey === key || PK.pid != null && PK.key === key)) return c;
   if (doc) {
    if (c && c.ink === doc.ink && !c.loading) return c;
-   var data = ppLoad(doc), pc = PAP.data[doc.ink], sz0 = pkSize(true);
+   var data = ppLoad(doc), pc = PAP.data[doc.ink], sz0 = pkSize(true), szd = ppDocSize(doc);
    if (!data) return PK.cache[key] = {
     day: true,
     loading: !(pc && pc.err),
     err: !!(pc && pc.err),
-    w: doc.w > 0 ? doc.w : sz0.w,
-    h: doc.h > 0 ? doc.h : sz0.h,
+    w: szd ? szd.w : sz0.w + PP_BD,
+    h: szd ? szd.h : sz0.h,
+    bd: szd ? szd.bd : PP_BD,
     strokes: [],
     imgs: [],
     marks: {},
@@ -20828,6 +20882,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     day: true,
     w: data.w,
     h: data.h,
+    bd: data.bd || 0,
     strokes: data.strokes.filter(pkValid).slice(),
     imgs: pc && pc.imgs ? pc.imgs.slice() : inkImgsFrom(data.imgs),
     marks: data.marks && typeof data.marks === "object" ? JSON.parse(JSON.stringify(data.marks)) : {},
@@ -20845,8 +20900,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   if (!c.strokes.length && !c.imgs.length) {
    var sz = pkSize(true);
-   c.w = sz.w;
+   c.w = sz.w + PP_BD;
    c.h = sz.h;
+   c.bd = PP_BD;
   }
   return c;
  }
@@ -21016,6 +21072,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    v: 1,
    w: c.w,
    h: Math.ceil(c.h),
+   bd: c.bd || 0,
    page: true,
    lines: false,
    tone: "creme",
@@ -21043,14 +21100,14 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    });
    e0 = Math.floor(Math.max(e0, -w));
    e1 = Math.ceil(Math.min(e1, 2 * w));
-   var ew = e1 - e0, f = Math.min(2, 1400 / ew);
+   var ew = e1 - e0, f = Math.min(2, 1500 / ew);
    if (ew * h * f * f > 14e6) f = Math.sqrt(14e6 / (ew * h));
    var cv = document.createElement("canvas");
    cv.width = Math.round(ew * f);
    cv.height = Math.round(h * f);
    inkPaint(cv.getContext("2d"), f, w, h, data.strokes, false, "", c.imgs, function(g) {
-    ppTpl(g, ds, w, h, null, data.marks);
-    pkHnBg(g, data.strokes, w, true);
+    ppTpl(g, ds, w, h, null, data.marks, data.bd);
+    pkHnBg(g, data.strokes, w - data.bd, true);
    }, "creme", -e0);
    return new Promise(function(ok, no) {
     cv.toBlob(function(b) {
@@ -21087,6 +21144,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     png: ids.png,
     w: data.w,
     h: data.h,
+    bd: data.bd,
     at: now
    }, ref = S.db.doc("days/" + ds);
    PAP.data[ids.ink] = {
@@ -21095,7 +21153,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     err: false
    };
    PAP.size = {
-    w: data.w,
+    w: data.w - (data.bd || 0),
     h: data.h
    };
    c.ink = ids.ink;
@@ -22593,11 +22651,12 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  /* Wo die Seite in der Mitte geteilt ist (Bund). Zugeklappt (schmal) werden Tag, Woche und Jahr als zwei Seiten untereinander gezeigt,
     aufgeklappt nebeneinander mit Bund in der Mitte. Der Monat bleibt zugeklappt eine Seite. */
  function pkSplit(kd, c) {
-  var s = Math.max(.85, Math.min(1.3, c.w / 540));
   if (kd === "d") {
-   var m = Math.round(16 * s), tlW = Math.round(Math.max(150 * s, (c.w - 2 * m) * .5));
+   var q = ppSpine(c.w, c.bd);
    return {
-    x: m + tlW + 7 * s,
+    x: q.x,
+    a: q.a,
+    b: q.b,
     stack: true
    };
   }
@@ -22607,6 +22666,35 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    x: c.w / 2,
    stack: kd !== "m" && kd !== "w"
   };
+ }
+ /* Tagesseite zugeklappt (Blätter untereinander): Der Streifen am Bund (bd) gehört zum Buch und bleibt dort weg, die Blätter sind so breit wie
+    immer. Steht etwas darin (über die Buchmitte geschrieben oder gemalt), reicht das Blatt so weit, dass es zu sehen ist, höchstens bis zum Bund.
+    Beim Schreiben bleibt die Breite stehen, damit die Seite nicht springt. */
+ function pkBdRanges(key, c, sp) {
+  if (!(c.bd > 0)) return [ [ 0, sp.x ], [ sp.x, c.w ] ];
+  var K = PK.bdR;
+  if (K && K.key === key && K.c === c && PK.writing) return K.r;
+  var L = sp.a, R = sp.b, see = function(x0, x1) {
+   if (x1 <= sp.a + 3 || x0 >= sp.b - 3) return;
+   if (x0 < sp.x) L = Math.max(L, Math.min(sp.x, x1));
+   if (x1 > sp.x) R = Math.min(R, Math.max(sp.x, x0));
+  };
+  (c.strokes || []).forEach(function(st) {
+   var p = st.p || [], r = (st.s || 2) / 2 + 2;
+   for (var j = 0; j + 1 < p.length; j += 2) {
+    var z = j + 3 < p.length ? p[j + 2] : p[j];
+    see(Math.min(p[j], z) - r, Math.max(p[j], z) + r);
+   }
+  });
+  (c.imgs || []).forEach(function(im) {
+   if (isNum(im.x) && isNum(im.w)) see(im.x, im.x + im.w);
+  });
+  PK.bdR = {
+   key: key,
+   c: c,
+   r: [ [ 0, L ], [ R, c.w ] ]
+  };
+  return PK.bdR.r;
  }
  /* Tagesseite: Der leere Streifen oben (dort steht in der normalen Papier-Ansicht Datum und Wetter) wird im Buch abgeschnitten
     (11.12.2026, 21:05, ihr Wunsch: „den freien Platz da bisschen kleiner machen, damit mehr von der Zeitleiste drauf passt“).
@@ -22624,7 +22712,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    s = g.s;
    t = g.crop;
   } else {
-   s = Math.max(.85, Math.min(1.3, c.w / 540));
+   s = ppScale(c.w, c.bd);
    t = Math.round(16 * s) + 18 * s;
   }
   (c.strokes || []).forEach(function(x) {
@@ -22647,7 +22735,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (!c || key.charAt(0) !== "d" || !(c.h > 0)) return 0;
   var ds = key.slice(2);
   if (ppTlv(ds) !== 2) return 0;
-  var s = Math.max(.85, Math.min(1.3, c.w / 540)), t = Math.min(c.h - Math.round(16 * s), ppTlEnd(c.h)) + 9 * s;
+  var s = ppScale(c.w, c.bd), t = Math.min(c.h - Math.round(16 * s), ppTlEnd(c.h)) + 9 * s;
   (c.strokes || []).forEach(function(x) {
    var p = x.p || [], r = (x.s || 2) / 2 + 4;
    for (var j = 1; j < p.length; j += 2) if (p[j] + r > t) t = p[j] + r;
@@ -22683,7 +22771,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (kd === "d") {
    PAP.bare = true;
    try {
-    ppTpl(g, arg, c.w, c.h, hits, c.marks);
+    ppTpl(g, arg, c.w, c.h, hits, c.marks, c.bd);
    } finally {
     PAP.bare = false;
    }
@@ -22693,7 +22781,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    PK.ribbonSig = pkJrRibbonSig(PK.key);
   } else if (kd === "y") pkTplYear(g, +arg, c.w, c.h, hit); else if (kd === "m") pkTplMonth(g, arg + "-01", c.w, c.h, hit); else pkTplWeek(g, arg, c.w, c.h, hit);
   /* Bund in der Mitte, nur aufgeklappt und gezoomt – sonst liegt er als .pk-gut über der ganzen Seite */
-  if (PK.spread && !PK.split && PK.zoom > 1.01) {
+  if (PK.spread && PK.zoom > 1.01) {
    var x = PK.spread, bw = 16;
    var gr = g.createLinearGradient(x - bw, 0, x + bw, 0);
    gr.addColorStop(0, "rgba(70, 48, 24, 0)");
@@ -22723,7 +22811,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ctx.setTransform(f, 0, 0, f, -pt.x0 * f, -PK.top * f);
    if (c.jr) pkJrTimes(ctx, c.strokes, c.w, c.h, c.sc);
    /* Haftnotizen: Post-it hinter ihrer Schrift */
-   var hh = /^[dj]/.test(PK.key) ? pkHnBg(ctx, c.strokes, c.w) : [];
+   var hh = /^[dj]/.test(PK.key) ? pkHnBg(ctx, c.strokes, c.w - (c.bd || 0)) : [];
    if (!pi) PK.hnHits = hh;
    if (c.imgs && c.imgs.length) inkImgsDraw(ctx, c.imgs);
    c.strokes.forEach(function(x) {
@@ -22871,14 +22959,27 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var mrx = xr ? -xr + "px" : "";
   if (sec.style.marginRight !== mrx) sec.style.marginRight = mrx;
   var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 2), sp = pkSplit(key.charAt(0), c), stack = sp.stack && avail < 560;
-  var ranges = stack ? [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ], split = key.charAt(0) === "d" && !stack, gap = 0;
+  var wide = key.charAt(0) === "d" && !stack, bd = c.bd || 0, ranges = stack ? key.charAt(0) === "d" ? pkBdRanges(key, c, sp) : [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ];
+  /* Steht etwas auf der Buchmitte, sind die Blätter zugeklappt etwas breiter (pkBdRanges). Der Platz kommt, soweit es geht, aus dem Systemrand
+     rechts (wie beim Journal), damit der Maßstab bleibt. */
+  if (stack && bd) {
+   var bw = Math.max(ranges[0][1], c.w - ranges[1][0]), more = Math.ceil(bw * Math.min(1.6, avail / Math.max(sp.a, c.w - sp.b)) - avail - .5);
+   if (more > 0) {
+    var pgs = sec.closest(".page"), room = pgs ? Math.round((parseFloat(getComputedStyle(pgs).paddingRight) || 0) - 16) : 0;
+    more = Math.max(0, Math.min(more, room));
+    if (more) {
+     sec.style.marginRight = -more + "px";
+     avail += more;
+    }
+   }
+  }
   PK.top = pkTop(key, c);
   PK.bot = pkBot(key, c);
   /* Aufgeklappte Tagesseite etwas kleiner, damit sie zur Kopfzeile passt (21:51, ihr Wunsch: „Unter der Kopfzeile der Bereich könnte insgesamt
-     bisschen kleiner sein von der Darstellung“). Die freie Breite wird zum beschreibbaren Rand außen und zum Bund in der Mitte (21:58: „So viel Platz
-     an der Seite und man kann da nicht schreiben? Und dann ist alles so an die Buchinnenseite gequetscht“): zwei Blätter nebeneinander, links
-     [−Rand … Bund], rechts [Bund … Breite + Rand]. Die Seite selbst (Vordruck, Koordinaten) bleibt gleich; Geschriebenes im Rand hat x < 0 bzw. x > Breite. */
-  var k1 = stack ? Math.min(1.6, avail / Math.max(sp.x, c.w - sp.x)) : Math.min(1.2, avail / c.w) * (split ? PK_DAY_K : 1);
+     bisschen kleiner sein von der Darstellung“). Die freie Breite wird zum beschreibbaren Rand außen (21:58: „So viel Platz an der Seite und man kann
+     da nicht schreiben? Und dann ist alles so an die Buchinnenseite gequetscht“); Geschriebenes im Rand hat x < 0 bzw. x > Breite. Den Abstand zur
+     Buchmitte macht seit 26.12.2026 der Streifen bd (ppBund) – bis dahin waren es zwei Blätter mit einer Lücke, über die sie nicht malen konnte. */
+  var k1 = stack ? Math.min(1.6, avail / Math.max(ranges[0][1] - ranges[0][0], ranges[1][1] - ranges[1][0])) : Math.min(1.2, avail / (c.w - bd)) * (wide ? PK_DAY_K : 1);
   /* Woche und Monat ohne Scrollen (20.12.2026, ihr Wunsch: „Kannst du auch die Wochen und Monate so machen, dass man nicht scrollen muss?
      Vllt einfach insgesamt etwas kleiner?“): mit Mini-Kopfzeile wird die ganze Doppelseite so weit verkleinert, dass sie unter die Kopfzeile
      passt (zugeklappt passte sie schon). Seite und Koordinaten bleiben gleich – Geschriebenes wird mit kleiner; Zoomen geht wie bisher. */
@@ -22891,10 +22992,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }
   PK.tplX0 = 0;
   PK.tplX1 = c.w;
-  if (split) {
-   var free = Math.max(0, avail - c.w * k1), mo = Math.round(free * .36 / k1 * 10) / 10;
-   gap = free * .28;
-   ranges = [ [ -mo, sp.x ], [ sp.x, c.w + mo ] ];
+  if (wide) {
+   var mo = Math.floor(Math.max(0, avail - c.w * k1) / 2 / k1 * 10) / 10;
+   ranges = [ [ -mo, c.w + mo ] ];
    PK.tplX0 = -mo;
    PK.tplX1 = c.w + mo;
   }
@@ -22904,8 +23004,6 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.k = k;
   PK.f = dpr * k;
   PK.spread = stack ? 0 : sp.x;
-  PK.split = split;
-  PK.gap = Math.round(gap * PK.zoom);
   while (PK.parts.length < ranges.length) {
    var cv = document.createElement("canvas");
    cv.setAttribute("aria-label", "Papierbuch-Seite");
@@ -22939,8 +23037,6 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    resized = true;
   }
   PK.el.classList.toggle("is-stack", stack);
-  PK.el.classList.toggle("is-split", split);
-  PK.el.style.columnGap = split ? PK.gap + "px" : "";
   PK.el.classList.toggle("is-zoom", PK.zoom > 1.01);
   var sig = pkSig(key, c) + "|" + PK.f + "|" + PK.spread + "|" + c.w + "x" + c.h + "|" + PK.tplX0 + "," + PK.tplX1 + "|" + pkPaperCol() + "|" + PAP.fonts + ES.ok + (key.charAt(0) === "j" ? "" : "|" + JSON.stringify(S.colors || 0));
   if (sig !== PK.sig || resized || !PK.tpl) {
@@ -22992,7 +23088,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    g.setAttribute("aria-hidden", "true");
   }
   if (g.parentNode !== pg) pg.append(g);
-  var two = PK.split && PK.parts.length === 2, on = pkShown() && PK.spread > 0 && (two || PK.zoom <= 1.01 && PK.parts.length === 1);
+  var on = pkShown() && PK.spread > 0 && PK.zoom <= 1.01 && PK.parts.length === 1;
   /* Gezoomt kann der Bund weit rechts neben der Seite liegen – dann nicht zeigen. Sonst wurde das ganze Dokument breiter, Safari vergrößerte
      den Ausschnitt für feste Teile und die Stift-Werkzeuge öffneten sich außerhalb des Bildschirms (20.12.2026, ihre Meldung: „Wenn ich vorher
      gezoomt hatte, öffnet es sich nicht mehr“ – auch nicht über ••• → Werkzeuge, das •••-Menü selbst ging). */
@@ -23002,11 +23098,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (on) g.style.left = gx + "px";
   hmTwo();
  }
- /* Bund in Bildschirm-Koordinaten: zwei Blätter → Mitte der Lücke, sonst Bund-Stelle im Canvas */
+ /* Bund in Bildschirm-Koordinaten */
  function pkSpineX() {
-  var r0 = PK.parts[0].cv.getBoundingClientRect();
-  if (PK.split && PK.parts.length === 2) return (r0.right + PK.parts[1].cv.getBoundingClientRect().left) / 2;
-  return r0.left + PK.spread * PK.k;
+  return PK.parts[0].cv.getBoundingClientRect().left + (PK.spread - PK.parts[0].x0) * PK.k;
  }
  /* Seite fest bzw. ganze Blätter (19.12.2026, 18:53, ihr Wunsch mit Screenshot der aufgeklappten Tagesseite vom 20.12.: „Warum scrollt es immer
     noch so? Also ich dachte die Seite bleibt dann jetzt einfach so fix, solange die kleine Leiste aktiv ist und es ist nicht mehr möglich nach oben
@@ -25245,7 +25339,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
  }
  function pkImgBase() {
-  var c = PK.cache[PK.key], w = c ? c.w : 600;
+  var c = PK.cache[PK.key], w = c ? c.w - (c.bd || 0) : 600;
   return PK.spread ? Math.min(w / 2, 520) : Math.min(w, 600);
  }
  function pkImgAdd(im) {
@@ -25744,7 +25838,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  }
  function pkTurnStart(dir, fx0, fy0) {
   if (!PK.parts.length || INK) return null;
-  var y0 = window.scrollY, x0 = window.scrollX, spread = PK.spread > 0 && (PK.parts.length === 1 || PK.split);
+  var y0 = window.scrollY, x0 = window.scrollX, spread = PK.spread > 0 && PK.parts.length === 1;
   var pg = PK.el.closest(".page") || document.querySelector(".page"), pr = pg.getBoundingClientRect();
   var hf = HEADMINI.on && document.querySelector(".page > .head"), L = pr.left, R = pr.right, T = Math.max(pr.top, hf ? hf.getBoundingClientRect().top : 0), B = Math.min(pr.bottom, window.innerHeight);
   if (B - T < 60) return null;
@@ -26417,11 +26511,6 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }, {
    capture: true,
    passive: false
-  });
-  box.addEventListener("scroll", function() {
-   if (PK.split) pkGutSync();
-  }, {
-   passive: true
   });
   var partOf = function(e) {
    for (var i = 0; i < PK.parts.length; i++) if (PK.parts[i].cv === e.target) return PK.parts[i];
