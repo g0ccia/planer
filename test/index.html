@@ -22994,13 +22994,14 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  }
  /* Mehrtägige ganztägige Einträge am Stück (11.12.2026, 22:15, ihr Wunsch: „Termine die über mehrere Tage gehen sind nicht mehr am Stück“),
     wie die Balken in der normalen Monatsansicht. Je Woche: Spur (Zeile) und Spalten c0…c1; colN[c] = belegte Spuren am Tag c. */
- function pkBars(ws) {
-  var seen = {}, bars = [], lanes = [], colN = [ 0, 0, 0, 0, 0, 0, 0 ];
-  for (var c = 0; c < 7; c++) pkAllDay(itemsFor(addDays(ws, c))).forEach(function(i) {
+ function pkBars(ws, lo, hi) {
+  /* lo, hi: nur diese Tage (Monatsansicht – Tage aus dem Nachbarmonat bleiben leer) */
+  var seen = {}, bars = [], lanes = [], colN = [ 0, 0, 0, 0, 0, 0, 0 ], ca = lo ? Math.max(0, pkDays(ws, lo)) : 0, cb = hi ? Math.min(6, pkDays(ws, hi)) : 6;
+  for (var c = ca; c <= cb; c++) pkAllDay(itemsFor(addDays(ws, c))).forEach(function(i) {
    var key = i.id + "|" + (i.isOcc ? i.date : "");
    if (seen[key]) return;
    seen[key] = 1;
-   var a = i.date || addDays(ws, c), b = i.until && i.until > a ? i.until : a, c0 = Math.max(0, pkDays(ws, a)), c1 = Math.min(6, pkDays(ws, b));
+   var a = i.date || addDays(ws, c), b = i.until && i.until > a ? i.until : a, c0 = Math.max(ca, pkDays(ws, a)), c1 = Math.min(cb, pkDays(ws, b));
    if (c < c0 || c > c1) c0 = c1 = c;
    bars.push({
     i: i,
@@ -23365,7 +23366,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      sein, also keine Punkte. Nur für die normalen Termine.“) – vorher Zeile 14,5 und Schrift 13 (× s) */
   var lh = 11 * s, fs = 10 * s, later = [], dotR = 2.3 * s, dotG = 6.4 * s, dotH = 7.5 * s;
   for (var r = 0; r < rows; r++) {
-   var rs = addDays(st, 7 * r), ry = gy + r * ch, wb = S.loaded ? pkBars(rs) : {
+   var rs = addDays(st, 7 * r), ry = gy + r * ch, wb = S.loaded ? pkBars(rs, first, last) : {
     bars: [],
     colN: [ 0, 0, 0, 0, 0, 0, 0 ]
    }, maxL = Math.max(0, Math.floor((ch - 21 * s) / lh));
@@ -23383,10 +23384,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    pkRules(ctx, G.x(7) + 4 * s, ry, ry + ch, G.w(7) - 8 * s, 18 * s);
    for (var c = 0; c < 7; c++) {
     var ds = addDays(rs, c), dd = parseYmd(ds), x = G.x(c), cw = G.w(c), inM = ds >= first && ds <= last, isT = ds === td;
-    if (!inM) {
-     ctx.fillStyle = PKC.out;
-     ctx.fillRect(x, ry, cw, ch);
-    } else if (c >= 5) {
+    /* Tage aus dem Nachbarmonat ganz leer (28.12.2026, 14:09, ihr Wunsch: „dann am besten aber gar nichts aus dem anderen Monat, sonst ist’s
+       verwirrend für mich“) – vorher standen dort Zahl und Balken, aber keine Termine mit Uhrzeit */
+    if (!inM) continue;
+    if (c >= 5) {
      ctx.fillStyle = PKC.lav;
      ctx.fillRect(x, ry, cw, ch);
     }
@@ -23396,7 +23397,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      ctx.arc(x + 11 * s, ry + 10.5 * s, 8.5 * s, 0, 2 * Math.PI);
      ctx.fill();
     }
-    var nw = ppSerif(ctx, String(dd.getDate()), x + 11 * s, ry + 14.5 * s, 11.5 * s, isT ? PKC.rose : inM ? PAP.ink : PAP.lab, false, "center");
+    var nw = ppSerif(ctx, String(dd.getDate()), x + 11 * s, ry + 14.5 * s, 11.5 * s, isT ? PKC.rose : PAP.ink, false, "center");
     hit({
      x: x,
      y: ry,
@@ -23404,7 +23405,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
      h: ch,
      day: ds
     });
-    if (!inM || !S.loaded) continue;
+    if (!S.loaded) continue;
     var list = itemsFor(ds), ter = pkTermine(list), nb = Math.min(wb.colN[c], maxL);
     /* Ganztägiges hat Vorrang (immer als Balken); normale Termine darunter, was nicht mehr passt, als farbige Punkte (je Termin einer) */
     var y0 = ry + 19 * s + nb * lh, avail = Math.max(0, ry + ch - 2 * s - y0), show = ter.length;
@@ -23448,21 +23449,31 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   ctx.strokeStyle = PAP.line;
   ctx.lineWidth = .8;
   ctx.beginPath();
-  [ [ G.lx, G.x(3) + G.w(3) ], [ G.rx, G.x(7) + G.w(7) ] ].forEach(function(sd) {
+  /* Linien nur an Feldern des Monats (und an der Notizspalte), damit die Nachbartage wirklich leer sind */
+  var cellOn = function(r2, c2) {
+   if (r2 < 0 || r2 >= rows || c2 < 0 || c2 > 7) return false;
+   if (c2 === 7) return true;
+   var d2 = addDays(st, 7 * r2 + c2);
+   return d2 >= first && d2 <= last;
+  };
+  for (var c2 = 0; c2 < 8; c2++) {
+   var xa = Math.round(G.x(c2)) + .5, xb = Math.round(G.x(c2) + G.w(c2)) + .5;
    for (var r2 = 0; r2 <= rows; r2++) {
-    var yl = Math.round(gy + r2 * ch) + .5;
-    ctx.moveTo(sd[0], yl);
-    ctx.lineTo(sd[1], yl);
-   }
-  });
-  for (var c2 = 0; c2 <= 8; c2++) {
-   var xl = c2 === 4 ? G.x(3) + G.w(3) : c2 === 8 ? G.x(7) + G.w(7) : G.x(c2);
-   xl = Math.round(xl) + .5;
-   ctx.moveTo(xl, gy);
-   ctx.lineTo(xl, h - m);
-   if (c2 === 4) {
-    ctx.moveTo(Math.round(G.rx) + .5, gy);
-    ctx.lineTo(Math.round(G.rx) + .5, h - m);
+    if (cellOn(r2 - 1, c2) || cellOn(r2, c2)) {
+     var yl = Math.round(gy + r2 * ch) + .5;
+     ctx.moveTo(xa, yl);
+     ctx.lineTo(xb, yl);
+    }
+    if (r2 === rows) continue;
+    var ya = gy + r2 * ch, yb = ya + ch;
+    if (cellOn(r2, c2) || c2 !== 4 && cellOn(r2, c2 - 1)) {
+     ctx.moveTo(xa, ya);
+     ctx.lineTo(xa, yb);
+    }
+    if ((c2 === 3 || c2 === 7) && cellOn(r2, c2)) {
+     ctx.moveTo(xb, ya);
+     ctx.lineTo(xb, yb);
+    }
    }
   }
   ctx.stroke();
