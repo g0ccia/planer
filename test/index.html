@@ -2014,7 +2014,8 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-lbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 22; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 8px 10px; border-radius: 14px; background: #F1E6CF; border: 1px solid rgba(110, 84, 50, 0.3); box-shadow: 0 6px 20px rgba(20, 20, 40, 0.3); color: #2B3A67; }
 .pk-lbar[hidden] { display: none; }
 .pk-lbar .pk-lbl { font-size: 11.5px; line-height: 1.25; }
-.pk-lbar:not(.pk-ibar) { flex-wrap: wrap; justify-content: center; }
+/* so breit wie nötig (28.12.2026: ohne Breite nur halb so breit wie das kleine Display und vier Zeilen hoch – die Leiste lag über der Auswahl) */
+.pk-lbar:not(.pk-ibar) { flex-wrap: wrap; justify-content: center; width: max-content; max-width: min(620px, calc(100% - 24px)); box-sizing: border-box; }
 .pk-lbar:not(.pk-ibar) .pk-lbl0 { flex: 1 1 100%; text-align: center; }
 .pk-lb[hidden] { display: none; }
 @media (max-width: 480px) { .pk-lbar:not(.pk-ibar) { gap: 5px; padding: 7px; } .pk-lbar:not(.pk-ibar) .pk-lb { padding: 0 8px; font-size: 12px; height: 32px; } }
@@ -2027,6 +2028,9 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .pk-tbar .pk-lb { height: 31px; padding: 0 10px; font-size: 12.5px; }
 .pk-tbar .pk-tc i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 .pk-tbar .pk-tx { padding: 0 10px; color: rgba(43, 58, 103, 0.7); }
+/* „Einfügen“ nach dem Kopieren mit dem Lasso (28.12.2026) */
+.pk-lbar.pk-cbar { flex-wrap: nowrap; gap: 6px; padding: 6px 6px 6px 14px; border-radius: 999px; }
+.pk-cbar .pk-tx { padding: 0 11px; color: rgba(43, 58, 103, 0.7); }
 .pk-lb.danger { color: #A3342C; border-color: rgba(163, 52, 44, 0.45); }
 .pk-more { margin-left: auto; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(43, 58, 103, 0.35); background: transparent; color: #2B3A67; font: italic 400 12.5px Lora, Georgia, serif; touch-action: manipulation; }
 /* Buch-Rahmen */
@@ -5148,12 +5152,12 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     ein wenig, und die Seite unterdrückt diese Bewegung (Handballen-Schutz, „Seite fest“). Deshalb wird der Tipp hier selbst ausgewertet: Stift auf
     einen Knopf der Leiste, ••• oder ins offene Menü bzw. Werkzeugfenster
     gesetzt und höchstens 16 px weiter abgehoben = Klick. Kommt der Klick von Safari trotzdem noch,
-    wird er geschluckt (sonst ginge das Menü gleich wieder zu). Stift-Knopf, Glas, Cover und Bild werten den Stift schon selbst aus. */
+    wird er geschluckt (sonst ginge das Menü gleich wieder zu). Seit 28.12.2026 auch auf den Leisten unten (Lasso, Einfügen, Farbe, Bild). Stift-Knopf, Glas, Cover und Bild werten den Stift schon selbst aus. */
  var PENTAP = {
   on: false
  };
  (function() {
-  var SEL = ".page > .head .viewsw button, .hm-acts button:not(.pk-fab), .pk-ub, #menuBtn, #menu button, #menuScrim, .pk-tools button:not(.pk-lb)";
+  var SEL = ".page > .head .viewsw button, .hm-acts button:not(.pk-fab), .pk-ub, #menuBtn, #menu button, #menuScrim, .pk-tools button:not(.pk-lb), .pk-lbar button";
   var d = null, f = null;
   var near = function(q, x, y, n) {
    return Math.abs(x - q.x) <= n && Math.abs(y - q.y) <= n;
@@ -24251,6 +24255,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   if (PK.el) PK.el.style.transform = "";
   PK.lsel = PK.lasso = PK.ldrag = null;
   if (PK.lbar) PK.lbar.hidden = true;
+  if (PK.cbar) PK.cbar.hidden = true;
   PK.idrag = PK.isel = null;
   if (PK.ibar) PK.ibar.hidden = true;
   if (PK.gut) PK.gut.hidden = true;
@@ -24374,6 +24379,13 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     i: i,
     s: a.s
    } ]);
+  } else if (a.a === "paste") {
+   c.strokes = st = st.filter(function(x) {
+    return a.list.indexOf(x) < 0;
+   });
+   if (c.imgs) c.imgs = c.imgs.filter(function(x) {
+    return a.imgs.indexOf(x) < 0;
+   });
   } else {
    for (var j = a.list.length - 1; j >= 0; j--) st.splice(Math.min(a.list[j].i, st.length), 0, a.list[j].s);
    if (a.imgs && c.imgs) for (var q = a.imgs.length - 1; q >= 0; q--) c.imgs.splice(Math.min(a.imgs[q].i, c.imgs.length), 0, a.imgs[q].im);
@@ -24401,7 +24413,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    imgs: a.imgs
   }, a.dx, a.dy); else if (a.a === "xf") lxSet(a.strokes, a.imgs, a.f); else if (a.a === "color") a.list.forEach(function(x) {
    inkSetTok(x[0], a.c);
-  }); else if (a.a === "add") st.push(a.s); else {
+  }); else if (a.a === "add") st.push(a.s); else if (a.a === "paste") {
+   Array.prototype.push.apply(st, a.list);
+   if (a.imgs.length) c.imgs = (c.imgs || []).concat(a.imgs);
+  } else {
    a.list.forEach(function(x) {
     var i = st.indexOf(x.s);
     if (i >= 0) st.splice(i, 1);
@@ -24482,6 +24497,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  }
  function pkFabSync() {
   pkSendSync();
+  pkCbarSync();
   if (!PK.fab) return;
   var show = pkShown();
   PK.fab.hidden = !show;
@@ -24580,8 +24596,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   });
   r1.append(btn("pk-tb", ICON_ERASE, "Radierer (nimmt ganze Striche weg)", er, pick(function() {
    PK.tool = "erase";
-  })), btn("pk-tb", ICON_LASSO, "Lasso: einkreisen, dann verschieben, Farbe antippen = umfärben, Löschen", la, pick(function() {
+  })), btn("pk-tb", ICON_LASSO, "Lasso: einkreisen, dann verschieben, kopieren, Farbe antippen = umfärben, Löschen", la, pick(function() {
    PK.tool = "lasso";
+   pkClipOff(false);
   })));
   var r2x = el("div", "pk-row pk-fxrow");
   kd.col.forEach(function(cc) {
@@ -24822,6 +24839,138 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.redo = [];
   PK.lsel = null;
   pkLbarSync();
+  pkDirty();
+  pkDraw();
+  pkFabSync();
+  pkToolsRender();
+ }
+ /* Kopieren und Einfügen auch im Buch (28.12.2026, 16:10, ihre Meldung: „Wenn ich was mit dem Lasso einkreise kann ich es nicht kopieren und
+    irgendwo einfügen...“ – bis dahin gab es das nur im Editor). Gleiche Zwischenablage wie dort (INK_CLIP): bleibt über Seiten, Tage und
+    Schließen hinweg und geht auch vom Buch in eine Handschrift-Notiz und zurück. Nach dem Kopieren bleibt unten nur „Einfügen · ✕“ stehen,
+    auch nach dem Blättern; nach dem Einfügen ist die Kopie ausgewählt (verschieben, drehen, Größe). */
+ function pkClipOff(off) {
+  var c = inkClipGet();
+  if (!c || !!c.off === off) return;
+  if (off) c.off = true; else delete c.off;
+  inkClipSet(c);
+ }
+ function pkLselCopy() {
+  var sel = PK.lsel, c = PK.cache[PK.key], b = pkLselBox();
+  if (!sel || !c || !b) return;
+  inkClipSet({
+   s: sel.strokes.map(function(st) {
+    var o = JSON.parse(JSON.stringify(pkClean(st)));
+    /* Uhrzeit im Rand und Haftnotiz gehören zum Original */
+    delete o.tm;
+    delete o.hn;
+    return o;
+   }),
+   im: inkImgsClone(sel.imgs),
+   box: b,
+   kd: PK.key.charAt(0),
+   pw: c.w,
+   at: Date.now()
+  });
+  pkLselClear();
+  /* kein Hinweis unten: der läge vier Sekunden lang über „Einfügen“ */
+  pkCbarSync();
+ }
+ /* Wohin? Gleiche Seitenart: dieselbe Stelle (steht dort schon genau diese Kopie, etwas versetzt), sofern sie gerade zu sehen ist. Sonst mitten
+    in den sichtbaren Teil – aufgeklappt auf dieselbe Hälfte, von der es kommt, damit es nicht über dem Bund liegt. Passt es nicht auf die Seite
+    (z. B. eine ganze Tagesseite in die Woche), wird es kleiner. */
+ function pkClipAt(clip, b, c) {
+  var w = b.x1 - b.x0, h = b.y1 - b.y0, X0 = PK.tplX0, X1 = PK.tplX1, Y0 = PK.top, Y1 = c.h - PK.bot;
+  var clamp = function(v, lo, hi) {
+   return Math.max(lo, Math.min(Math.max(lo, hi), v));
+  };
+  var seen = function(x, y) {
+   return PK.parts.some(function(pt) {
+    var r = pt.cv.getBoundingClientRect(), sx = r.left + (x - pt.x0) * PK.k, sy = r.top + (y - PK.top) * PK.k;
+    return x >= pt.x0 && x <= pt.x1 && sx > 0 && sx < window.innerWidth && sy > 40 && sy < window.innerHeight - 40;
+   });
+  };
+  var x = b.x0, y = b.y0;
+  if (clip.kd === PK.key.charAt(0) && seen((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2)) {
+   var has = function(d) {
+    return clip.s.some(function(s) {
+     var n = s.p.length, xa = r1(s.p[0] + d), ya = r1(s.p[1] + d), ye = r1(s.p[n - 1] + d);
+     return c.strokes.some(function(t) {
+      return t.p.length === n && Math.abs(t.p[0] - xa) < .3 && Math.abs(t.p[1] - ya) < .3 && Math.abs(t.p[n - 1] - ye) < .3;
+     });
+    }) || clip.im.some(function(m) {
+     return (c.imgs || []).some(function(t) {
+      return t.id === m.id && Math.abs(t.x - m.x - d) < .3 && Math.abs(t.y - m.y - d) < .3;
+     });
+    });
+   };
+   var off = 0;
+   while (off < 360 && has(off)) off += 18;
+   x += off;
+   y += off;
+  } else {
+   var m = pkViewCenter(), lo = X0, hi = X1, pt = PK.parts.filter(function(q) {
+    return m[0] >= q.x0 && m[0] <= q.x1;
+   })[0];
+   if (PK.spread && PK.zoom <= 1.01) {
+    if ((b.x0 + b.x1) / 2 < (clip.pw || c.w) / 2) hi = PK.spread; else lo = PK.spread;
+    m[0] = (Math.max(lo, 0) + Math.min(hi, c.w)) / 2;
+   } else if (!PK.spread && pt) {
+    lo = pt.x0;
+    hi = pt.x1;
+   }
+   x = m[0] - w / 2;
+   y = m[1] - h / 2;
+   if (w <= hi - lo) x = clamp(x, lo, hi - w);
+  }
+  return [ clamp(x, X0, X1 - w), clamp(y, Y0, Y1 - h) ];
+ }
+ function pkClipPaste() {
+  var clip = inkClipGet(), c = PK.cache[PK.key];
+  if (!clip || !pkShown()) return;
+  if (!c || c.loading || c.err) {
+   toast("Lädt deine Seite … gleich geht’s.");
+   return;
+  }
+  var ns = clip.s.map(function(s) {
+   return JSON.parse(JSON.stringify(s));
+  }), ni = inkImgsFrom(clip.im), sel = {
+   key: PK.key,
+   strokes: ns,
+   imgs: ni
+  }, b = pkLselBox(sel);
+  if (!b) return;
+  var f = Math.min(1, (PK.tplX1 - PK.tplX0) / (b.x1 - b.x0), (c.h - PK.bot - PK.top) / (b.y1 - b.y0));
+  if (f < 1) {
+   lxApply(ns, ni, lxGeo(ns, ni), {
+    k: f * .98,
+    ax: b.x0,
+    ay: b.y0,
+    cx: b.x0,
+    cy: b.y0
+   });
+   b = pkLselBox(sel);
+  }
+  var q = pkClipAt(clip, b, c);
+  pkShift(sel, q[0] - b.x0, q[1] - b.y0);
+  Array.prototype.push.apply(c.strokes, ns);
+  if (ni.length) {
+   Array.prototype.push.apply(pkImgs(), ni);
+   ni.forEach(function(im) {
+    inkImgLoad(im.id);
+   });
+  }
+  PK.undo.push({
+   a: "paste",
+   list: ns.slice(),
+   imgs: ni.slice()
+  });
+  PK.redo = [];
+  PK.tool = "lasso";
+  PK.isel = null;
+  PK.lsel = sel;
+  if (!PK.writing) pkWrite(true);
+  pkLbarSync();
+  pkIbarSync();
   pkDirty();
   pkDraw();
   pkFabSync();
@@ -25121,6 +25270,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   clearTimeout(PK.tbarT);
   if (PK.tbar) PK.tbar.remove();
   PK.tbar = null;
+  pkCbarSync();
  }
  function pkTagBar(path, msg, fallback) {
   var names = [];
@@ -25159,6 +25309,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   document.body.append(bar);
   PK.tbar = bar;
   PK.tbarT = setTimeout(pkTagBarHide, 2e4);
+  pkCbarSync();
   if (PK.barsSync) PK.barsSync();
  }
  function pkLselHabit() {
@@ -26684,6 +26835,13 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    PK.lbTerm.hidden = !(kd === "d" || kd === "j" || kd === "w") || !(PK.lsel && PK.lsel.strokes.length);
   }
   if (PK.lbJr) PK.lbJr.hidden = kd !== "d";
+  pkCbarSync();
+ }
+ function pkCbarSync() {
+  if (!PK.cbar) return;
+  var c = pkShown() && PK.writing && PK.tool === "lasso" && !PK.lsel && !PK.tbar ? inkClipGet() : null;
+  /* Altes liegt nicht ewig im Weg: nach drei Tagen ohne neues Kopieren bleibt die Leiste weg */
+  PK.cbar.hidden = !c || !!c.off || !(Date.now() - (c.at || 0) < 2592e5);
  }
  function pkSelDraw(ctx) {
   if (!PK.lsel || PK.lsel.key !== PK.key) return;
@@ -27075,8 +27233,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.tools = el("div", "pk-tools");
   PK.lbar = el("div", "pk-lbar");
   var lbDel = el("button", "pk-lb danger", "Löschen"), lbOff = el("button", "pk-lb", "Fertig"), lbTask = el("button", "pk-lb", "Als Aufgabe"), lbJr = el("button", "pk-lb", "Ins Journal"), lbHaft = el("button", "pk-lb", "📌 Haftnotiz");
-  var lbTerm = el("button", "pk-lb", "Als Termin"), lbHab = el("button", "pk-lb", "Als Habit");
-  lbDel.type = lbOff.type = lbTask.type = lbJr.type = lbHaft.type = lbTerm.type = lbHab.type = "button";
+  var lbTerm = el("button", "pk-lb", "Als Termin"), lbHab = el("button", "pk-lb", "Als Habit"), lbCopy = el("button", "pk-lb", "Kopieren");
+  lbDel.type = lbOff.type = lbTask.type = lbJr.type = lbHaft.type = lbTerm.type = lbHab.type = lbCopy.type = "button";
+  lbCopy.addEventListener("click", pkLselCopy);
   lbTerm.addEventListener("click", pkLselTermin);
   lbHab.addEventListener("click", pkLselHabit);
   PK.lbTerm = lbTerm;
@@ -27089,9 +27248,22 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   lbJr.addEventListener("click", pkLselToJr);
   PK.lbTask = lbTask;
   PK.lbJr = lbJr;
-  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Kreis = drehen · Ecke = Größe · Farbe = umfärben"), lbHaft, lbTask, lbTerm, lbHab, lbJr, lbDel, lbOff);
+  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Kreis = drehen · Ecke = Größe · Farbe = umfärben"), lbCopy, lbHaft, lbTask, lbTerm, lbHab, lbJr, lbDel, lbOff);
   PK.lbar.hidden = true;
   document.body.append(PK.lbar);
+  /* Kleine Leiste „Einfügen“, solange im Lasso-Modus etwas Kopiertes bereitliegt und nichts eingekreist ist */
+  PK.cbar = el("div", "pk-lbar pk-cbar");
+  var cbIn = el("button", "pk-lb", "Einfügen"), cbX = el("button", "pk-lb pk-tx", "✕");
+  cbIn.type = cbX.type = "button";
+  cbX.setAttribute("aria-label", "Leiste ausblenden (Lasso nochmal antippen holt sie zurück)");
+  cbIn.addEventListener("click", pkClipPaste);
+  cbX.addEventListener("click", function() {
+   pkClipOff(true);
+   pkCbarSync();
+  });
+  PK.cbar.append(el("span", "pk-lbl", "Kopiert"), cbIn, cbX);
+  PK.cbar.hidden = true;
+  document.body.append(PK.cbar);
   PK.ibar = el("div", "pk-lbar pk-ibar");
   var ibDel = el("button", "pk-lb danger", "Entfernen"), ibOff = el("button", "pk-lb", "Fertig");
   ibDel.type = ibOff.type = "button";
