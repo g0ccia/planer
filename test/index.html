@@ -2140,6 +2140,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .hn-row.bm .hn-noimg { background: #F4EBDD; }
 .hn-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; line-height: 1.3; }
 .hn-tx b { font-weight: 600; }
+.hn-tx b { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hn-kopf { display: block; align-self: flex-start; max-width: 100%; height: auto; box-sizing: border-box; padding: 3px 7px; border-radius: 5px; background: #F4EBDD; }
 .hn-on { font-size: 12px; color: var(--red); }
 .hn-on.old { color: var(--fg-soft); }
 .hn-more { flex: none; width: 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg-soft); font-size: 18px; line-height: 1; }
@@ -23222,7 +23224,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     at: at,
     updatedAt: at
    }, bmk = pkJrBm(key), li = (PK.jrInk || {})[ds], pd = PK.docs[key];
-   if (bmk && bmk.note) jd.bm = bmk;
+   /* Auch ohne Notiz mitnehmen – bis 28.12.2026 war ein bloßes Lesezeichen nach dem Weiterschreiben weg */
+   if (bmk) jd.bm = bmk;
    if (c.sc > 0) jd.sc = c.sc;
    /* Zeitpunkt des letzten eigenen Strichs (für die Uhrzeit im Rand); ins Journal Verschobenes zählt nicht */
    jd.inkAt = li ? new Date(li).toISOString() : pd && pd.hasOwnProperty("inkAt") ? pd.inkAt || null : pd ? pd.at || null : null;
@@ -26656,7 +26659,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   /* Eigene Änderung gilt sofort, bis sie in den Daten angekommen ist */
   var d = PK.docs[key], db = d && d.bm && typeof d.bm === "object" ? d.bm : null, loc = PK.bmLocal && PK.bmLocal.hasOwnProperty(key) ? PK.bmLocal[key] : undefined;
   var sg = function(b) {
-   return b ? (b.note || "") + "|" + (b.at || "") : "";
+   return b ? (b.note || "") + "|" + (b.at || "") + "|" + (b.name || "") : "";
   };
   if (loc !== undefined) {
    if (sg(loc) !== sg(db)) return loc;
@@ -26733,9 +26736,102 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   (PK.bmLocal || (PK.bmLocal = {}))[key] = bm;
   if (PK.key === key && pkShown()) renderPk();
   return S.db.doc("pkal/" + key).update({
-   bm: bm,
+   bm: bm ? {
+    at: bm.at || isoNow(),
+    note: bm.note || null,
+    name: bm.name || null
+   } : null,
    updatedAt: isoNow()
   });
+ }
+ /* Name fürs Lesezeichen (28.12.2026, 23:24, ihre Frage mit Screenshot der Liste: „Kann ich den Namen vom Lesezeichen bearbeiten? Vllt über die drei
+    Punkte oder so? Oder was ich oben in die Zeile neben dem Datum schreibe?“ – beides): bm.name = getippt im Fenster hinter „⋯“, geht vor. Ohne
+    Namen steht in der Liste ihre Überschrift – die Striche über der Kopflinie neben dem Datum, in ihrer Schrift. Ohne beides Datum und Seite. */
+ function pkBmWhere(key) {
+  var n = +key.slice(13) || 1;
+  return "Journal " + shortDate(key.slice(2, 12)) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "");
+ }
+ /* Striche der Überschrift: über der Kopflinie, links hinter dem Datum; steht dort nichts, rechts zwischen Bändchen und „Journal“ */
+ function pkJrKopfSel(key, strokes, w, h, sc) {
+  var g = pkJrGeo(w, h, sc), s = g.s, d = parseYmd(key.slice(2, 12)), m = document.createElement("canvas").getContext("2d");
+  var dw = ppSerif(m, WD[d.getDay()] + ", " + d.getDate() + ". " + MON[d.getMonth()] + " " + d.getFullYear(), 0, 0, 15 * s, "#000", true, "left", g.half - g.inO - g.inI);
+  var L = [], R = [];
+  (strokes || []).forEach(function(st) {
+   if (!pkValid(st) || st.hn) return;
+   var a = Infinity, b = -Infinity, c = Infinity, e = -Infinity;
+   for (var i = 0; i + 1 < st.p.length; i += 2) {
+    a = Math.min(a, st.p[i]);
+    b = Math.max(b, st.p[i]);
+    c = Math.min(c, st.p[i + 1]);
+    e = Math.max(e, st.p[i + 1]);
+   }
+   var mx = (a + b) / 2, r = st.s / 2 + .5;
+   if ((c + e) / 2 > g.tm - 2 * s || e > g.tm + 16 * s) return;
+   if (mx < g.half ? mx < g.inO + dw - 12 * s : mx < g.cols[1][0] + 8 * s) return;
+   (mx < g.half ? L : R).push({
+    st: st,
+    x0: a - r,
+    x1: b + r,
+    y0: c - r,
+    y1: e + r
+   });
+  });
+  var u = L.length ? L : R;
+  if (!u.length) return null;
+  var o = {
+   x0: Infinity,
+   x1: -Infinity,
+   y0: Infinity,
+   y1: -Infinity,
+   strokes: []
+  };
+  u.forEach(function(q) {
+   o.x0 = Math.min(o.x0, q.x0);
+   o.x1 = Math.max(o.x1, q.x1);
+   o.y0 = Math.min(o.y0, q.y0);
+   o.y1 = Math.max(o.y1, q.y1);
+   o.strokes.push(q.st);
+  });
+  /* Ein versehentlicher Punkt ist keine Überschrift */
+  return Math.max(o.x1 - o.x0, o.y1 - o.y0) < 9 * s ? null : o;
+ }
+ function pkJrKopf(key) {
+  var d = PK.docs[key], c = PK.cache[key], ink = d && typeof d.ink === "string" ? d.ink : "", M = PK.kopf || (PK.kopf = {});
+  return ppFonts().then(function() {
+   if (c && !c.loading && !c.err && c.w > 0 && c.h > 0 && (!ink || c.ink === ink || c.saving || PK.dirtyKey === key)) return pkJrKopfSel(key, c.strokes, c.w, c.h, c.sc);
+   if (!ink) return null;
+   if (!M[ink]) {
+    M[ink] = blobGet(ink).then(function(r) {
+     if (!r.ok) throw new Error("http");
+     return r.json();
+    }).then(function(j) {
+     return j && j.w > 0 && j.h > 0 ? pkJrKopfSel(key, j.strokes, j.w, j.h, d.sc > 0 ? d.sc : j.sc > 0 ? j.sc : 0) : null;
+    });
+    M[ink].catch(function() {
+     delete M[ink];
+    });
+   }
+   return M[ink];
+  });
+ }
+ /* Überschrift als kleines Papierschild, höchstens 24 Punkte hoch und so breit wie Platz ist */
+ function pkJrKopfCv(o) {
+  var w = o.x1 - o.x0, h = o.y1 - o.y0, k = Math.min(1.15, 24 / h), f = k * Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+  var cv = document.createElement("canvas"), g = cv.getContext("2d");
+  cv.width = Math.max(1, Math.ceil(w * f));
+  cv.height = Math.max(1, Math.ceil(h * f));
+  cv.className = "hn-kopf";
+  cv.style.width = Math.ceil(w * k) + 14 + "px";
+  cv.setAttribute("role", "img");
+  cv.setAttribute("aria-label", "Deine Überschrift auf der Seite");
+  g.setTransform(f, 0, 0, f, -o.x0 * f, -o.y0 * f);
+  o.strokes.forEach(function(s) {
+   if (s.t === "m") inkStroke(g, s);
+  });
+  o.strokes.forEach(function(s) {
+   if (s.t !== "m") inkStroke(g, s);
+  });
+  return cv;
  }
  /* Lesezeichen ohne Notiz (14.12.2026, ihre Frage: „Lesezeichen ohne Notiz zu generieren?“): Antippen setzt es sofort, die Doppelseite steht dann
     in der Liste unter 📌. Als Notiz ablegen geht weiter über das Fenster des gesetzten Lesezeichens. */
@@ -26778,12 +26874,12 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     toast("Die Seite wird noch gespeichert – versuch es gleich nochmal.");
     return;
    }
-   var ds = arg.slice(0, 10), n = +arg.slice(11) || 1;
+   var nm = (pkJrBm(key) || {}).name || "";
    openSheet(null, {
     kind: "notiz",
     date: ""
    });
-   $("#f-title").value = "Journal " + shortDate(ds) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "");
+   $("#f-title").value = nm || pkBmWhere(key);
    $("#f-emoji").value = "🔖";
    S.att = [ {
     id: png,
@@ -26800,31 +26896,57 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     }).catch(function() {});
     pkBmSet(key, {
      note: nid,
-     at: isoNow()
+     at: isoNow(),
+     name: nm
     }).catch(function(e) {
      toast(errText(e));
     });
    };
   });
  }
- function pkBmMenu(key, note) {
+ function pkBmMenu(key, note, list) {
   var old = $("#ppTime");
   if (old) old.remove();
   var bg = el("div", "pp-time-bg"), box = el("div", "pp-time");
   bg.id = "ppTime";
   bg.setAttribute("role", "dialog");
   bg.setAttribute("aria-label", "Lesezeichen");
-  var ds = key.slice(2, 12), n = +key.slice(13) || 1;
-  box.append(el("p", "pp-time-t", note ? label(note) || "🔖 Notiz" : "🔖 Lesezeichen · Journal " + shortDate(ds) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "")), el("p", "ink-task-hint", note ? "Diese Doppelseite liegt als Notiz bei deinen Notizen. Was du hier weiterschreibst, kommt in der Notiz von selbst mit." : "Die Doppelseite steht in der Liste unter 📌. Als Notiz abgelegt liegt sie zusätzlich bei deinen Notizen."));
+  box.append(el("p", "pp-time-t", note ? label(note) || "🔖 Notiz" : "🔖 Lesezeichen · " + pkBmWhere(key)), el("p", "ink-task-hint", note ? "Diese Doppelseite liegt als Notiz bei deinen Notizen. Was du hier weiterschreibst, kommt in der Notiz von selbst mit." : "Die Doppelseite steht in der Liste unter 📌. Als Notiz abgelegt liegt sie zusätzlich bei deinen Notizen."));
+  /* Name: wird beim Schließen übernommen; aus der Liste geöffnet, geht es danach dorthin zurück */
+  var rn = el("div", "ppt-row"), ti = el("input", "fu-ti");
+  ti.type = "text";
+  ti.maxLength = 80;
+  ti.value = (pkJrBm(key) || {}).name || "";
+  ti.placeholder = "Eigener Name";
+  ti.autocomplete = "off";
+  ti.setAttribute("aria-label", "Name des Lesezeichens");
+  ti.setAttribute("enterkeyhint", "done");
+  rn.append(el("span", null, "Name"), ti);
+  box.append(rn, el("p", "ink-task-hint", "Leer lassen: Dann steht in der Liste, was du oben neben das Datum schreibst."));
+  var commit = function() {
+   var cur = pkJrBm(key), nm = ti.value.trim();
+   if (!cur || nm === (cur.name || "")) return false;
+   var nb = Object.assign({}, cur);
+   if (nm) nb.name = nm; else delete nb.name;
+   pkBmSet(key, nb).catch(function(e) {
+    toast(errText(e));
+   });
+   return true;
+  };
   var close = function() {
+   var ch = commit();
    bg.remove();
+   if (list) hnList(); else if (ch) toast(ti.value.trim() ? "🔖 Name gespeichert – steht in der Liste unter 📌." : "🔖 Name entfernt.");
   };
   var mk = function(cls, text, fn) {
    var x = el("button", cls, text);
    x.type = "button";
    x.addEventListener("click", function() {
-    close();
-    fn();
+    if (fn) {
+     commit();
+     bg.remove();
+     fn();
+    } else close();
    });
    return x;
   };
@@ -26838,18 +26960,19 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    }, function(e) {
     toast(errText(e));
    });
-  }), note ? mk("btn primary", "Notiz öffnen", function() {
+  }), note ? mk("btn", "Notiz öffnen", function() {
    openSheet(note.id);
-  }) : mk("btn primary", "Als Notiz ablegen", function() {
+  }) : mk("btn", "Als Notiz ablegen", function() {
    pkBmAsNote(key);
-  }));
+  }), mk("btn primary", "Fertig"));
   box.append(r3);
   bg.append(box);
   bg.addEventListener("click", function(e) {
    if (e.target === bg) close();
   });
   bg.addEventListener("keydown", function(e) {
-   if (e.key === "Escape") {
+   if (e.key === "Escape" || e.key === "Enter" && e.target === ti && !e.isComposing) {
+    e.preventDefault();
     e.stopPropagation();
     close();
    }
@@ -27382,20 +27505,27 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     im.src = blobUrl(png);
     go.append(im);
    } else go.append(el("span", "hn-noimg", r.t === "hn" ? "📌" : "🔖"));
-   var tx = el("span", "hn-tx"), n = r.t === "bm" ? +r.key.slice(13) || 1 : 0;
-   tx.append(el("b", null, r.t === "hn" ? "📌 " + hnWhere(r.d) : "🔖 Journal " + shortDate(r.key.slice(2, 12)) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "")));
+   var tx = el("span", "hn-tx"), nm = r.t === "bm" && r.bm && r.bm.name || "";
+   tx.append(el("b", null, r.t === "hn" ? "📌 " + hnWhere(r.d) : "🔖 " + (nm || pkBmWhere(r.key))));
+   if (nm) tx.append(el("span", "hn-on old", pkBmWhere(r.key)));
    if (r.t === "hn" && r.d.on) tx.append(el("span", "hn-on" + (r.d.on < td ? " old" : ""), (r.d.on === td ? "klebt heute auf der Tagesseite" : r.d.on < td ? "klebte am " + shortDate(r.d.on) : "kommt am " + shortDate(r.d.on))));
    if (r.t === "bm" && r.bm && r.bm.note) tx.append(el("span", "hn-on old", "auch als Notiz"));
    go.append(tx);
+   /* Ohne eigenen Namen: ihre Überschrift neben dem Datum, Datum und Seite klein darunter */
+   if (r.t === "bm" && !nm) pkJrKopf(r.key).then(function(o) {
+    if (!o || !bg.isConnected) return;
+    var b = tx.querySelector("b");
+    if (b) b.replaceWith(pkJrKopfCv(o), el("span", "hn-on old", "🔖 " + pkBmWhere(r.key)));
+   }).catch(function() {});
    go.addEventListener("click", function() {
     close();
     if (r.t === "hn") hnGo(r.id); else hnJump(r.key, null);
    });
    var more = btn("hn-more", "⋯", function() {
     close();
-    if (r.t === "hn") hnDialog(r.id); else pkBmMenu(r.key, r.bm && r.bm.note && S.items.get(r.bm.note) || null);
+    if (r.t === "hn") hnDialog(r.id); else pkBmMenu(r.key, r.bm && r.bm.note && S.items.get(r.bm.note) || null, true);
    });
-   more.setAttribute("aria-label", r.t === "hn" ? "Haftnotiz: Tag wählen oder ablösen" : "Lesezeichen");
+   more.setAttribute("aria-label", r.t === "hn" ? "Haftnotiz: Tag wählen oder ablösen" : "Lesezeichen: Name, Notiz oder entfernen");
    row.append(go, more);
    wrap.append(row);
   });
