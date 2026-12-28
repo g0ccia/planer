@@ -2049,6 +2049,9 @@ html.pb {
   --pb-kanten: 1px 0 0 rgba(110, 84, 50, 0.35), 3px 1px 0 -1px var(--pb-paper), 4px 1px 0 -1px rgba(110, 84, 50, 0.45), 6px 2px 0 -2px var(--pb-paper), 7px 2px 0 -2px color-mix(in srgb, rgb(110, 84, 50) 45%, var(--pb-cover, #2B3352));
 }
 html.pb body { background-color: var(--pb-cover, #2B3352); background-image: var(--pb-cover-img, none); }
+/* Einband mit Bild (28.12.2026, „Ostsee“): eigene feste Ebene hinter der Seite, damit Himmel, Meer und Strand auch gescrollt am Bildschirm stehen bleiben */
+html.pb.pb-sz body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--pb-szene, none); }
+@media (max-width: 1199px) { html.pb.pb-sz body::after { background: var(--pb-szene-s, none); } }
 html.pb .leaves, html.pb .dash { display: none !important; }
 html.pb .page, html.pb.v-day .page { position: relative; max-width: min(1180px, calc(100% - 18px)); margin: 8px auto 10px; padding-left: max(18px, env(safe-area-inset-left, 0px)); border-radius: var(--pb-el) var(--pb-er) var(--pb-er) var(--pb-el); background: var(--bg); box-shadow: inset 16px 0 14px -12px rgba(60, 40, 20, 0.28), var(--pb-kanten), 10px 14px 30px rgba(0, 0, 0, 0.45); }
 html.pb .pkv canvas { border-radius: 0; box-shadow: none; }
@@ -21594,6 +21597,52 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
  }
  var PB_LINEN = "repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 5px)";
+ /* Einband „Ostsee“ (28.12.2026, ihr Wunsch): Winterabend am Meer – oben Himmel, Abendrot am Horizont, Meer, Schaumkante, Strand.
+    Am Duo ist nur ein schmaler Rand zu sehen, deshalb steckt das Bild im Farbverlauf (schmal: nur Wellen und Schaumkante, sonst wäre der Rand
+    von angeschnittenen Teilen unterbrochen); Leuchtturm, Seebrücke, Strandkorb und Möwen erscheinen ab 1200 Punkten Fensterbreite (Mac). Name im Menü aus config/look.covers.ostsee. Höhe der Bilder = 1000 Einheiten = Bildschirmhöhe */
+ function pkSeeImg(schmal) {
+  var gull = function(x, y, s, r) {
+   return '<g transform="translate(' + x + " " + y + ") rotate(" + r + ") scale(" + s + ')"><path d="M-22-3C-15-12-6-10 0-1 6-10 15-12 22-3 14-8 7-5 3 4 1 7-1 7-3 4-7-5-14-8-22-3Z" fill="#F4ECDD"/><path d="M-22-3C-19-7-16-9-13-9.4-15-7-18-5-22-3ZM22-3C19-7 16-9 13-9.4 15-7 18-5 22-3Z" fill="#22303A"/><path d="M-1 6 0 9.5 1 6Z" fill="#E58A42"/></g>';
+  };
+  var waves = function(list) {
+   return '<g fill="none" stroke-linecap="round" stroke-width="2">' + list.map(function(w) {
+    return '<path d="M' + w[0] + " " + w[1] + "q8-5 16 0" + "t16 0".repeat(w[2]) + '" stroke="' + (w[1] < 520 ? "#F0A661" : "#D8EBE3") + '" stroke-opacity="' + (w[3] || .45) + '"/>';
+   }).join("") + "</g>";
+  };
+  var paw = function(x, y, r) {
+   return '<g transform="translate(' + x + " " + y + ") rotate(" + r + ')"><ellipse cy="2.6" rx="3.4" ry="2.8"/><circle cx="-3.8" cy="-1.8" r="1.5"/><circle cx="-1.3" cy="-3.8" r="1.5"/><circle cx="1.3" cy="-3.8" r="1.5"/><circle cx="3.8" cy="-1.8" r="1.5"/></g>';
+  };
+  var boot = function(x, y, r) {
+   return '<g transform="translate(' + x + " " + y + ") rotate(" + r + ')"><ellipse cy="-4.5" rx="4.2" ry="6.5"/><ellipse cy="7" rx="3.4" ry="3.6"/></g>';
+  };
+  var foam = '<path d="M0 787q22-9 45 0t45 0 45 0 45 0 45 0 45 0 45 0 45 0V799q-22 9-45 0t-45 0-45 0-45 0-45 0-45 0-45 0-45 0Z" fill="#F2EADB"/><path d="M0 768q30-7 60 0t60 0 60 0 60 0 60 0 60 0" fill="none" stroke="#F2EADB" stroke-opacity=".55" stroke-width="2.5"/>';
+  var left = foam + waves([ [ -6, 452, 2, .7 ], [ 60, 470, 3, .5 ], [ -10, 498, 1, .6 ], [ 120, 508, 2, .4 ], [ -4, 548, 1 ], [ 44, 580, 3 ], [ 150, 560, 2 ], [ -10, 622, 2 ], [ 96, 640, 2 ], [ -6, 676, 1, .6 ], [ 58, 706, 4 ], [ -12, 734, 2, .6 ], [ 190, 690, 3 ] ])
+   /* Steilküste mit Leuchtturm im Gegenlicht */
+   + (schmal ? "" : '<path d="M0 392C24 386 52 390 84 391 110 392 124 400 134 414L146 432H0Z" fill="#2A2A30"/><path d="M146 432 170 434 130 436H0V431Z" fill="#2A2A30"/>'
+   + '<path d="M66 392 71 292H93L98 392Z" fill="#7C2B2B"/><path d="M82 292H93L98 392H82Z" fill="#5E1F24"/><path d="M78 312h6v9h-6ZM78 346h7v9h-7Z" fill="#F6CE7A"/>'
+   + '<path d="M65 285H99V292H65Z" fill="#2A2A30"/><path d="M73 266H91V285H73Z" fill="#FBD98A"/><path d="M73 266h2v19h-2ZM81 266h2v19h-2ZM89 266h2v19h-2Z" fill="#2A2A30"/><path d="M70 266C72 255 92 255 94 266ZM81 249h2v8h-2Z" fill="#2A2A30"/>'
+   + '<path d="M91 270 232 246V304L91 281Z" fill="#FBD98A" fill-opacity=".16"/>'
+   + gull(46, 168, 1.15, -10) + gull(118, 120, .85, 8) + gull(142, 208, .6, -4) + gull(24, 84, .55, 6)
+   + '<g fill="#5F4A35" fill-opacity=".75">' + boot(40, 968, 24) + boot(66, 938, 30) + boot(74, 902, 34) + boot(104, 878, 38) + boot(118, 846, 42) + paw(72, 976, 20) + paw(92, 950, 36) + paw(100, 924, 28) + paw(126, 902, 44) + paw(136, 872, 40) + paw(154, 852, 46) + "</g>");
+  var X = 360, right = foam + waves([ [ 330, 446, 2, .7 ], [ 250, 462, 3, .5 ], [ 338, 486, 1, .6 ], [ 200, 512, 2, .4 ], [ 336, 604, 1 ], [ 240, 636, 3 ], [ 320, 664, 2 ], [ 170, 676, 2 ], [ 334, 700, 1, .6 ], [ 226, 722, 3 ], [ 326, 742, 2, .6 ] ])
+   /* Sonne halb im Meer */
+   + (schmal ? "" : '<path d="M232 430a26 26 0 0 1 52 0Z" fill="#FBD08A"/><path d="M236 438h44M242 447h32M248 456h20" stroke="#FBD08A" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>'
+   /* Seebrücke */
+   + '<g fill="#2A2A30"><path d="M196 526H360V535H196Z"/><path d="M206 535h5v52h-5ZM236 535h5v60h-5ZM268 535h6v70h-6ZM302 535h6v82h-6ZM338 535h7v96h-7Z"/><path d="M196 508H360V510H196ZM198 508h2v18h-2ZM222 508h2v18h-2ZM246 508h2v18h-2ZM270 508h2v18h-2ZM294 508h2v18h-2ZM318 508h2v18h-2ZM342 508h2v18h-2Z"/><path d="M234 478h2v32h-2ZM306 470h2.5v40h-2.5Z"/></g>'
+   + '<circle cx="235" cy="476" r="4" fill="#FBD98A"/><circle cx="307" cy="468" r="5" fill="#FBD98A"/><circle cx="235" cy="476" r="11" fill="#FBD98A" fill-opacity=".2"/><circle cx="307" cy="468" r="14" fill="#FBD98A" fill-opacity=".2"/>'
+   /* Möwe auf dem Geländer */
+   + '<g transform="translate(268 497)"><path d="M-13 2C-8-4 0-6 5-8 5-13 13-13 13-8L18-6.5 13-5.5C12 3 5 7-3 6L-15 5Z" fill="#F4ECDD"/><path d="M-15 5-13 2C-8-3-1-4 3-2 0 3-6 5-15 5Z" fill="#7C8B93"/><path d="M13-8.3 18.5-6.5 13-5.3Z" fill="#E58A42"/><circle cx="10" cy="-8.6" r="1" fill="#22303A"/><path d="M-1 6v5M3 6v5" stroke="#E58A42" stroke-width="1.4"/></g>'
+   + gull(318, 150, 1.1, 10) + gull(252, 196, .75, -8) + gull(334, 262, .55, -4) + gull(214, 110, .6, 6)
+   /* Strandkorb */
+   + '<g transform="translate(276 836) scale(.86)"><ellipse cx="2" cy="78" rx="56" ry="7" fill="#5F4A35" fill-opacity=".5"/><path d="M-42 76V6C-42-22-26-30 2-30S46-22 46 6V76Z" fill="#E9DCC0"/><path d="M-34 40V8C-34-14-22-21 2-21S38-14 38 8V40Z" fill="#B8432F"/><path d="M-24-15h9V40h-9ZM-5-20.5h9V40h-9ZM14-19h9V40h-9ZM32-8 38 4V40H32Z" fill="#F2EADB"/><path d="M-34 40H38V54H-34Z" fill="#D96B2B"/><path d="M-42 54H46V60H-42Z" fill="#C9B68F"/><path d="M-42 6V76M-42 64H46M-42 70H46" stroke="#B9A47B" stroke-width="1.5" fill="none"/></g>'
+   /* Strandhafer */
+   + '<g fill="none" stroke="#5E6B4A" stroke-width="2" stroke-linecap="round"><path d="M352 980C350 950 346 934 336 918M354 980C356 948 354 930 356 908M350 980C344 958 338 950 326 942M190 990C190 968 186 956 178 946M193 990C195 966 196 954 202 942M191 990C186 976 180 970 172 966"/></g>');
+  var svg = function(g) {
+   return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + X + '" height="1000" viewBox="0 0 ' + X + ' 1000">' + g + "</svg>") + '")';
+  };
+  return PB_LINEN + ", " + svg(left) + " left top / auto 100% no-repeat, " + svg(right) + " right top / auto 100% no-repeat, "
+   + "linear-gradient(#24475A 12%, #4F7480 25%, #B5936F 34%, #E09A52 39.5%, #E8823C 43%, #B5623A 43%, #5C6A66 47.5%, #2F6B74 54%, #3B7F86 65%, #6FAAA6 74%, #A9CFC4 78.5%, #7D6247 79.5%, #A88660)";
+ }
  var PB_COVERS = {
   tanne: {
    name: "Tanne (weihnachtlich)",
@@ -21615,8 +21664,25 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    img: function() {
     return PB_LINEN;
    }
+  },
+  ostsee: {
+   name: "Ostsee",
+   col: "#24475A",
+   sw: "linear-gradient(#24475A 12%, #4F7480 26%, #E58A42 44%, #2F6B74 50%, #6FAAA6 68%, #F2EADB 73% 78%, #A07F5B 80%)",
+   img: function() {
+    return PB_LINEN;
+   },
+   szene: pkSeeImg
   }
  };
+ function pkCoverName(k) {
+  var n = S.look && S.look.covers && S.look.covers[k];
+  return typeof n === "string" && n ? n : PB_COVERS[k].name;
+ }
+ function pkCoverSw(k) {
+  var c = PB_COVERS[k] || PB_COVERS.tanne;
+  return c.sw || c.col;
+ }
  function pkCoverColor() {
   /* wird von applyLook auch schon vor dieser Stelle aufgerufen */
   return PK && PB_COVERS ? (PB_COVERS[PK.cover] || PB_COVERS.tanne).col : "#1E3A2B";
@@ -21815,6 +21881,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.nightOn = nt;
   root.classList.toggle("pb", on);
   root.classList.toggle("pk-nacht", nt);
+  var sz = (PB_COVERS[PK.cover] || PB_COVERS.tanne).szene;
+  root.classList.toggle("pb-sz", on && !!sz);
   var vars = {
    "--bg": t.paper,
    "--surface": t.surface,
@@ -21828,7 +21896,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    "--pb-paper": t.paper,
    "--pb-cover": pkCoverColor(),
    "--pb-linen": PB_LINEN,
-   "--pb-cover-img": (PB_COVERS[PK.cover] || PB_COVERS.tanne).img()
+   "--pb-cover-img": (PB_COVERS[PK.cover] || PB_COVERS.tanne).img(),
+   "--pb-szene": sz ? sz() : "none",
+   "--pb-szene-s": sz ? sz(true) : "none"
   };
   if (nt) Object.assign(vars, {
    "--bg": PB_NIGHT.paper,
@@ -24681,7 +24751,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    };
   };
   var tb = btn("pk-fold", '<span class="pk-sw" style="background:' + (pkNight() ? PB_NIGHT : PB_TONES[PK.tone] || PB_TONES[2]).paper + '"></span>Papier', "Papierton – antippen oder lange drücken zum Wählen", PK.fold === "paper", tog("paper"), false, tog("paper"));
-  var cb = btn("pk-fold", '<span class="pk-sw pk-sw-c" style="background:' + pkCoverColor() + '"></span>Einband', "Einband – antippen oder lange drücken zum Wählen", PK.fold === "cover", tog("cover"), false, tog("cover"));
+  var cb = btn("pk-fold", '<span class="pk-sw pk-sw-c" style="background:' + pkCoverSw(PK.cover) + '"></span>Einband', "Einband – antippen oder lange drücken zum Wählen", PK.fold === "cover", tog("cover"), false, tog("cover"));
   r5.append(tb, cb);
   r5.append(btn("pk-fold pk-img", ICON_IMG + "Bild", "Bilder, Sticker und Washi – antippen oder lange drücken", PK.fold === "img" || PK.tool === "img", tog("img"), false, tog("img")));
   if (S.view === "day") r5.append(btn("pk-fold pk-img", ICON_PROMPT + "Impuls", "Impuls oder Frage als Kasten ins Journal (unter die letzte Zeile)", false, pkImpMenu));
@@ -24707,12 +24777,12 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   } else if (PK.fold === "cover") {
    var rc = el("div", "pk-row pk-subrow");
    Object.keys(PB_COVERS).forEach(function(kc) {
-    rc.append(btn("pk-cover", "", PB_COVERS[kc].name, PK.cover === kc, function() {
+    rc.append(btn("pk-cover", "", pkCoverName(kc), PK.cover === kc, function() {
      pkCover(kc);
      pkToolsRender();
     }));
-    rc.lastChild.style.background = PB_COVERS[kc].col;
-    rc.append(el("span", "pk-lbl pk-lbl0", PB_COVERS[kc].name.replace(" (weihnachtlich)", "")));
+    rc.lastChild.style.background = pkCoverSw(kc);
+    rc.append(el("span", "pk-lbl pk-lbl0", pkCoverName(kc).replace(" (weihnachtlich)", "")));
    });
    rows.push(rc);
   } else if (PK.fold === "img") {
