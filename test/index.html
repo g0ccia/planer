@@ -19783,7 +19783,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ctx.textBaseline = "alphabetic";
    if (!hd) ctx.fillText(t, x + 2 * s + pad, y);
    ctx.restore();
-   if (hd) ppHwPaint(ctx, hd, x + 2 * s + pad, top + Math.max(0, (ch - hd.h * hk) / 2), hk, i.tags);
+   if (hd) ppHwTermin(ctx, hd, x + 2 * s + pad, top + Math.max(0, (ch - hd.h * hk) / 2), hk, s);
    if (hit) hit({
     x: x,
     y: top,
@@ -19915,7 +19915,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     ppHand(ctx, tt, xa + 7 * s, ya + Math.min(tfs * .78, hh - 2 * s), tfs, PAP.ink);
     var hx0 = xa + 7 * s + ttw + 5 * s, mw = Math.max(20 * s, xa + ww - 4 * s - hx0);
     var hkT = Math.min(ppHwFit(hdT, mw, s, false), mw / hdT.w, Math.max(4 * s, hh - 3 * s) / hdT.h);
-    ppHwPaint(ctx, hdT, hx0, ya + 1.5 * s, hkT, b.i.tags);
+    ppHwTermin(ctx, hdT, hx0, ya + 1.5 * s, hkT, s);
    } else {
     ctx.font = ppHandFont(fs);
     var lh = fs * .82, ml = Math.max(1, Math.floor((hh - 2 * s) / lh)), txt = (b.i.start || fmtMin(b.s)) + " " + (label(b.i) || "Termin");
@@ -20239,13 +20239,47 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   });
   return out;
  }
- /* Handschrift (hw) an der Stelle x, y im Maßstab k zeichnen – mit Tag in der Tag-Farbe, sonst ihre eigene Tinte (Termine und Habits, 20.12.2026) */
- function ppHwPaint(ctx, hd, x, y, k, tags, alpha) {
+ /* Strichstärke wie die eigene Schrift (28.12.2026): im gleichen Verhältnis zur Buchstabenhöhe (Mittelband) wie dort, sonst sieht
+    selbst Geschriebenes neben den anderen Terminen fetter aus. min = dünnster Strich auf dem Papier (bei winziger Schrift höchstens 42 % der Buchstabenhöhe, sonst läuft sie zu). */
+ var PP_HW_ST = .29;
+ function ppHwEven(hd, strokes, k, min) {
+  var m = ppHwMid(hd), mx = 0;
+  strokes.forEach(function(st) {
+   if (st && st.t !== "m" && st.s > mx) mx = st.s;
+  });
+  if (!m || !(mx > 0) || !(k > 0)) return ppHwWeight(strokes, k);
+  var f = Math.round(Math.max(PP_HW_ST * m, Math.min(min / k, .42 * m)) / mx * 50) / 50;
+  if (Math.abs(f - 1) < .03) return strokes;
+  var c = PP_HWW && PP_HWW.get(strokes);
+  if (c && c.f === f) return c.out;
+  var out = strokes.map(function(st) {
+   if (!st || st.t === "m" || !(st.s > 0)) return st;
+   var n = Object.assign({}, st, {
+    s: st.s * f
+   });
+   delete n._fx;
+   return n;
+  });
+  if (PP_HWW) PP_HWW.set(strokes, {
+   f: f,
+   out: out
+  });
+  return out;
+ }
+ /* Termine aus Handschrift in derselben Schriftfarbe wie die anderen Termine (28.12.2026, ihr Wunsch: „Können die Termine die ich selbst
+    geschrieben hab auch wie die anderen Termine in der grauen Schrift dann sein? Irgendwie sieht’s sonst nicht einheitlich aus.“) – vorher
+    Tag-Farbe bzw. ohne Tag ihre eigene Tinte. Die Tag-Farbe zeigen Block und Strich links. Aufgaben und Habits bleiben in der Tag-Farbe. */
+ function ppHwTermin(ctx, hd, x, y, k, s) {
+  ppHwPaint(ctx, hd, x, y, k, null, null, ppHwEven(hd, ppHwInk(hd, PAP.ink), k, .95 * s));
+ }
+ /* Handschrift (hw) an der Stelle x, y im Maßstab k zeichnen – mit Tag in der Tag-Farbe, sonst ihre eigene Tinte (Habits, 20.12.2026);
+    strokes = fertig eingefärbte Striche (Termine, siehe ppHwTermin) */
+ function ppHwPaint(ctx, hd, x, y, k, tags, alpha, strokes) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
   if (alpha != null) ctx.globalAlpha = alpha;
-  var hs = ppHwWeight(tagColor(tags) ? ppHwInk(hd, ppTagInk(tags)) : hd.strokes, k);
+  var hs = strokes || ppHwWeight(tagColor(tags) ? ppHwInk(hd, ppTagInk(tags)) : hd.strokes, k);
   hs.forEach(function(st) {
    if (st.t === "m") inkStroke(ctx, st);
   });
@@ -22958,11 +22992,11 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   };
   if (kTop >= k0 * .9) {
    ppHand(ctx, tt, x + pad, y + tfs * .8, tfs, PAP.ink);
-   ppHwPaint(ctx, hd, x + pad, y + tfs + off(kTop, top), kTop, i.tags);
+   ppHwTermin(ctx, hd, x + pad, y + tfs + off(kTop, top), kTop, s);
   } else if (kLeft >= k0 * .75) {
    ppHand(ctx, tt, x + pad, y + Math.min(h / 2 + tfs * .3, tfs * .85 + 1 * s), tfs, PAP.ink);
-   ppHwPaint(ctx, hd, x + pad + ttw, y + off(kLeft, h), kLeft, i.tags);
-  } else ppHwPaint(ctx, hd, x + pad, y + off(k0, h), k0, i.tags);
+   ppHwTermin(ctx, hd, x + pad + ttw, y + off(kLeft, h), kLeft, s);
+  } else ppHwTermin(ctx, hd, x + pad, y + off(k0, h), k0, s);
  }
  function pkChip(ctx, i, x, yTop, w, lh, fs, s, cover, cont) {
   var col = ppHex(tagColor(i.tags) || "#8A7FA8"), txt = (cont && cont.l ? "… " : "") + (label(i) || "Ganztägig"), hd = ppHwData(i);
@@ -22986,7 +23020,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ctx.beginPath();
    ctx.rect(x, yTop, w, lh);
    ctx.clip();
-   ppHwPaint(ctx, hd, x + 5.5 * s + pre, yTop + 1.5 * s + Math.max(0, (lh - 2.5 * s - hd.h * k) / 2), k, i.tags);
+   ppHwTermin(ctx, hd, x + 5.5 * s + pre, yTop + 1.5 * s + Math.max(0, (lh - 2.5 * s - hd.h * k) / 2), k, s);
    ctx.restore();
    return;
   }
@@ -23085,7 +23119,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    ctx.beginPath();
    ctx.rect(x, yTop, Math.max(0, tw - ew), lh);
    ctx.clip();
-   ppHwPaint(ctx, hd, x + 5.5 * s + ttw, yTop + 2 * s + Math.max(0, (lh - 3.5 * s - hd.h * hk) / 2), hk, i.tags);
+   ppHwTermin(ctx, hd, x + 5.5 * s + ttw, yTop + 2 * s + Math.max(0, (lh - 3.5 * s - hd.h * hk) / 2), hk, s);
    ctx.restore();
   } else ppHand(ctx, t, x + 5.5 * s, yTop + lh - 4.5 * s, fs, PAP.ink, w - 7 * s - ew);
   if (mini) ppEmoji(ctx, mini, x + tw - ew / 2 - 2.5 * s, yTop + 2 * s + (lh - 3.5 * s) / 2, ew * .82);
