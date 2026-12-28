@@ -2289,6 +2289,35 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   /* mit „Heute“-Knopf wird es eng: Umschalter etwas kleiner, damit das Datum ganz zu sehen ist */
   html.pb.es .page .head.mini:has(#hmToday:not([hidden])) .viewsw button:not(#vHaft) { font-size: 9.5px; padding: 3px 2px 3px 3px; }
 }
+/* Buchdeckel (28.12.2026, ihr Wunsch: „Kann ich ein Buchcover haben das dann immer zum Einband passt? Mit so nem Buchband wie bei Typedraw? Das würde man
+   sehen, wenn es zugeklappt ist?“). Zu sehen nur auf dem Außendisplay des Duo: Die Klasse pbz-zu steht auch aufgeklappt schon am html, ob der Deckel
+   erscheint, entscheidet die Größe hier im CSS – so liegt er beim Zuklappen sofort da, ohne dass die Seite kurz aufblitzt. Technik s. ZU im Skript */
+.pbz { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 150; perspective: 1700px; -webkit-perspective: 1700px; touch-action: none; cursor: pointer; outline: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 899px) and (max-height: 899px) { html.pbz-zu .pbz { display: block; } }
+/* zu: nichts von der Seite dahinter zu sehen, auch nicht an den Ecken oder falls Safari die Höhe nach dem Zuklappen noch falsch meldet */
+.pbz:not(.is-lauf) { background: var(--pb-cover, #2B3352); box-shadow: 0 140px 0 var(--pb-cover, #2B3352); }
+.pbz-schatten { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(30, 16, 8, 0.62), rgba(30, 16, 8, 0.2) 60%, rgba(30, 16, 8, 0.05)); }
+.pbz-d { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+/* Ecken wie das Außendisplay (links am Scharnier fast eckig, rechts 59 pt), etwas kleiner, damit am Display nichts vorsteht */
+.pbz-v, .pbz-i { position: absolute; inset: 0; overflow: hidden; border-radius: 6px 50px 50px 6px; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.pbz-v { background-color: var(--pb-cover, #2B3352); }
+.pbz-i { transform: rotateY(180deg); background: #E3D3B4 linear-gradient(270deg, rgba(60, 40, 20, 0.35), rgba(60, 40, 20, 0) 18%); }
+.pbz-bild, .pbz-licht, .pbz-g { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+/* Leinen, Falz links, Licht von oben links, Kante */
+.pbz-licht { background: linear-gradient(90deg, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0.1) 9px, rgba(255, 255, 255, 0.1) 17px, rgba(255, 255, 255, 0.02) 23px, rgba(0, 0, 0, 0.32) 26px, rgba(0, 0, 0, 0.16) 29px, rgba(255, 255, 255, 0.13) 32px, rgba(255, 255, 255, 0) 40px), var(--pb-linen, none), linear-gradient(125deg, rgba(255, 246, 228, 0.16), rgba(255, 246, 228, 0) 42%, rgba(0, 0, 0, 0.2)); box-shadow: inset -2px 0 3px rgba(0, 0, 0, 0.35), inset 0 2px 2px rgba(255, 246, 228, 0.16), inset 0 -3px 4px rgba(0, 0, 0, 0.3); border-radius: inherit; }
+.pbz-dunkel { position: absolute; inset: 0; background: #1A0E08; opacity: 0; }
+/* Feld zwischen Falz und Gummiband; das Band bleibt links vom Systemrand (Uhr) */
+.pbz-feld { --zr: max(calc(env(safe-area-inset-right, 0px) + 22px), 13%); position: absolute; left: 32px; right: var(--zr); top: var(--zy, 26%); display: flex; justify-content: center; transform: translateY(-50%); }
+.pbz-schild { position: relative; box-sizing: border-box; min-width: 196px; max-width: calc(100% - 28px); padding: 17px 26px 15px; text-align: center; border-radius: 7px; background: #F3E9D4 linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(120, 84, 40, 0.12)); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 2px 5px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(60, 36, 16, 0.25); color: #26304F; }
+.pbz-schild::before { content: ""; position: absolute; inset: 5px; border: 1.2px solid var(--zg, #8E2B3C); border-radius: 4px; opacity: 0.75; pointer-events: none; }
+.pbz-schild b, .pbz-schild span { display: block; white-space: nowrap; font-weight: 400; }
+.pbz-schild b { font: 600 25px/1.2 Lora, Georgia, serif; }
+.pbz-schild span { margin-top: 2px; font: 400 18px/1.2 Lora, Georgia, serif; color: var(--zg, #8E2B3C); }
+html.es .pbz-schild b { font: 400 29px/1.25 "Eigene Schrift", Lora, serif; }
+html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
+.pbz-g { overflow: visible; pointer-events: none; }
+.pbz-g path { fill: none; }
+.pbz.is-ohne .pbz-g { visibility: hidden; }
 </style>
 </head>
 <body>
@@ -2368,6 +2397,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
 <input type="file" id="photoIn" accept="image/*" multiple hidden>
 <div class="menu" id="menu" role="menu" aria-label="Menü" hidden>
   <button type="button" role="menuitem" id="menuPkTools" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg>Stifte &amp; Werkzeuge</button>
+  <button type="button" role="menuitem" id="menuZu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5zM8 3.5v17M15 3.5v17"/></svg>Buch zuklappen</button>
   <button type="button" role="menuitem" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>Suche</button>
   <button type="button" role="menuitem" data-tab="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Notizen<small id="menuNotes"></small></button>
   <button type="button" role="menuitem" data-tab="tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1l7.9 7.9a1.4 1.4 0 0 1 0 2l-6.1 6.1a1.4 1.4 0 0 1-2 0z"/><circle cx="8.3" cy="8.3" r="1.5" fill="currentColor" stroke="none"/></svg>Nach Tags</button>
@@ -8755,6 +8785,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   /* Werkzeuge auch über das Menü (20.12.2026, ihre Meldung: „Manchmal funktioniert es nicht lange auf den Stift zu drücken, damit sich das Menü
      öffnet. Neben dran die Punkte mit Menü gehen besser.“) – nur im Buch, ganz oben */
   $("#menuPkTools").hidden = !(typeof pkShown === "function" && pkShown());
+  $("#menuZu").hidden = !(pkShown() && zuGeht() && zuKlein());
   m.hidden = false;
   $("#menuScrim").hidden = false;
   b.setAttribute("aria-expanded", "true");
@@ -21578,6 +21609,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    },
    go: function(ds) {
     go(ds);
+   },
+   zu: function() {
+    return ZU;
    }
   };
   PK.tone = Math.max(1, Math.min(3, +localStorage.getItem("planer.pbTone") || 2));
@@ -21600,7 +21634,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  /* Einband „Ostsee“ (28.12.2026, ihr Wunsch): Winterabend am Meer – oben Himmel, Abendrot am Horizont, Meer, Schaumkante, Strand.
     Am Duo ist nur ein schmaler Rand zu sehen, deshalb steckt das Bild im Farbverlauf (schmal: nur Wellen und Schaumkante, sonst wäre der Rand
     von angeschnittenen Teilen unterbrochen); Leuchtturm, Seebrücke, Strandkorb und Möwen erscheinen ab 1200 Punkten Fensterbreite (Mac). Name im Menü aus config/look.covers.ostsee. Höhe der Bilder = 1000 Einheiten = Bildschirmhöhe */
- function pkSeeImg(schmal) {
+ /* Einzelteile, auch für den Buchdeckel (zuSee) */
+ var PB_SEE = function() {
   var gull = function(x, y, s, r) {
    return '<g transform="translate(' + x + " " + y + ") rotate(" + r + ") scale(" + s + ')"><path d="M-22-3C-15-12-6-10 0-1 6-10 15-12 22-3 14-8 7-5 3 4 1 7-1 7-3 4-7-5-14-8-22-3Z" fill="#F4ECDD"/><path d="M-22-3C-19-7-16-9-13-9.4-15-7-18-5-22-3ZM22-3C19-7 16-9 13-9.4 15-7 18-5 22-3Z" fill="#22303A"/><path d="M-1 6 0 9.5 1 6Z" fill="#E58A42"/></g>';
   };
@@ -21616,32 +21651,41 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    return '<g transform="translate(' + x + " " + y + ") rotate(" + r + ')"><ellipse cy="-4.5" rx="4.2" ry="6.5"/><ellipse cy="7" rx="3.4" ry="3.6"/></g>';
   };
   var foam = '<path d="M0 787q22-9 45 0t45 0 45 0 45 0 45 0 45 0 45 0 45 0V799q-22 9-45 0t-45 0-45 0-45 0-45 0-45 0-45 0-45 0Z" fill="#F2EADB"/><path d="M0 768q30-7 60 0t60 0 60 0 60 0 60 0 60 0" fill="none" stroke="#F2EADB" stroke-opacity=".55" stroke-width="2.5"/>';
-  var left = foam + waves([ [ -6, 452, 2, .7 ], [ 60, 470, 3, .5 ], [ -10, 498, 1, .6 ], [ 120, 508, 2, .4 ], [ -4, 548, 1 ], [ 44, 580, 3 ], [ 150, 560, 2 ], [ -10, 622, 2 ], [ 96, 640, 2 ], [ -6, 676, 1, .6 ], [ 58, 706, 4 ], [ -12, 734, 2, .6 ], [ 190, 690, 3 ] ])
+  return {
+   gull: gull,
+   waves: waves,
+   paw: paw,
+   boot: boot,
+   foam: foam,
    /* Steilküste mit Leuchtturm im Gegenlicht */
-   + (schmal ? "" : '<path d="M0 392C24 386 52 390 84 391 110 392 124 400 134 414L146 432H0Z" fill="#2A2A30"/><path d="M146 432 170 434 130 436H0V431Z" fill="#2A2A30"/>'
+   kueste: '<path d="M0 392C24 386 52 390 84 391 110 392 124 400 134 414L146 432H0Z" fill="#2A2A30"/><path d="M146 432 170 434 130 436H0V431Z" fill="#2A2A30"/>'
    + '<path d="M66 392 71 292H93L98 392Z" fill="#7C2B2B"/><path d="M82 292H93L98 392H82Z" fill="#5E1F24"/><path d="M78 312h6v9h-6ZM78 346h7v9h-7Z" fill="#F6CE7A"/>'
-   + '<path d="M65 285H99V292H65Z" fill="#2A2A30"/><path d="M73 266H91V285H73Z" fill="#FBD98A"/><path d="M73 266h2v19h-2ZM81 266h2v19h-2ZM89 266h2v19h-2Z" fill="#2A2A30"/><path d="M70 266C72 255 92 255 94 266ZM81 249h2v8h-2Z" fill="#2A2A30"/>'
-   + '<path d="M91 270 232 246V304L91 281Z" fill="#FBD98A" fill-opacity=".16"/>'
-   + gull(46, 168, 1.15, -10) + gull(118, 120, .85, 8) + gull(142, 208, .6, -4) + gull(24, 84, .55, 6)
-   + '<g fill="#5F4A35" fill-opacity=".75">' + boot(40, 968, 24) + boot(66, 938, 30) + boot(74, 902, 34) + boot(104, 878, 38) + boot(118, 846, 42) + paw(72, 976, 20) + paw(92, 950, 36) + paw(100, 924, 28) + paw(126, 902, 44) + paw(136, 872, 40) + paw(154, 852, 46) + "</g>");
-  var X = 360, right = foam + waves([ [ 330, 446, 2, .7 ], [ 250, 462, 3, .5 ], [ 338, 486, 1, .6 ], [ 200, 512, 2, .4 ], [ 336, 604, 1 ], [ 240, 636, 3 ], [ 320, 664, 2 ], [ 170, 676, 2 ], [ 334, 700, 1, .6 ], [ 226, 722, 3 ], [ 326, 742, 2, .6 ] ])
+   + '<path d="M65 285H99V292H65Z" fill="#2A2A30"/><path d="M73 266H91V285H73Z" fill="#FBD98A"/><path d="M73 266h2v19h-2ZM81 266h2v19h-2ZM89 266h2v19h-2Z" fill="#2A2A30"/><path d="M70 266C72 255 92 255 94 266ZM81 249h2v8h-2Z" fill="#2A2A30"/>',
+   strahl: '<path d="M91 270 232 246V304L91 281Z" fill="#FBD98A" fill-opacity=".16"/>',
+   /* Stiefel- und Pfotenspuren */
+   spur: '<g fill="#5F4A35" fill-opacity=".75">' + boot(40, 968, 24) + boot(66, 938, 30) + boot(74, 902, 34) + boot(104, 878, 38) + boot(118, 846, 42) + paw(72, 976, 20) + paw(92, 950, 36) + paw(100, 924, 28) + paw(126, 902, 44) + paw(136, 872, 40) + paw(154, 852, 46) + "</g>",
    /* Sonne halb im Meer */
-   + (schmal ? "" : '<path d="M232 430a26 26 0 0 1 52 0Z" fill="#FBD08A"/><path d="M236 438h44M242 447h32M248 456h20" stroke="#FBD08A" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>'
+   sonne: '<path d="M232 430a26 26 0 0 1 52 0Z" fill="#FBD08A"/><path d="M236 438h44M242 447h32M248 456h20" stroke="#FBD08A" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>',
    /* Seebrücke */
-   + '<g fill="#2A2A30"><path d="M196 526H360V535H196Z"/><path d="M206 535h5v52h-5ZM236 535h5v60h-5ZM268 535h6v70h-6ZM302 535h6v82h-6ZM338 535h7v96h-7Z"/><path d="M196 508H360V510H196ZM198 508h2v18h-2ZM222 508h2v18h-2ZM246 508h2v18h-2ZM270 508h2v18h-2ZM294 508h2v18h-2ZM318 508h2v18h-2ZM342 508h2v18h-2Z"/><path d="M234 478h2v32h-2ZM306 470h2.5v40h-2.5Z"/></g>'
-   + '<circle cx="235" cy="476" r="4" fill="#FBD98A"/><circle cx="307" cy="468" r="5" fill="#FBD98A"/><circle cx="235" cy="476" r="11" fill="#FBD98A" fill-opacity=".2"/><circle cx="307" cy="468" r="14" fill="#FBD98A" fill-opacity=".2"/>'
+   bruecke: '<g fill="#2A2A30"><path d="M196 526H360V535H196Z"/><path d="M206 535h5v52h-5ZM236 535h5v60h-5ZM268 535h6v70h-6ZM302 535h6v82h-6ZM338 535h7v96h-7Z"/><path d="M196 508H360V510H196ZM198 508h2v18h-2ZM222 508h2v18h-2ZM246 508h2v18h-2ZM270 508h2v18h-2ZM294 508h2v18h-2ZM318 508h2v18h-2ZM342 508h2v18h-2Z"/><path d="M234 478h2v32h-2ZM306 470h2.5v40h-2.5Z"/></g>'
+   + '<circle cx="235" cy="476" r="4" fill="#FBD98A"/><circle cx="307" cy="468" r="5" fill="#FBD98A"/><circle cx="235" cy="476" r="11" fill="#FBD98A" fill-opacity=".2"/><circle cx="307" cy="468" r="14" fill="#FBD98A" fill-opacity=".2"/>',
    /* Möwe auf dem Geländer */
-   + '<g transform="translate(268 497)"><path d="M-13 2C-8-4 0-6 5-8 5-13 13-13 13-8L18-6.5 13-5.5C12 3 5 7-3 6L-15 5Z" fill="#F4ECDD"/><path d="M-15 5-13 2C-8-3-1-4 3-2 0 3-6 5-15 5Z" fill="#7C8B93"/><path d="M13-8.3 18.5-6.5 13-5.3Z" fill="#E58A42"/><circle cx="10" cy="-8.6" r="1" fill="#22303A"/><path d="M-1 6v5M3 6v5" stroke="#E58A42" stroke-width="1.4"/></g>'
-   + gull(318, 150, 1.1, 10) + gull(252, 196, .75, -8) + gull(334, 262, .55, -4) + gull(214, 110, .6, 6)
-   /* Strandkorb */
-   + '<g transform="translate(276 836) scale(.86)"><ellipse cx="2" cy="78" rx="56" ry="7" fill="#5F4A35" fill-opacity=".5"/><path d="M-42 76V6C-42-22-26-30 2-30S46-22 46 6V76Z" fill="#E9DCC0"/><path d="M-34 40V8C-34-14-22-21 2-21S38-14 38 8V40Z" fill="#B8432F"/><path d="M-24-15h9V40h-9ZM-5-20.5h9V40h-9ZM14-19h9V40h-9ZM32-8 38 4V40H32Z" fill="#F2EADB"/><path d="M-34 40H38V54H-34Z" fill="#D96B2B"/><path d="M-42 54H46V60H-42Z" fill="#C9B68F"/><path d="M-42 6V76M-42 64H46M-42 70H46" stroke="#B9A47B" stroke-width="1.5" fill="none"/></g>'
-   /* Strandhafer */
-   + '<g fill="none" stroke="#5E6B4A" stroke-width="2" stroke-linecap="round"><path d="M352 980C350 950 346 934 336 918M354 980C356 948 354 930 356 908M350 980C344 958 338 950 326 942M190 990C190 968 186 956 178 946M193 990C195 966 196 954 202 942M191 990C186 976 180 970 172 966"/></g>');
+   sitz: '<g transform="translate(268 497)"><path d="M-13 2C-8-4 0-6 5-8 5-13 13-13 13-8L18-6.5 13-5.5C12 3 5 7-3 6L-15 5Z" fill="#F4ECDD"/><path d="M-15 5-13 2C-8-3-1-4 3-2 0 3-6 5-15 5Z" fill="#7C8B93"/><path d="M13-8.3 18.5-6.5 13-5.3Z" fill="#E58A42"/><circle cx="10" cy="-8.6" r="1" fill="#22303A"/><path d="M-1 6v5M3 6v5" stroke="#E58A42" stroke-width="1.4"/></g>',
+   korb: '<g transform="translate(276 836) scale(.86)"><ellipse cx="2" cy="78" rx="56" ry="7" fill="#5F4A35" fill-opacity=".5"/><path d="M-42 76V6C-42-22-26-30 2-30S46-22 46 6V76Z" fill="#E9DCC0"/><path d="M-34 40V8C-34-14-22-21 2-21S38-14 38 8V40Z" fill="#B8432F"/><path d="M-24-15h9V40h-9ZM-5-20.5h9V40h-9ZM14-19h9V40h-9ZM32-8 38 4V40H32Z" fill="#F2EADB"/><path d="M-34 40H38V54H-34Z" fill="#D96B2B"/><path d="M-42 54H46V60H-42Z" fill="#C9B68F"/><path d="M-42 6V76M-42 64H46M-42 70H46" stroke="#B9A47B" stroke-width="1.5" fill="none"/></g>',
+   hafer: '<g fill="none" stroke="#5E6B4A" stroke-width="2" stroke-linecap="round"><path d="M352 980C350 950 346 934 336 918M354 980C356 948 354 930 356 908M350 980C344 958 338 950 326 942M190 990C190 968 186 956 178 946M193 990C195 966 196 954 202 942M191 990C186 976 180 970 172 966"/></g>',
+   grad: "linear-gradient(#24475A 12%, #4F7480 25%, #B5936F 34%, #E09A52 39.5%, #E8823C 43%, #B5623A 43%, #5C6A66 47.5%, #2F6B74 54%, #3B7F86 65%, #6FAAA6 74%, #A9CFC4 78.5%, #7D6247 79.5%, #A88660)"
+  };
+ }();
+ function pkSeeImg(schmal) {
+  var T = PB_SEE, gull = T.gull, waves = T.waves, X = 360;
+  var left = T.foam + waves([ [ -6, 452, 2, .7 ], [ 60, 470, 3, .5 ], [ -10, 498, 1, .6 ], [ 120, 508, 2, .4 ], [ -4, 548, 1 ], [ 44, 580, 3 ], [ 150, 560, 2 ], [ -10, 622, 2 ], [ 96, 640, 2 ], [ -6, 676, 1, .6 ], [ 58, 706, 4 ], [ -12, 734, 2, .6 ], [ 190, 690, 3 ] ])
+   + (schmal ? "" : T.kueste + T.strahl + gull(46, 168, 1.15, -10) + gull(118, 120, .85, 8) + gull(142, 208, .6, -4) + gull(24, 84, .55, 6) + T.spur);
+  var right = T.foam + waves([ [ 330, 446, 2, .7 ], [ 250, 462, 3, .5 ], [ 338, 486, 1, .6 ], [ 200, 512, 2, .4 ], [ 336, 604, 1 ], [ 240, 636, 3 ], [ 320, 664, 2 ], [ 170, 676, 2 ], [ 334, 700, 1, .6 ], [ 226, 722, 3 ], [ 326, 742, 2, .6 ] ])
+   + (schmal ? "" : T.sonne + T.bruecke + T.sitz + gull(318, 150, 1.1, 10) + gull(252, 196, .75, -8) + gull(334, 262, .55, -4) + gull(214, 110, .6, 6) + T.korb + T.hafer);
   var svg = function(g) {
    return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + X + '" height="1000" viewBox="0 0 ' + X + ' 1000">' + g + "</svg>") + '")';
   };
-  return PB_LINEN + ", " + svg(left) + " left top / auto 100% no-repeat, " + svg(right) + " right top / auto 100% no-repeat, "
-   + "linear-gradient(#24475A 12%, #4F7480 25%, #B5936F 34%, #E09A52 39.5%, #E8823C 43%, #B5623A 43%, #5C6A66 47.5%, #2F6B74 54%, #3B7F86 65%, #6FAAA6 74%, #A9CFC4 78.5%, #7D6247 79.5%, #A88660)";
+  return PB_LINEN + ", " + svg(left) + " left top / auto 100% no-repeat, " + svg(right) + " right top / auto 100% no-repeat, " + T.grad;
  }
  var PB_COVERS = {
   tanne: {
@@ -21918,6 +21962,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   root.style.colorScheme = nt ? "dark" : on ? "light" : "";
   INK_CREAM = on ? t.paper : PB_CREAM0;
   PAP.line = on ? "rgba(120, 92, 56, 0.26)" : PB_LINE0;
+  if (ZU) zuSync();
  }
  pkApplyLook();
  function pkTone(n) {
@@ -21928,6 +21973,497 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   pkApplyLook();
   render();
  }
+ /* ---------- Buchdeckel ---------- */
+ /* Zeichnung auf dem Deckel, passend zum Einband (548 × 798 Einheiten = Außendisplay; Ostsee in den Einheiten von pkSeeImg, Höhe 1000) */
+ function zuRnd(n) {
+  return function() {
+   n = (n * 16807) % 2147483647;
+   return (n - 1) / 2147483646;
+  };
+ }
+ function zuFlocke(x, y, s, r, o) {
+  return '<path transform="translate(' + x + " " + y + ") rotate(" + r + ") scale(" + s + ')" d="' + PB_FLAKE + '" fill="none" stroke="#FFF8EB" stroke-opacity="' + o + '" stroke-width="' + (1.5 / Math.sqrt(s)).toFixed(2) + '" stroke-linecap="round"/>';
+ }
+ function zuStern(x, y, s, r) {
+  return '<path transform="translate(' + x + " " + y + ") rotate(" + r + ") scale(" + s + ')" d="' + PB_STAR + '" fill="#E3B85C"/>';
+ }
+ /* Tanne aus hängenden Astreihen, Fuß bei (x, y) */
+ function zuTanne(x, y, h, col, schnee) {
+  var out = '<path d="M' + (x - h * .03) + " " + y + "h" + h * .06 + "v" + -h * .14 + "h" + -h * .06 + 'Z" fill="' + col + '"/>', sn = "", n = 5;
+  for (var i = 0; i < n; i++) {
+   var yb = y - h * (.09 + i * .172), w = h * (.27 - i * .046), yt = Math.max(y - h, yb - h * .3), d = "M" + x + " " + yt + "C" + (x + w * .28) + " " + (yb - h * .12) + " " + (x + w * .62) + " " + (yb - h * .05) + " " + (x + w) + " " + yb, z = 6;
+   for (var k = 1; k <= z; k++) {
+    var xa = x + w - 2 * w * k / z, xm = x + w - 2 * w * (k - .5) / z;
+    d += "Q" + xm + " " + (yb + h * .028) + " " + xa + " " + (yb - (k < z ? h * .012 * (1 - Math.abs(2 * k / z - 1)) : 0));
+   }
+   d += "C" + (x - w * .62) + " " + (yb - h * .05) + " " + (x - w * .28) + " " + (yb - h * .12) + " " + x + " " + yt + "Z";
+   out += '<path d="' + d + '" fill="' + col + '"/>';
+   if (schnee) sn += "M" + x + " " + yt + "C" + (x + w * .22) + " " + (yb - h * .13) + " " + (x + w * .5) + " " + (yb - h * .07) + " " + (x + w * .86) + " " + (yb - h * .018) + "Q" + (x + w * .5) + " " + (yb - h * .035) + " " + (x + w * .3) + " " + (yb - h * .055) + "Q" + (x + w * .1) + " " + (yb - h * .08) + " " + x + " " + (yt + h * .06) + "Z";
+  }
+  return out + (sn ? '<path d="' + sn + '" fill="#FFF3E0" fill-opacity="' + schnee + '"/>' : "");
+ }
+ /* Tannenzweig: Stiel mit Nadeln, von (x, y) in Richtung w (Grad), Länge l */
+ function zuZweig(x, y, w, l, rnd) {
+  var a = w * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), n = Math.round(l / 3.4), d = "";
+  for (var i = 1; i <= n; i++) {
+   var t = i / n, px = x + dx * l * t, py = y + dy * l * t, nl = (1 - t * .55) * (12 + rnd() * 5);
+   [ -1, 1 ].forEach(function(s) {
+    var b = a + s * (.62 + rnd() * .24);
+    d += "M" + px.toFixed(1) + " " + py.toFixed(1) + "l" + (Math.cos(b) * nl).toFixed(1) + " " + (Math.sin(b) * nl).toFixed(1);
+   });
+  }
+  return {
+   n: d,
+   s: "M" + x.toFixed(1) + " " + y.toFixed(1) + "l" + (dx * l).toFixed(1) + " " + (dy * l).toFixed(1)
+  };
+ }
+ var ZU_BILD = {
+  /* Winterabend: Wald in dunklem Weinrot, Häuschen mit Licht, Mond, Sterne */
+  wein: function() {
+   var g = '<circle cx="358" cy="96" r="46" fill="#E3B85C" fill-opacity=".1"/><path d="M370 62a36 36 0 1 0 22 54A30 30 0 0 1 370 62Z" fill="#E9C36E"/>';
+   g += zuStern(96, 86, 1.5, 8) + zuStern(284, 62, 1, -10) + zuStern(210, 44, .8, 0) + zuStern(430, 206, 1.1, 14) + zuStern(70, 330, 1, -6) + zuStern(400, 372, 1.3, 6) + zuStern(286, 420, .8, 0) + zuStern(150, 432, 1.1, 12);
+   g += zuFlocke(150, 118, 1.7, 10, .8) + zuFlocke(76, 214, 1.25, 0, .65) + zuFlocke(388, 300, 1.9, 14, .75) + zuFlocke(116, 392, 2.1, 20, .8) + zuFlocke(342, 366, 1.3, 0, .6) + zuFlocke(228, 366, 1, 8, .55) + zuFlocke(498, 120, 1.3, 0, .6) + zuFlocke(508, 420, 1.7, 10, .7);
+   g += '<path d="M0 588C70 548 150 560 220 582S380 604 440 574 520 552 548 556V798H0Z" fill="#481219"/>';
+   [ [ 40, 580, 120 ], [ 92, 574, 90 ], [ 138, 572, 132 ], [ 186, 582, 84 ], [ 392, 594, 100 ], [ 438, 584, 140 ], [ 486, 572, 104 ], [ 530, 566, 134 ] ].forEach(function(t) {
+    g += zuTanne(t[0], t[1], t[2], "#3B0D15", 0);
+   });
+   g += '<path d="M0 668C90 626 180 640 270 660S450 682 548 640V798H0Z" fill="#33090F"/>';
+   /* Häuschen */
+   g += '<g transform="translate(262 598)"><path d="M58-34h11v-26h-11Z" fill="#2A070C"/><path d="M55-62h17v6h-17Z" fill="#FFF3E0"/><path d="M63-70C56-84 74-90 66-104S78-124 70-136" fill="none" stroke="#FFF3E0" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/><path d="M-6 0H86V58H-6Z" fill="#6E1F2B"/><path d="M-20 4 40-44 100 4Z" fill="#2A070C"/><path d="M-20 4 40-44 100 4 94 7 40-34-14 7Z" fill="#FFF3E0"/><path d="M8 16h20v20H8ZM52 16h20v20H52Z" fill="#FBD98A"/><path d="M18 16v20M8 26h20M62 16v20M52 26h20" stroke="#6E1F2B" stroke-width="2"/><path d="M33 58V26a7 7 0 0 1 14 0V58Z" fill="#2A070C"/><circle cx="40" cy="-16" r="6" fill="#FBD98A"/></g>';
+   g += '<path d="M268 660q32 40-10 74t-40 64h70q-14-34 22-68t-4-70Z" fill="#FBD98A" fill-opacity=".09"/>';
+   [ [ 66, 706, 196, .85 ], [ 160, 690, 128, .8 ], [ 402, 700, 164, .85 ], [ 486, 694, 212, .85 ] ].forEach(function(t) {
+    g += zuTanne(t[0], t[1], t[2], "#1F0508", t[3]);
+   });
+   g += '<path d="M0 742C60 716 150 706 250 730S430 756 548 712V798H0Z" fill="#FFF3E0" fill-opacity=".92"/><path d="M0 764C90 738 190 742 290 760S470 772 548 744V798H0Z" fill="#E8D3C4"/>';
+   return g;
+  },
+  /* Türkranz mit Beeren und Schleife ums Schild */
+  tanne: function() {
+   var rnd = zuRnd(41), cx = 243, cy = 306, lay = [ [ "#10261A", 150, 0 ], [ "#2B583B", 147, 5 ], [ "#447A52", 150, 2 ], [ "#6FA277", 147, 9 ] ], g = "", i;
+   lay.forEach(function(L, li) {
+    var n = "", s = "", m = li === 3 ? 26 : 40;
+    for (var j = 0; j < m; j++) {
+     var w = 360 / m * j + L[2] + rnd() * 3, a = w * Math.PI / 180, r = L[1] + (j % 2 ? 9 : -9) + (rnd() - .5) * 8, z = zuZweig(cx + Math.cos(a) * r, cy + Math.sin(a) * r, w + 98 + (j % 2 ? -26 : 26) + (rnd() - .5) * 16, 34 + rnd() * 10, rnd);
+     n += z.n;
+     s += z.s;
+    }
+    g += '<path d="' + s + '" stroke="#4A3220" stroke-width="2"/><path d="' + n + '" stroke="' + L[0] + '" stroke-width="' + (li ? 1.7 : 2.6) + '"/>';
+   });
+   g = '<g fill="none" stroke-linecap="round">' + g + "</g>";
+   /* Beeren und Sterne */
+   for (i = 0; i < 9; i++) {
+    var w = (i * 40 - 74 + rnd() * 10) * Math.PI / 180, r = 146 + (rnd() - .5) * 20, x = cx + Math.cos(w) * r, y = cy + Math.sin(w) * r;
+    if (i === 4) continue;
+    if (i % 3 === 1) {
+     g += zuStern(x.toFixed(1), y.toFixed(1), 2, Math.round(rnd() * 40));
+     continue;
+    }
+    [ [ -7, 4 ], [ 7, 5 ], [ 0, -7 ] ].forEach(function(b) {
+     g += '<circle cx="' + (x + b[0]).toFixed(1) + '" cy="' + (y + b[1]).toFixed(1) + '" r="7.4" fill="#A6202B"/><circle cx="' + (x + b[0] - 2.4).toFixed(1) + '" cy="' + (y + b[1] - 2.6).toFixed(1) + '" r="2" fill="#F7C9BD" fill-opacity=".85"/>';
+    });
+   }
+   /* Schleife */
+   g += '<g transform="translate(' + cx + " " + (cy + 150) + ')"><path d="M-8 6C-26 40-34 74-52 112L-30 104-18 120C-10 84-2 44 4 10Z" fill="#8E1B26"/><path d="M8 6C24 40 32 74 50 112L29 104 17 120C9 84 2 44-4 10Z" fill="#A6202B"/><path d="M0 0C-26-40-78-44-86-14-92 14-40 26 0 6Z" fill="#B92A35"/><path d="M0 0C26-40 78-44 86-14 92 14 40 26 0 6Z" fill="#B92A35"/><path d="M-6 0C-28-20-58-26-66-12-62 4-30 8-6 4ZM6 0C28-20 58-26 66-12 62 4 30 8 6 4Z" fill="#8E1B26"/><path d="M-13-10Q0-16 13-10 17 3 13 14 0 20-13 14-17 3-13-10Z" fill="#C8353F"/><path d="M-6-9Q-9 3-6 14M5-10Q7 3 5 15" fill="none" stroke="#8E1B26" stroke-width="1.6"/></g>';
+   g += zuFlocke(86, 84, 1.9, 8, .75) + zuFlocke(392, 74, 1.4, 0, .6) + zuFlocke(74, 540, 1.5, 12, .65) + zuFlocke(404, 566, 2.1, 6, .75) + zuFlocke(150, 676, 1.4, 0, .6) + zuFlocke(336, 712, 1.6, 14, .65) + zuFlocke(508, 300, 1.5, 0, .6) + zuFlocke(500, 690, 1.3, 9, .55);
+   g += zuStern(150, 46, 1.4, 10) + zuStern(300, 58, 1, 0) + zuStern(98, 640, 1.3, -8) + zuStern(420, 470, 1.1, 6) + zuStern(262, 660, 1.6, 0) + zuStern(396, 664, 1, 12) + zuStern(74, 730, 1, 0) + zuStern(228, 748, 1.1, 8);
+   return g;
+  },
+  /* Leinen mit goldener Prägung: Rahmen, Feder und ein Tintenschwung */
+  tinte: function() {
+   var gold = "#D9B468", g = '<g fill="none" stroke="' + gold + '"><rect x="52" y="30" width="472" height="738" rx="22" stroke-width="2.2"/><rect x="61" y="39" width="454" height="720" rx="15" stroke-width=".9"/></g>';
+   var eck = '<path d="M0 58A58 58 0 0 0 58 0M0 48A48 48 0 0 0 48 0M0 0 34 34" fill="none" stroke="' + gold + '" stroke-width="1.3"/><path d="M0 0Q22 4 30 14 18 14 14 18 14 18 14 30 4 22 0 0Z" fill="' + gold + '"/><circle cx="52" cy="52" r="3" fill="' + gold + '"/>';
+   g += '<g transform="translate(66 44)">' + eck + '</g><g transform="translate(510 44) scale(-1 1)">' + eck + '</g><g transform="translate(66 754) scale(1 -1)">' + eck + '</g><g transform="translate(510 754) scale(-1 -1)">' + eck + "</g>";
+   /* Tintenschwung */
+   g += '<path d="M70 664C118 612 176 614 186 652S140 712 132 674 196 602 250 628 312 662 338 604" fill="none" stroke="#17304F" stroke-width="9" stroke-linecap="round"/><path d="M70 664C118 612 176 614 186 652S140 712 132 674 196 602 250 628 312 662 338 604" fill="none" stroke="#2F6E86" stroke-width="5" stroke-linecap="round"/><path d="M104 634C140 612 176 616 184 642M140 694C128 676 158 634 196 621M262 634C292 648 316 644 328 622" fill="none" stroke="#C4584E" stroke-width="2.4" stroke-linecap="round"/>';
+   /* Feder, Spitze am Anfang des Schwungs */
+   g += '<g transform="translate(338 604) rotate(38)"><path d="M0 0C-7-26-27-52-29-88-29-112-20-128-16-146H16C20-128 29-112 29-88 27-52 7-26 0 0Z" fill="' + gold + '"/><path d="M0 0C-7-26-27-52-29-88-29-112-20-128-16-146H-4C-8-120-10-60 0 0Z" fill="#F0D595"/><path d="M0-4V-84" stroke="#2B3352" stroke-width="1.8"/><circle cy="-90" r="6" fill="#2B3352"/><path d="M-19-92C-18-68-10-46-3-28M19-92C18-68 10-46 3-28" fill="none" stroke="#A9853F" stroke-width="1.4"/><path d="M-19-146H19V-440H-19Z" fill="#D96B2B"/><path d="M-19-146H-7V-440H-19Z" fill="#EE8A4B"/><path d="M-20-150H20V-142H-20ZM-20-166H20V-161H-20Z" fill="#F0D595"/></g>';
+   g += '<path d="M250 690c-6 9-9 14-9 19a9 9 0 0 0 18 0c0-5-3-10-9-19Z" fill="#2F6E86"/><circle cx="276" cy="712" r="4" fill="#2F6E86"/><circle cx="288" cy="696" r="2.4" fill="#C4584E"/>';
+   g += zuStern(243, 352, 1.4, 0) + zuStern(212, 354, .8, 0) + zuStern(274, 354, .8, 0);
+   return g;
+  }
+ };
+ ZU_BILD.ostsee = function() {
+  /* Winterabend am Meer (Teile aus PB_SEE): Leuchtturm links, Seebrücke und Strandkorb rechts, Spuren von Stiefeln und Pfoten im Sand */
+  var T = PB_SEE, gull = T.gull, st = T.grad.slice(16, -1).split(/,\s*/).map(function(c) {
+   var m = c.split(" ");
+   return '<stop offset="' + (m[1] || "100%") + '" stop-color="' + m[0] + '"/>';
+  }).join("");
+  st = st.replace('offset="12%"', 'offset="8%"');
+  return '<defs><linearGradient id="zuSee" x1="0" y1="0" x2="0" y2="1">' + st + '</linearGradient><linearGradient id="zuStrahl"><stop offset="0" stop-color="#FBD98A" stop-opacity=".42"/><stop offset="1" stop-color="#FBD98A" stop-opacity="0"/></linearGradient></defs><rect width="687" height="1000" fill="url(#zuSee)"/>'
+   + T.waves([ [ 40, 452, 3, .7 ], [ 150, 470, 3, .5 ], [ 60, 498, 2, .6 ], [ 300, 462, 4, .5 ], [ 520, 452, 5, .6 ], [ 420, 486, 2, .5 ], [ 180, 520, 3, .45 ], [ 560, 494, 4, .5 ], [ 50, 556, 3 ], [ 200, 584, 4 ], [ 330, 636, 3 ], [ 96, 640, 3 ], [ 250, 676, 3, .6 ], [ 40, 700, 4 ], [ 180, 730, 3, .6 ], [ 330, 716, 3 ], [ 560, 640, 4 ], [ 590, 700, 3 ], [ 480, 742, 4, .6 ], [ 70, 745, 2 ] ])
+   + T.foam + '<g transform="translate(360)">' + T.foam + "</g>"
+   + '<path d="M0 396 24 391V432H0Z" fill="#2A2A30"/><g transform="translate(22)">' + T.kueste + '<path d="M91 270 330 224V316L91 281Z" fill="url(#zuStrahl)"/></g>'
+   + '<g transform="translate(166)">' + T.sonne + '</g><g transform="translate(327)">' + T.bruecke + T.sitz + "</g>"
+   + gull(296, 288, 1.15, -10) + gull(238, 322, .75, 8) + gull(446, 330, 1.2, 10) + gull(382, 282, .7, -6) + gull(516, 268, .6, 4) + gull(330, 372, .5, 0)
+   + '<g transform="translate(70 0)">' + T.spur + '</g><g transform="translate(20 -238) scale(1.3)">' + T.korb + '</g><g transform="translate(-140 6)">' + T.hafer + '</g><g transform="translate(300 10)">' + T.hafer + "</g>";
+ };
+ /* Buchdeckel auf dem Außendisplay (28.12.2026, ihr Wunsch, 19:11: „Kann ich ein Buchcover haben das dann immer zum Einband passt? Mit so nem Buchband
+    wie bei Typedraw? Das würde man sehen, wenn es zugeklappt ist? So wie bei den Apple Büchern. Und wenn ich auf einen Button oder so drücke, dann öffnet
+    es sich da wo ich zuletzt war? Und immer wenn ichs offen benutzt hab und dann zu klappe kommt wieder das Cover?“).
+    Nur am iPhone Duo und nur im Papierbuch. ZU.auf = auf dem Außendisplay aufgeschlagen (planer.pbAuf); wird der Planer aufgeklappt gut eine Sekunde
+    lang benutzt, geht es zurück auf „zu“. iOS ändert die Größe beim Wegwischen kurz hin und her (Vorschaubilder für beide Displays, laut
+    config/debug-viewport bis 0,45 s) – das darf den Stand nicht umwerfen, daher die Wartezeit in zuWeit. */
+ var ZU_MQ = "(max-width: 899px) and (max-height: 899px)";
+ var ZU_BAND = {
+  tanne: [ "#A6202B", "#6E121B" ],
+  wein: [ "#D3A349", "#8F6722" ],
+  tinte: [ "#D96B2B", "#93401A" ],
+  ostsee: [ "#B8432F", "#74241B" ]
+ };
+ var ZU = {
+  an: true,
+  auf: false,
+  el: null,
+  sig: "",
+  p: null,
+  busy: false,
+  n: 0
+ };
+ try {
+  ZU.an = localStorage.getItem("planer.pbZu") !== "0";
+  ZU.auf = localStorage.getItem("planer.pbAuf") === "1";
+ } catch (e) {}
+ function zuDuo() {
+  return Math.min(screen.width, screen.height) === 466 && Math.max(screen.width, screen.height) === 678;
+ }
+ function zuKlein() {
+  return window.matchMedia(ZU_MQ).matches;
+ }
+ function zuGeht() {
+  return ZU.an && pkOn() && zuDuo();
+ }
+ /* Deckel gerade zu sehen? */
+ function zuDa() {
+  return document.documentElement.classList.contains("pbz-zu") && zuKlein();
+ }
+ function zuMerken() {
+  try {
+   localStorage.setItem("planer.pbAuf", ZU.auf ? "1" : "0");
+  } catch (e) {}
+ }
+ function zuBau() {
+  if (!ZU.el) {
+   var b = ZU.el = el("div", "pbz is-ohne");
+   b.tabIndex = 0;
+   b.setAttribute("role", "button");
+   b.setAttribute("aria-label", "Planer aufschlagen");
+   b.innerHTML = '<div class="pbz-schatten"></div><div class="pbz-d"><div class="pbz-i"></div><div class="pbz-v"><svg class="pbz-bild" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="pbz-licht"></div>'
+    + '<div class="pbz-feld"><div class="pbz-schild"><b></b><span></span></div></div><svg class="pbz-g" aria-hidden="true">' + "<path/>".repeat(7) + '</svg><div class="pbz-dunkel"></div></div></div>';
+   document.body.append(b);
+   zuGriff(b);
+  }
+  var k = PB_COVERS[PK.cover] ? PK.cover : "tanne", ti = S.look && typeof S.look.buch === "string" && S.look.buch.trim() || "Planer", ja = today().slice(0, 4), sig = k + "|" + ti + "|" + ja;
+  if (sig === ZU.sig) return;
+  ZU.sig = sig;
+  var q = function(s) {
+   return ZU.el.querySelector(s);
+  }, bi = ZU_BILD[k] ? ZU_BILD[k]() : "", see = k === "ostsee", ba = ZU_BAND[k] || ZU_BAND.tanne;
+  q(".pbz-bild").setAttribute("viewBox", see ? "0 0 687 1000" : "0 0 548 798");
+  q(".pbz-bild").innerHTML = bi;
+  q(".pbz-v").style.backgroundImage = PB_COVERS[k].img();
+  q(".pbz-schild b").textContent = ti;
+  q(".pbz-schild span").textContent = ja;
+  ZU.el.style.setProperty("--zg", ba[1]);
+  ZU.el.style.setProperty("--zy", {
+   tanne: "38.5%",
+   wein: "27%",
+   tinte: "27%",
+   ostsee: "19%"
+  }[k] || "26%");
+  /* Band: Schatten, Grund, Webrippen, Kanten, Licht */
+  var ps = q(".pbz-g").childNodes;
+  [ [ "rgba(0,0,0,.16)", 27 ], [ "rgba(0,0,0,.3)", 21 ], [ ba[1], 17 ], [ ba[0], 14 ], [ ba[1], 14, ".9 2.6", .55 ], [ "#FFF3DC", 4.5, "", .2 ], [ ba[1], 1, "", .6 ] ].forEach(function(z, i) {
+   ps[i].setAttribute("stroke", z[0]);
+   ps[i].setAttribute("stroke-width", z[1]);
+   if (z[2]) ps[i].setAttribute("stroke-dasharray", z[2]);
+   ps[i].setAttribute("stroke-opacity", z[3] || 1);
+  });
+ }
+ /* Gummiband zeichnen: dx = Auslenkung auf Höhe y, sh = ganzes Band nach rechts geschoben */
+ function zuBand(dx, y, sh) {
+  if (!ZU.el) return;
+  var r = ZU.el.querySelector(".pbz-feld"), H = ZU.el.clientHeight, x = r.offsetLeft + r.offsetWidth + (sh || 0);
+  ZU.bx = r.offsetLeft + r.offsetWidth;
+  if (y == null) y = H * .5;
+  y = Math.max(40, Math.min(H - 40, y));
+  var ps = ZU.el.querySelector(".pbz-g").childNodes, c = Math.min(60, y * .4);
+  [ 3, 2, 0, 0, 0, -2.5, 4.5 ].forEach(function(o, i) {
+   var a = x + o, t = i < 2 ? 1 + i * .5 : 0, e = a + dx;
+   ps[i].setAttribute("d", "M" + a.toFixed(1) + " " + (t - 14) + "C" + (a + dx * .5).toFixed(1) + " " + (y * .5).toFixed(1) + " " + e.toFixed(1) + " " + (y - c).toFixed(1) + " " + e.toFixed(1) + " " + y.toFixed(1)
+    + "S" + (a + dx * .5).toFixed(1) + " " + (y + (H - y) * .5).toFixed(1) + " " + a.toFixed(1) + " " + (H + 150));
+  });
+  ZU.el.classList.remove("is-ohne");
+ }
+ function zuRuhig() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ }
+ /* Bild für Bild: f(0…1), danach fertig */
+ function zuLauf(ms, f, fertig) {
+  cancelAnimationFrame(ZU.raf);
+  var t0 = 0;
+  if (zuRuhig()) {
+   f(1);
+   if (fertig) fertig();
+   return;
+  }
+  var s = function(t) {
+   if (!t0) t0 = t;
+   var u = Math.min(1, (t - t0) / ms);
+   f(u);
+   if (u < 1) ZU.raf = requestAnimationFrame(s); else if (fertig) fertig();
+  };
+  ZU.raf = requestAnimationFrame(s);
+ }
+ /* Losgelassen oder frisch übergestreift: schwingt nach */
+ function zuSchnapp(dx, y) {
+  zuLauf(620, function(u) {
+   zuBand(u >= 1 ? 0 : dx * Math.exp(-5.2 * u) * Math.cos(u * 26), y);
+  });
+ }
+ /* Deckel erscheint: Band kommt kurz danach von rechts und schnappt ein (erst, wenn die Seite dahinter fertig neu gezeichnet ist) */
+ function zuKommt() {
+  if (ZU.busy || !zuDa()) return;
+  zuBau();
+  ZU.p = null;
+  ZU.el.classList.add("is-ohne");
+  zuWerte(0);
+  clearTimeout(ZU.bt);
+  ZU.bt = setTimeout(function() {
+   if (ZU.busy || ZU.p || !zuDa()) return;
+   var W = ZU.el.clientWidth;
+   zuLauf(170, function(u) {
+    var k = 1 - u * u;
+    zuBand(40 * k, null, (W - (ZU.bx || W * .8) + 50) * k);
+   }, function() {
+    zuSchnapp(-20);
+   });
+  }, zuRuhig() ? 0 : 450);
+ }
+ /* Stellung des Deckels: 0 = zu, 1 = aufgeschlagen */
+ function zuWerte(v) {
+  var d = ZU.el.querySelector(".pbz-d");
+  d.style.transform = v ? "rotateY(" + (-101 * v).toFixed(2) + "deg)" : "";
+  ZU.el.querySelector(".pbz-dunkel").style.opacity = v ? (v * .55).toFixed(3) : "0";
+  ZU.el.querySelector(".pbz-schatten").style.opacity = (1 - v).toFixed(3);
+ }
+ /* Aufschlagen; sofort = ohne Bewegung (Kurzbefehl) */
+ function zuAuf(sofort) {
+  if (ZU.busy || ZU.auf) return;
+  var ende = function() {
+   ZU.busy = false;
+   ZU.auf = true;
+   zuMerken();
+   zuSync();
+   if (ZU.el) {
+    zuWerte(0);
+    ZU.el.classList.add("is-ohne");
+    ZU.el.classList.remove("is-lauf");
+   }
+   zuWeit();
+   if (PK.barsSync) PK.barsSync();
+  };
+  clearTimeout(ZU.bt);
+  cancelAnimationFrame(ZU.raf);
+  ZU.p = null;
+  if (sofort || !ZU.el || !zuDa()) return ende();
+  ZU.busy = true;
+  ZU.el.classList.add("is-lauf");
+  var W = ZU.el.clientWidth;
+  zuLauf(830, function(u) {
+   var g = Math.min(1, u / .3), a = Math.max(0, (u - .2) / .8), e = a < .5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2;
+   if (g < 1) zuBand(46 * Math.sin(g * Math.PI * .6), null, (W - ZU.bx + 70) * g * g); else ZU.el.classList.add("is-ohne");
+   zuWerte(e);
+  }, ende);
+ }
+ /* Menü „Buch zuklappen“ */
+ function zuZu() {
+  if (ZU.busy || !zuGeht()) return;
+  ZU.auf = false;
+  zuMerken();
+  zuSync();
+  if (!zuDa()) return;
+  ZU.busy = true;
+  ZU.el.classList.add("is-ohne", "is-lauf");
+  zuWerte(1);
+  zuLauf(560, function(u) {
+   zuWerte(Math.pow(1 - u, 2.2));
+  }, function() {
+   ZU.busy = false;
+   ZU.el.classList.remove("is-lauf");
+   zuKommt();
+  });
+ }
+ function zuSync() {
+  var zu = zuGeht() && !ZU.auf;
+  var de = document.documentElement, neu = zu && !de.classList.contains("pbz-zu");
+  if (zu) zuBau();
+  de.classList.toggle("pbz-zu", zu);
+  if (neu && zuKlein()) setTimeout(zuKommt, 0);
+ }
+ /* Aufgeklappt benutzt → beim nächsten Zuklappen wieder der Deckel */
+ function zuWeit() {
+  clearInterval(ZU.wt);
+  ZU.n = 0;
+  if (!ZU.auf || zuKlein()) return;
+  ZU.wt = setInterval(function() {
+   if (document.hidden) {
+    ZU.n = 0;
+    return;
+   }
+   if (zuKlein() || !ZU.auf) return clearInterval(ZU.wt);
+   if (++ZU.n < 4) return;
+   clearInterval(ZU.wt);
+   ZU.auf = false;
+   zuMerken();
+   zuSync();
+  }, 300);
+ }
+ function zuAn(on) {
+  ZU.an = !!on;
+  ZU.auf = zuKlein();
+  try {
+   localStorage.setItem("planer.pbZu", on ? "1" : "0");
+  } catch (e) {}
+  zuMerken();
+  zuSync();
+ }
+ /* Antippen (Finger oder Stift) schlägt auf, nach links wischen auch; das Band lässt sich ziehen und schnappt zurück, weit genug nach rechts geht es ab */
+ function zuGriff(b) {
+  var stop = function(e) {
+   e.stopPropagation();
+  };
+  [ "touchstart", "touchend", "touchcancel", "click", "pointerdown", "pointermove" ].forEach(function(t) {
+   b.addEventListener(t, stop, {
+    passive: true
+   });
+  });
+  b.addEventListener("contextmenu", function(e) {
+   e.preventDefault();
+  });
+  b.addEventListener("keydown", function(e) {
+   if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    zuAuf();
+   }
+  });
+  b.addEventListener("pointerdown", function(e) {
+   if (e.button > 0 || ZU.busy || ZU.p) return;
+   ZU.p = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    m: 0,
+    at: Date.now(),
+    g: ZU.bx && !b.classList.contains("is-ohne") && Math.abs(e.clientX - ZU.bx) < 30
+   };
+   try {
+    b.setPointerCapture(e.pointerId);
+   } catch (x) {}
+  });
+  b.addEventListener("pointermove", function(e) {
+   var p = ZU.p;
+   if (!p || e.pointerId !== p.id) return;
+   var dx = e.clientX - p.x;
+   p.m = Math.max(p.m, Math.abs(dx), Math.abs(e.clientY - p.y));
+   if (p.g && p.m > 6) {
+    cancelAnimationFrame(ZU.raf);
+    p.dx = Math.sign(dx) * 90 * (1 - Math.exp(-Math.abs(dx) / 90));
+    p.ly = e.clientY;
+    zuBand(p.dx, p.ly);
+   }
+  });
+  var fin = function(x, y) {
+   var p = ZU.p;
+   if (!p) return;
+   ZU.p = null;
+   var dx = x - p.x, dy = y - p.y;
+   if (Math.max(p.m, Math.abs(dx), Math.abs(dy)) <= 16) return zuAuf();
+   if (p.g && p.dx) {
+    if (dx > 85) zuAuf(); else zuSchnapp(p.dx, p.ly);
+    return;
+   }
+   if (dx < -50 && Math.abs(dx) > Math.abs(dy)) zuAuf();
+  };
+  b.addEventListener("pointerup", function(e) {
+   if (ZU.p && e.pointerId === ZU.p.id) fin(e.clientX, e.clientY);
+  });
+  /* Bricht Safari den Zeiger ab, entscheidet touchend (wie bei PENTAP) */
+  b.addEventListener("touchend", function(e) {
+   var t = e.changedTouches && e.changedTouches[0];
+   if (t) fin(t.clientX, t.clientY);
+  }, {
+   passive: true
+  });
+  b.addEventListener("touchcancel", function() {
+   var p = ZU.p;
+   ZU.p = null;
+   if (p && p.dx) zuSchnapp(p.dx, p.ly);
+  }, {
+   passive: true
+  });
+ }
+ (function() {
+  var mq = window.matchMedia(ZU_MQ), da = function() {
+   if (mq.matches && zuDa()) {
+    var ae = document.activeElement;
+    if (ae && ae !== document.body && ae !== ZU.el && ae.blur) ae.blur();
+    zuKommt();
+   }
+   zuWeit();
+  };
+  if (mq.addEventListener) mq.addEventListener("change", da); else mq.addListener(da);
+  window.addEventListener("resize", function() {
+   zuWeit();
+   /* gedreht: Band an seine neue Stelle */
+   if (ZU.el && zuDa() && !ZU.busy && !ZU.p && !ZU.el.classList.contains("is-ohne")) zuBand(0);
+  });
+  document.addEventListener("visibilitychange", function() {
+   if (document.hidden) return;
+   if (zuDa()) zuBau();
+   zuWeit();
+  });
+  zuSync();
+  zuWeit();
+ })();
+ /* Wo sie zuletzt war: gilt für heute auch dann, wenn iOS den Planer zwischendurch beendet hat (am nächsten Tag beginnt er wie bisher bei heute).
+    Das Journal erst, wenn die Seiten geladen sind (ortJr, s. pkDocs) */
+ function ortMerken() {
+  var o = JSON.stringify({
+   t: today(),
+   view: S.view,
+   date: S.date,
+   year: !!PK.year,
+   jr: S.view === "day" ? PK.jr || 0 : 0
+  });
+  if (o === PK.ort || PK.ortJr) return;
+  PK.ort = o;
+  try {
+   localStorage.setItem("planer.ort", o);
+  } catch (e) {}
+ }
+ function ortJr() {
+  var j = PK.ortJr;
+  PK.ortJr = null;
+  if (!j || !pkOn() || S.view !== "day" || S.date !== j.ds || PK.jr || PK.writing || Date.now() - j.at > 2e4) return;
+  PK.jr = j.n;
+  PK.jrDs = j.ds;
+  if (S.loaded) render();
+ }
+ (function() {
+  var o = null;
+  try {
+   o = JSON.parse(localStorage.getItem("planer.ort") || "null");
+  } catch (e) {}
+  if (!PK.on || !o || o.t !== today() || !/^\d{4}-\d\d-\d\d$/.test(o.date || "") || [ "day", "week", "month" ].indexOf(o.view) < 0) return;
+  S.view = o.view;
+  S.date = o.date;
+  PK.year = o.view === "month" && !!o.year;
+  if (o.view === "day" && o.jr > 0) PK.ortJr = {
+   ds: o.date,
+   n: Math.min(99, Math.round(o.jr)),
+   at: Date.now()
+  };
+ })();
  /* ---------- Seiten-Daten ---------- */
  function pkPage(key) {
   if (key.charAt(0) === "d") return pkDayPage(key);
@@ -22096,6 +22632,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     }, 0);
    }
   }
+  if (PK.ortJr) setTimeout(ortJr, 0);
  }
  function pkDirty() {
   if (PK.dirtyKey && PK.dirtyKey !== PK.key) pkSave(true);
@@ -24173,6 +24710,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }
   pkFabSync();
   pkGutSync();
+  ortMerken();
   if (key.charAt(0) === "j") pkJrPrefetch(S.date, PK.jr); else if (key.charAt(0) === "d") pkJrPrefetch(S.date, 0);
   if (PK.barsSync) {
    PK.barsSync();
@@ -24784,6 +25322,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     rc.lastChild.style.background = pkCoverSw(kc);
     rc.append(el("span", "pk-lbl pk-lbl0", pkCoverName(kc).replace(" (weihnachtlich)", "")));
    });
+   if (zuDuo()) rc.append(btn("pk-lb", "Cover außen", "Zugeklappt den Buchdeckel zeigen: an oder aus", ZU.an, function() {
+    zuAn(!ZU.an);
+    pkToolsRender();
+   }));
    rows.push(rc);
   } else if (PK.fold === "img") {
    var ri = el("div", "pk-row pk-subrow");
@@ -29134,6 +29676,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   closeMenu();
   if (pkShown()) pkToolsOpen();
  });
+ $("#menuZu").addEventListener("click", function() {
+  closeMenu();
+  zuZu();
+ });
  $("#lbClose").addEventListener("click", closeLightbox);
  $("#lbPrev").addEventListener("click", function() {
   lbStep(-1);
@@ -29446,6 +29992,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    history.replaceState(null, "", location.pathname + location.search);
   } catch (e) {}
   if (!$("#scrim").hidden || !$("#ink").hidden) return;
+  /* Buchdeckel nicht im Weg, wenn ein Kurzbefehl etwas öffnet */
+  zuAuf(true);
   closeMenu();
   [ "#browse", "#booksView", "#learnView", "#hoursView", "#moneyView" ].forEach(function(q) {
    var n = $(q);
@@ -29685,6 +30233,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     if (S.look) localStorage.setItem("planer.look", JSON.stringify(S.look)); else localStorage.removeItem("planer.look");
    } catch (e) {}
    applyLook();
+   zuSync();
   }, function() {});
   db.doc("config/tags").onSnapshot(function(d) {
    var v = d.exists ? d.data() : null;
