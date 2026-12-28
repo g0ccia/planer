@@ -2207,10 +2207,10 @@ html.hm.pb .page { padding-bottom: 0; margin-bottom: 6px; }
 /* ausgeklappte Kopfzeile: ihre Fläche darf die runde Ecke des Bogens nicht eckig machen */
 html.pb:not(.hm):not(.pk-sc) .page > .head { border-radius: var(--pb-el) var(--pb-er) 0 0; }
 html.hm.pb .page > .head.mini {
-  --pw: min(1180px, calc(100vw - 18px));
+  --pw: min(1180px, calc(var(--bw, 100vw) - 18px));
   position: fixed; top: var(--pb-oben); z-index: 12;
   --pl: max(18px, env(safe-area-inset-left, 0px)); --pr: max(16px, env(safe-area-inset-right, 0px));
-  left: calc((100vw - var(--pw)) / 2); width: var(--pw);
+  left: calc((var(--bw, 100vw) - var(--pw)) / 2); width: var(--pw);
   margin: 0; padding: calc(14px - var(--pb-oben) + env(safe-area-inset-top, 0px)) var(--pr) 6px var(--pl); box-sizing: border-box; border: 0; border-radius: 0; background: none;
 }
 /* Papier und Linie der Kopfzeile: eigene Fläche, höher als die Kopfzeile und unten abgeschnitten – die Rundung kann größer sein als die Kopfzeile hoch */
@@ -2230,7 +2230,7 @@ html.hm.pb .page { min-height: calc(100vh - 6px - var(--pb-oben)); min-height: c
    unter der Kopfzeile) und über dem Bund (::after, nur der Streifen); die Blattkanten zeichnet dann die Kopfzeile mit */
 html.hm.pb.pk-sc .page:not(.pk-hc)::before, html.hm.pb.pk-sc .page:not(.pk-hc)::after {
   content: ""; position: fixed; top: 0; z-index: 11; pointer-events: none;
-  left: calc((100vw - min(1180px, 100vw - 18px)) / 2); width: calc(min(1180px, 100vw - 18px) + 7px);
+  left: calc((var(--bw, 100vw) - min(1180px, var(--bw, 100vw) - 18px)) / 2); width: calc(min(1180px, var(--bw, 100vw) - 18px) + 7px);
   background: var(--pb-linen, none) var(--pb-cover, #2B3352);
 }
 html.hm.pb.pk-sc .page:not(.pk-hc)::after { z-index: 14; height: var(--pb-oben); }
@@ -2318,6 +2318,23 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
 .pbz-g { overflow: visible; pointer-events: none; }
 .pbz-g path { fill: none; }
 .pbz.is-ohne .pbz-g { visibility: hidden; }
+/* Woche und Monat zugeklappt gleich quer (28.12.2026, ihr Wunsch, s. QR im Skript): Hochkant liegt der ganze Planer um 90° gedreht auf dem kleinen
+   Display, so wie er nach dem Drehen des Duo steht. --qw/--qh = Breite und Höhe der gedrehten Fläche. Oben liegt dann der Systemrand (Insel, Uhr,
+   Akku; im Hochformat rechts) – die Leiste steht daneben, die Seite darunter */
+html.pk-quer { overflow: hidden; --bw: var(--qw); --bh: var(--qh); }
+html.pk-quer body { position: fixed; left: 0; top: 0; width: var(--qw); height: var(--qh); overflow: hidden; transform-origin: 0 0; transform: translateX(var(--qh)) rotate(90deg); }
+html.pk-quer.hm.pb .page { padding-left: 18px; padding-right: 16px; min-height: calc(var(--qh) - 6px - var(--pb-oben)); }
+html.pk-quer.hm.pb .page > .head.mini {
+  --pl: max(18px, calc(env(safe-area-inset-right, 0px) * 2.9)); --pr: 16px;
+  padding-top: max(8px, calc(env(safe-area-inset-right, 0px) - 47px)); padding-bottom: 9px;
+}
+html.pk-quer .menu { max-height: calc(var(--qh) - 96px); overflow-y: auto; overscroll-behavior: contain; }
+html.pk-quer .menu button { padding-block: 7px; }
+html.pk-quer .pk-stk { height: min(62%, 340px); }
+/* zugeklappt quer (auch von iOS gedreht): kurzes Datum mit KW, sonst liegt es unter dem Umschalter */
+html.pk-flach .head.mini .head-title[data-short] > * { display: none !important; }
+html.pk-flach .head.mini .head-title[data-short]::after { content: attr(data-short); font: 600 15px/1.2 var(--f-serif); color: var(--fg); white-space: nowrap; }
+html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/19px var(--f-es); }
 </style>
 </head>
 <body>
@@ -4023,6 +4040,7 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
   }
   var v = S.view, wk = v === "week", mo = v === "month";
   applyLook();
+  qrSync();
   var page = document.querySelector(".page");
   page.classList.toggle("is-week", wk);
   page.classList.toggle("is-month", mo);
@@ -5111,6 +5129,7 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
   try {
    localStorage.setItem("planer.headMini", HEADMINI.on ? "1" : "0");
   } catch (e) {}
+  if (typeof QR !== "undefined" && QR) qrNeu();
   hmPlace();
   placeTray();
   if (typeof PK !== "undefined" && PK.barsSync) PK.barsSync();
@@ -5212,8 +5231,8 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
      composed: true,
      view: window,
      detail: 1,
-     clientX: x,
-     clientY: y
+     clientX: QR.on ? QR.W - y : x,
+     clientY: QR.on ? x : y
     }));
    } finally {
     PENTAP.on = false;
@@ -6829,6 +6848,13 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
   if (htl) {
    var d0 = parseYmd(S.date), sh;
    if (typeof PK !== "undefined" && pkShown() && PK.year && S.view === "month") sh = String(d0.getFullYear()); else if (S.view === "month") sh = MONS[d0.getMonth()] + " " + d0.getFullYear(); else if (S.view === "week") sh = "KW " + isoWeek(weekStart(S.date)); else sh = WD[d0.getDay()].slice(0, 2) + " " + d0.getDate() + "." + (d0.getMonth() + 1) + ".";
+   var fl = typeof QR !== "undefined" && !!QR && qrFlach();
+   if (QR) QR.fl = fl;
+   document.documentElement.classList.toggle("pk-flach", fl);
+   if (fl) {
+    var d1 = parseYmd(weekStart(S.date)), d2 = parseYmd(addDays(weekStart(S.date), 6));
+    sh = S.view === "month" ? MON[d0.getMonth()] + " " + d0.getFullYear() : sh + " · " + d1.getDate() + "." + (d1.getMonth() + 1) + ".–" + d2.getDate() + "." + (d2.getMonth() + 1) + ".";
+   }
    if (htl.getAttribute("data-short") !== sh) htl.setAttribute("data-short", sh);
   }
   hmExtraSync();
@@ -21612,6 +21638,9 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
    },
    zu: function() {
     return ZU;
+   },
+   qr: function() {
+    return QR;
    }
   };
   PK.tone = Math.max(1, Math.min(3, +localStorage.getItem("planer.pbTone") || 2));
@@ -22149,7 +22178,8 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
    b.setAttribute("aria-label", "Planer aufschlagen");
    b.innerHTML = '<div class="pbz-schatten"></div><div class="pbz-d"><div class="pbz-i"></div><div class="pbz-v"><svg class="pbz-bild" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="pbz-licht"></div>'
     + '<div class="pbz-feld"><div class="pbz-schild"><b></b><span></span></div></div><svg class="pbz-g" aria-hidden="true">' + "<path/>".repeat(7) + '</svg><div class="pbz-dunkel"></div></div></div>';
-   document.body.append(b);
+   /* neben dem body, damit er aufrecht bleibt, wenn die Seite darunter quer liegt (QR) */
+   document.documentElement.append(b);
    zuGriff(b);
   }
   var k = PB_COVERS[PK.cover] ? PK.cover : "tanne", ti = S.look && typeof S.look.buch === "string" && S.look.buch.trim() || "Planer", ja = today().slice(0, 4), sig = k + "|" + ti + "|" + ja;
@@ -22348,13 +22378,14 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
   });
   b.addEventListener("pointerdown", function(e) {
    if (e.button > 0 || ZU.busy || ZU.p) return;
+   var q = qrRoh(e);
    ZU.p = {
     id: e.pointerId,
-    x: e.clientX,
-    y: e.clientY,
+    x: q.x,
+    y: q.y,
     m: 0,
     at: Date.now(),
-    g: ZU.bx && !b.classList.contains("is-ohne") && Math.abs(e.clientX - ZU.bx) < 30
+    g: ZU.bx && !b.classList.contains("is-ohne") && Math.abs(q.x - ZU.bx) < 30
    };
    try {
     b.setPointerCapture(e.pointerId);
@@ -22363,20 +22394,20 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
   b.addEventListener("pointermove", function(e) {
    var p = ZU.p;
    if (!p || e.pointerId !== p.id) return;
-   var dx = e.clientX - p.x;
-   p.m = Math.max(p.m, Math.abs(dx), Math.abs(e.clientY - p.y));
+   var q = qrRoh(e), dx = q.x - p.x;
+   p.m = Math.max(p.m, Math.abs(dx), Math.abs(q.y - p.y));
    if (p.g && p.m > 6) {
     cancelAnimationFrame(ZU.raf);
     p.dx = Math.sign(dx) * 90 * (1 - Math.exp(-Math.abs(dx) / 90));
-    p.ly = e.clientY;
+    p.ly = q.y;
     zuBand(p.dx, p.ly);
    }
   });
-  var fin = function(x, y) {
-   var p = ZU.p;
+  var fin = function(e) {
+   var p = ZU.p, q = qrRoh(e);
    if (!p) return;
    ZU.p = null;
-   var dx = x - p.x, dy = y - p.y;
+   var dx = q.x - p.x, dy = q.y - p.y;
    if (Math.max(p.m, Math.abs(dx), Math.abs(dy)) <= 16) return zuAuf();
    if (p.g && p.dx) {
     if (dx > 85) zuAuf(); else zuSchnapp(p.dx, p.ly);
@@ -22385,12 +22416,12 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
    if (dx < -50 && Math.abs(dx) > Math.abs(dy)) zuAuf();
   };
   b.addEventListener("pointerup", function(e) {
-   if (ZU.p && e.pointerId === ZU.p.id) fin(e.clientX, e.clientY);
+   if (ZU.p && e.pointerId === ZU.p.id) fin(e);
   });
   /* Bricht Safari den Zeiger ab, entscheidet touchend (wie bei PENTAP) */
   b.addEventListener("touchend", function(e) {
    var t = e.changedTouches && e.changedTouches[0];
-   if (t) fin(t.clientX, t.clientY);
+   if (t) fin(t);
   }, {
    passive: true
   });
@@ -22464,6 +22495,157 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
    at: Date.now()
   };
  })();
+ /* Woche und Monat zugeklappt gleich quer (28.12.2026, 19:35, ihr Wunsch mit Aufnahme: „könnte die Wochen und die Monatsansicht gleich sich so öffnen,
+    auch wenn ich das iPhone noch nicht gedreht hab? Ich zoome es meist nicht, sondern drehe es dann immer, könnte auch gleich so sein. Tag und Jahr können
+    bleiben wie sie sind.“). Hochkant auf dem Außendisplay dreht sich der ganze Planer (body) um 90° nach rechts – genau so liegt er, wenn sie das Duo
+    danach nach links dreht und iOS selbst auf quer wechselt.
+    Damit Zeichnen, Antippen, Lasso, Umblättern usw. nichts davon merken, liefern Fenstergröße, Scrollstand, getBoundingClientRect und die
+    Koordinaten von Maus, Stift und Finger in dieser Zeit die gedrehten Werte (waagerecht = am Bildschirm von oben nach unten, senkrecht = von rechts
+    nach links). qrB/qrH = echte Fenstergröße, qrRoh = echte Koordinaten. Formulare, Dialoge, Notizen, Suche … stehen aufrecht: Solange so etwas
+    offen ist, ist die Drehung aus. Ausschalten: config/look.quer = false. */
+ var QR = {
+  on: false,
+  da: 0,
+  W: 0,
+  H: 0,
+  sy: 0
+ };
+ var QR_OBEN = "#scrim, #browse, #booksView, #learnView, #hoursView, #moneyView, #lightbox, #ink, #sbLogin, .pp-time-bg";
+ function qrB() {
+  return QR.da > 0 ? QR.ib.call(window) : window.innerWidth;
+ }
+ function qrH() {
+  return QR.da > 0 ? QR.ih.call(window) : window.innerHeight;
+ }
+ function qrRoh(e) {
+  return QR.on ? {
+   x: QR.W - e.clientY,
+   y: e.clientX
+  } : {
+   x: e.clientX,
+   y: e.clientY
+  };
+ }
+ /* einmal einrichten; geht etwas davon nicht, bleibt alles wie bisher */
+ function qrBau() {
+  if (QR.da) return QR.da > 0;
+  try {
+   var ge = function(o, k) {
+    var d = Object.getOwnPropertyDescriptor(o, k);
+    if (!d || !d.get || !d.configurable) throw new Error(k);
+    return d.get;
+   }, setz = function(o, k, f) {
+    Object.defineProperty(o, k, {
+     configurable: true,
+     enumerable: true,
+     get: f
+    });
+   }, liste = [], paar = function(o, kx, ky) {
+    var gx = ge(o, kx), gy = ge(o, ky);
+    liste.push(function() {
+     setz(o, kx, function() {
+      return QR.on ? gy.call(this) : gx.call(this);
+     });
+     setz(o, ky, function() {
+      return QR.on ? QR.W - gx.call(this) : gy.call(this);
+     });
+    });
+   };
+   var ib = ge(window, "innerWidth"), ih = ge(window, "innerHeight"), sy = ge(window, "scrollY"), st = window.scrollTo, sb = window.scrollBy, re = Element.prototype.getBoundingClientRect;
+   paar(MouseEvent.prototype, "clientX", "clientY");
+   paar(MouseEvent.prototype, "x", "y");
+   if (window.Touch) paar(Touch.prototype, "clientX", "clientY");
+   liste.forEach(function(f) {
+    f();
+   });
+   QR.ib = ib;
+   QR.ih = ih;
+   setz(window, "innerWidth", function() {
+    return QR.on ? QR.H : ib.call(window);
+   });
+   setz(window, "innerHeight", function() {
+    return QR.on ? QR.W : ih.call(window);
+   });
+   setz(window, "scrollY", function() {
+    return QR.on ? QR.sy : sy.call(window);
+   });
+   window.scrollTo = function(x, y) {
+    if (!QR.on) return st.apply(window, arguments);
+    qrRoll(x && typeof x === "object" ? x.top : y);
+   };
+   window.scrollBy = function(x, y) {
+    if (!QR.on) return sb.apply(window, arguments);
+    qrRoll(QR.sy + (+(x && typeof x === "object" ? x.top : y) || 0));
+   };
+   Element.prototype.getBoundingClientRect = function() {
+    var r = re.call(this);
+    return QR.on ? new DOMRect(r.top, QR.W - r.right, r.height, r.width) : r;
+   };
+   QR.da = 1;
+  } catch (e) {
+   QR.da = -1;
+  }
+  return QR.da > 0;
+ }
+ /* Scrollen in der gedrehten Fläche (nur gezoomt nötig): Die Seite rückt nach oben, die feste Leiste bleibt */
+ function qrRoll(y) {
+  if (y == null || !isFinite(y)) return;
+  var pg = document.querySelector(".page"), v = Math.round(Math.max(0, Math.min(pg.offsetHeight + 12 - QR.W, y)) * 10) / 10;
+  if (v === QR.sy) return;
+  QR.sy = v;
+  pg.style.top = v ? -v + "px" : "";
+  window.dispatchEvent(new Event("scroll"));
+ }
+ function qrWill() {
+  if (!pkOn() || !HEADMINI.on || !S.loaded || !zuDuo() || !zuKlein() || S.look && S.look.quer === false) return false;
+  if (S.view !== "week" && (S.view !== "month" || PK.year) || qrH() <= qrB()) return false;
+  return ![].some.call(document.querySelectorAll(QR_OBEN), function(n) {
+   return !n.hidden;
+  });
+ }
+ /* Drehung an oder aus; true = hat sich geändert */
+ function qrSync() {
+  var an = qrWill() && qrBau(), W = an ? qrB() : 0, H = an ? qrH() : 0, de = document.documentElement;
+  if (an === QR.on && W === QR.W && H === QR.H) return false;
+  if (QR.sy || an !== QR.on) {
+   document.querySelector(".page").style.top = "";
+   QR.sy = 0;
+  }
+  if (an && !QR.on) window.scrollTo(0, 0);
+  QR.on = an;
+  QR.W = W;
+  QR.H = H;
+  if (an) {
+   de.style.setProperty("--qw", H + "px");
+   de.style.setProperty("--qh", W + "px");
+  }
+  de.classList.toggle("pk-quer", an);
+  de.classList.remove("pk-sc");
+  hmBarB();
+  return true;
+ }
+ /* Woche oder Monat zugeklappt im Querformat, selbst gedreht oder von iOS */
+ function qrFlach() {
+  return pkShown() && HEADMINI.on && (S.view === "week" || S.view === "month" && !PK.year) && zuDuo() && zuKlein() && window.innerWidth > window.innerHeight;
+ }
+ /* gedreht, auf- oder zugeklappt, Formular auf oder zu: gleich neu zeichnen */
+ function qrNeu() {
+  var neu = qrSync();
+  if (S.loaded && pkShown() && (neu || QR.fl !== qrFlach())) renderPill();
+  if (!neu || !pkShown()) return;
+  renderPk();
+  pkSnapSync("now");
+ }
+ window.addEventListener("resize", qrNeu, true);
+ new MutationObserver(qrNeu).observe(document.body, {
+  childList: true
+ });
+ document.querySelectorAll(QR_OBEN).forEach(function(n) {
+  new MutationObserver(qrNeu).observe(n, {
+   attributes: true,
+   attributeFilter: [ "hidden" ]
+  });
+ });
  /* ---------- Seiten-Daten ---------- */
  function pkPage(key) {
   if (key.charAt(0) === "d") return pkDayPage(key);
@@ -23460,7 +23642,7 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
   if (!c || !PK.parts.length) return;
   var g = pkJrGeo(c.w, c.h, c.sc), pt = PK.parts.length > 1 ? PK.parts[tg.col ? 1 : 0] : PK.parts[0];
   if (!pt || !pt.cv.isConnected) return;
-  var rc = pt.cv.getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  var rc = pt.cv.getBoundingClientRect(), vh = window.visualViewport && !QR.on ? window.visualViewport.height : window.innerHeight;
   var y0 = rc.top + (g.tm + tg.r * g.lh - PK.top) * PK.k, y1 = rc.top + (g.tm + (tg.r + tg.m + 2) * g.lh - PK.top) * PK.k;
   /* Die Kopfzeile klebt oben – der Kasten soll darunter stehen, mit Platz zum Antworten */
   var hd = document.querySelector(".page > .head"), top0 = hd && hd.getClientRects().length ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
@@ -24571,6 +24753,7 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
    if (PK.talkGo && PK.talkGo.ds === S.date) PK.jr = PK.talkGo.n;
   }
   if (PK.nightOn !== pkNight()) pkApplyLook();
+  if (QR.on) hmBarB();
   var key = pkKeyFor(S.view, S.date);
   if (key !== PK.key) {
    if (PK.dirtyKey) pkSave(true);
@@ -27069,7 +27252,7 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
    return mx >= q.x0 && mx <= q.x1;
   })[0] || PK.parts[0];
   if (!pt || !pt.cv.isConnected) return;
-  var rc = pt.cv.getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  var rc = pt.cv.getBoundingClientRect(), vh = window.visualViewport && !QR.on ? window.visualViewport.height : window.innerHeight;
   var y0 = rc.top + (b.y0 - PK.top) * PK.k, y1 = rc.top + (b.y1 - PK.top) * PK.k;
   var hd = document.querySelector(".page > .head"), top0 = hd && hd.getClientRects().length ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
   if (y0 >= top0 + 12 && y1 <= vh - 90) return;
@@ -28112,8 +28295,8 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
      lassen (Viewport-Angabe kurz ändern, 1 px scrollen), mehrmals nachmessen; dazu alle 2 s nachmessen. Was das Duo dabei meldet, steht
      in config/debug-viewport (für Claude, falls es wieder passiert). */
   var VP = PK.vp = {
-   w: window.innerWidth,
-   h: window.innerHeight,
+   w: qrB(),
+   h: qrH(),
    sw: screen.width,
    sh: screen.height,
    at: 0,
@@ -28150,8 +28333,9 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
    var e = {
     t: new Date().toISOString().slice(5, 23),
     ev: ev,
-    iw: window.innerWidth,
-    ih: window.innerHeight,
+    iw: qrB(),
+    ih: qrH(),
+    q: QR.on ? 1 : 0,
     cw: de.clientWidth,
     ch: de.clientHeight,
     sw: screen.width,
@@ -28231,7 +28415,7 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
   var barsSync = function() {
    PK.vvRaf = 0;
    var vv = window.visualViewport, bar = document.querySelector(".daybar"), dy = 0, nb = 0;
-   if (vv && pkShown() && bar && bar.getClientRects().length) {
+   if (vv && !QR.on && pkShown() && bar && bar.getClientRects().length) {
     var cur = parseFloat(bar.getAttribute("data-vvy") || "0") || 0;
     nb = bar.getBoundingClientRect().bottom - cur;
     dy = Math.round(vv.offsetTop + vv.height - nb);
@@ -28257,7 +28441,7 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
   }
   /* Wechsel zwischen kleinem und großem Display (oder Drehen): alte Verschiebung weg, neu rechnen lassen, mehrmals nachmessen */
   var vpSwitch = function() {
-   var w = window.innerWidth, h = window.innerHeight, sw = screen.width, sh = screen.height;
+   var w = qrB(), h = qrH(), sw = screen.width, sh = screen.height;
    var big = Math.abs(w - VP.w) > 60 || Math.abs(h - VP.h) > 120 || sw !== VP.sw || sh !== VP.sh;
    VP.w = w;
    VP.h = h;
@@ -30234,6 +30418,7 @@ html.es .pbz-schild span { font: 400 21px/1.2 "Eigene Schrift", Lora, serif; }
    } catch (e) {}
    applyLook();
    zuSync();
+   qrNeu();
   }, function() {});
   db.doc("config/tags").onSnapshot(function(d) {
    var v = d.exists ? d.data() : null;
