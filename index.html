@@ -2155,6 +2155,34 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .hn-on { font-size: 12px; color: var(--red); }
 .hn-on.old { color: var(--fg-soft); }
 .hn-more { flex: none; width: 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg-soft); font-size: 18px; line-height: 1; }
+/* Fundstücke (28.12.2026) */
+.fu-list { width: min(820px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
+.fu-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fu-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pp-time .fu-se { flex: 1 1 140px; min-width: 0; font-size: 16px; padding: 7px 10px; }
+.fu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 14px 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; min-height: 120px; margin: 0 -4px; padding: 4px; align-content: start; }
+.fu-leer { grid-column: 1 / -1; margin: 12px 0; font-size: 14px; line-height: 1.45; }
+.fu-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
+.fu-im { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; background: #FFFDF7; border: 1px solid var(--line-strong); box-shadow: 0 2px 7px var(--shadow); }
+.fu-im img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.fu-im.quer { background: #EFE5D0; }
+.fu-im.quer img { object-fit: contain; object-position: center; }
+.fu-im i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9A6A4A; font-style: normal; }
+.fu-im em { position: absolute; right: 5px; bottom: 5px; padding: 2px 7px; border-radius: 999px; background: rgba(142, 43, 60, 0.93); color: #FFF6E9; font: 600 10.5px/1.4 var(--f-serif); }
+.fu-tile b { font: 500 13px/1.25 var(--f-serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.fu-tile small { font-size: 11px; color: var(--fg-soft); }
+.fu-dlg { width: min(440px, 100%); }
+.fu-pv { align-self: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.fu-pv img { display: block; max-width: 100%; max-height: min(34vh, 300px); min-height: 60px; border-radius: 4px; border: 5px solid #FFFDF7; box-shadow: 0 2px 10px var(--shadow); }
+.pp-time .fu-ti { font: 500 17px/1.3 var(--f-serif); padding: 8px 10px; }
+.fu-nt { box-sizing: border-box; width: 100%; min-height: 74px; max-height: 30vh; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); color: var(--fg); font: 400 16px/1.4 var(--f-serif); resize: none; -webkit-user-select: text; user-select: text; }
+.fu-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-soft); }
+.fu-chips > span { flex: none; min-width: 58px; }
+.fu-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 11px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--bg); color: var(--fg); font: 500 13px/1.2 var(--f-serif); }
+.fu-b { justify-content: flex-start; margin-top: 2px; }
+.fu-b .btn { font-size: 12px; }
+.fu-del { margin-right: auto; }
+.pk-ibar { flex-wrap: wrap; justify-content: center; width: max-content; }
 .pp-time .pp-off { align-self: stretch; margin-top: 4px; border-top: 1px solid var(--line); padding-top: 12px; border-radius: 0; background: transparent; color: var(--fg-soft); }
 .pswitch { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13.5px; color: var(--fg-soft); cursor: pointer; }
 .pswitch input { width: 18px; height: 18px; margin: 0; accent-color: var(--red); }
@@ -2429,6 +2457,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   <button type="button" role="menuitem" id="menuZu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5zM8 3.5v17M15 3.5v17"/></svg>Buch zuklappen</button>
   <button type="button" role="menuitem" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>Suche</button>
   <button type="button" role="menuitem" data-tab="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Notizen<small id="menuNotes"></small></button>
+  <button type="button" role="menuitem" id="menuFund"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4v8.5a3 3 0 0 0 6 0V4h4v8.5a7 7 0 0 1-14 0z"/><path d="M5 8h4M15 8h4"/></svg>Fundstücke<small id="menuFundN"></small></button>
   <button type="button" role="menuitem" data-tab="tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1l7.9 7.9a1.4 1.4 0 0 1 0 2l-6.1 6.1a1.4 1.4 0 0 1-2 0z"/><circle cx="8.3" cy="8.3" r="1.5" fill="currentColor" stroke="none"/></svg>Nach Tags</button>
   <button type="button" role="menuitem" data-tab="habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V13M9.3 20V9M14.7 20v-6M20 20V5"/></svg>Habits<small id="menuHabits"></small></button>
   <button type="button" role="menuitem" id="menuBooks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H9v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M9 4h4v16H9"/><path d="M15.2 5.2l3.4-.9 3 13.6-3.4.9z"/></svg>Bücher<small id="menuBooksN"></small></button>
@@ -8956,6 +8985,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   var m = $("#menu"), b = $("#menuBtn"), r = b.getBoundingClientRect();
   var n = rootNotes().length;
   $("#menuNotes").textContent = S.loaded && n ? String(n) : "";
+  var nf = S.loaded ? fuAll().length : 0;
+  $("#menuFundN").textContent = nf ? String(nf) : "";
   var nb = 0, yb = parseYmd(today()).getFullYear();
   S.books.forEach(function(bk) {
    if (bk.status === "done" && bookYear(bk) === yb) nb++;
@@ -9880,8 +9911,27 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   var imgs = all.filter(function(a) {
    return /^image\//.test(a.type || "");
   }), pdfs = all.filter(isPdf);
-  if (!imgs.length && !pdfs.length) return null;
+  var fl = it.fund && it.fund.url;
+  if (!imgs.length && !pdfs.length && !fl) return null;
   var row = el("div", "nphotos");
+  if (fl) {
+   var lb = el("button", "npdf"), li = el("span", "npdf-ic"), lt = el("span", "npdf-tx");
+   lb.type = "button";
+   if (it.fund.t) {
+    var lim = document.createElement("img");
+    lim.src = blobUrl(it.fund.t);
+    lim.alt = "";
+    lim.loading = "lazy";
+    li.append(lim);
+   } else li.textContent = "link";
+   lt.append(el("span", "npdf-name", fuHost(fl)), el("span", "npdf-sub", "Link öffnen"));
+   lb.append(li, lt);
+   lb.addEventListener("click", function(e) {
+    e.stopPropagation();
+    window.open(fl, "_blank", "noopener");
+   });
+   row.append(lb);
+  }
   imgs.forEach(function(a) {
    var b = el("button", "nphoto" + (a.ink ? " is-ink" : ""));
    b.type = "button";
@@ -10099,7 +10149,11 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    var gst = goalSteps(n.id);
    d.gline.append(el("span", null, "🎯 Ziel " + n.goal + " · " + (gst.n ? gst.done + " von " + gst.n + " Schritten" + (gst.done === gst.n ? " – geschafft!" : "") : "noch keine Schritte – trag sie unten als Aufgaben ein")), goalBarEl(gst));
   }
-  d.gline.hidden = !n.goal;
+  if (id === FU_ROOT) d.gline.append(fuBtn("btn", "🧲 Als Sammlung ansehen", function() {
+   commitTextEdit();
+   fuList();
+  }));
+  d.gline.hidden = !n.goal && id !== FU_ROOT;
   d.crumb.replaceChildren();
   var anc = ancestors(n);
   anc.forEach(function(a, ix) {
@@ -14538,6 +14592,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    };
    if (Array.isArray(im.c) && im.c.length === 4) o.c = im.c.map(Number);
    if (+im.r) o.r = +im.r;
+   if (typeof im.f === "string" && im.f) o.f = im.f;
+   if (im.fr) o.fr = 1;
    return o;
   });
  }
@@ -14593,11 +14649,16 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   });
  }
  function inkImgDraw1(ctx, im) {
-  if (inkIsWashi(im)) return inkWashiDraw(ctx, im);
+  if (inkIsWashi(im)) {
+   inkWashiDraw(ctx, im);
+   if (im.f) fuMarkDraw(ctx, im);
+   return;
+  }
   var c = INK_IMG[im.id], cr = im.c || [ 0, 0, 1, 1 ];
   if (c && c.ok && c.el.naturalWidth) {
-   var nw = c.el.naturalWidth, nh = c.el.naturalHeight;
-   ctx.drawImage(c.el, cr[0] * nw, cr[1] * nh, cr[2] * nw, cr[3] * nh, im.x, im.y, im.w, im.h);
+   var nw = c.el.naturalWidth, nh = c.el.naturalHeight, fp = im.fr ? fuFrameDraw(ctx, im) : 0;
+   ctx.drawImage(c.el, cr[0] * nw, cr[1] * nh, cr[2] * nw, cr[3] * nh, im.x + fp, im.y + fp, im.w - 2 * fp, im.h - 2 * fp);
+   if (im.f) fuMarkDraw(ctx, im);
   } else {
    inkImgLoad(im.id);
    ctx.save();
@@ -16929,7 +16990,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     if (r.cv) r.cv.width = 0;
    });
    try {
-    pd.doc.destroy();
+    (pd.doc.loadingTask || pd.doc).destroy();
    } catch (e) {}
    INKP.pdfKind = INKP.kind;
    if (pd.prevKind && INKP.set[pd.prevKind]) INKP.kind = pd.prevKind;
@@ -22986,6 +23047,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    return Promise.resolve();
   }
   PK.dirtyKey = "";
+  fuPages(key, c.imgs);
   if (c.day) return pkDaySave(key, c);
   if (c.jr) return pkJrSave(key, c);
   var at = isoNow(), kind = key.charAt(0);
@@ -24814,7 +24876,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  function pkSig(key, c) {
   var kd = key.charAt(0), arg = key.slice(2), days = [], i;
   if (kd === "y") return "y" + Math.random();
-  if (kd === "j") return "j" + arg + "|" + pkJrTalkSig(arg) + "|" + pkJrRibbonSig("j-" + arg);
+  if (kd === "j") return "j" + arg + "|" + pkJrTalkSig(arg) + "|" + pkJrRibbonSig("j-" + arg) + "|" + fuSig(c.imgs);
   if (kd === "d") days = [ arg ]; else if (kd === "w") for (i = 0; i < 7; i++) days.push(addDays(arg, i)); else {
    var f = arg + "-01", st = weekStart(f), n = Math.ceil((pkDays(st, monthRange(f).last) + 1) / 7) * 7;
    for (i = 0; i < n; i++) days.push(addDays(st, i));
@@ -24837,7 +24899,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     }) ] : ppHwSig(list.filter(function(i) {
      return i.hw;
     })) ];
-   })) + "|" + JSON.stringify(c.marks || 0);
+   })) + "|" + JSON.stringify(c.marks || 0) + "|" + fuSig(c.imgs);
   } catch (e) {
    return String(Math.random());
   }
@@ -25271,6 +25333,11 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   }
  }
  function pkTapAt(p) {
+  var fu = fuAt(p);
+  if (fu) {
+   fuOpen(fu.f, fu);
+   return;
+  }
   var h = ppHitAt(p, PK.hits);
   if (h) {
    pkGo(h);
@@ -25655,9 +25722,12 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    ri.append(btn("pk-lb", "+ Bild", "Bild aus Fotos oder Dateien einfügen", null, function() {
     pkToolsClose();
     pkImgPick();
-   }), btn("pk-lb", "Einsetzen", "Bild aus der Zwischenablage einsetzen", null, function() {
+   }), btn("pk-lb", "Einsetzen", "Bild, PDF oder Link aus der Zwischenablage einsetzen", null, function() {
     pkToolsClose();
     pkImgPaste();
+   }), btn("pk-lb", "🧲 Fundstück", "Fundstück aufkleben: Artikel, PDF, Screenshot, Link", null, function() {
+    pkToolsClose();
+    fuList("stick");
    }));
    if (S.stickers && S.stickers.length) ri.append(btn("pk-lb", "Sticker", "Sticker auswählen", null, function() {
     pkStk();
@@ -27541,6 +27611,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    return;
   }
   inkImgLoad(im.id);
+  $("#toast").hidden = true;
   a.push(im);
   PK.undo.push({
    a: "iadd",
@@ -27621,8 +27692,23 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   }
   fi.click();
  }
+ /* Einsetzen: Bild wie bisher als Bild; PDF, andere Datei oder Link wird ein Fundstück und klebt gleich auf der Seite (28.12.2026) */
  function pkImgPaste() {
-  clipImage(pkImgFile);
+  clipAny(function(files) {
+   var f = Array.prototype.slice.call(files);
+   if (f.length === 1 && /^image\//.test(f[0].type || "")) {
+    pkImgFile(f[0]);
+    return;
+   }
+   fuAddFiles(f).then(function(ids) {
+    if (ids.length) fuStick(ids[ids.length - 1]);
+   });
+  }, function(s) {
+   if (!/^\s*https?:\/\/\S+\s*$/.test(s)) return false;
+   fuAddText(s).then(function(id) {
+    if (id) fuStick(id);
+   });
+  }, "Bild, PDF oder Link einsetzen");
  }
  /* Bild aus der Zwischenablage (Buch und Handschrift-Editor). 20.12.2026, ihre Meldung: „Bild einfügen hat nicht geklappt, hat mir immer gesagt,
     da wäre nichts in der Zwischenablage, konnte es aber wo anders einfügen.“ Safari gibt über navigator.clipboard.read() nur manche Bildarten
@@ -27662,13 +27748,14 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    pastePad(onFile, err && err.name === "NotAllowedError" ? "Nicht eingesetzt. Tippe lange in das Feld und dann auf „Einsetzen“." : null);
   });
  }
- function pastePad(onFile, msg) {
+ /* any (28.12.2026, Fundstücke): { title, files(Liste), text(Text) } – nimmt jede Datei und Text statt nur Bilder */
+ function pastePad(onFile, msg, any) {
   var old = $("#pastePad");
   if (old) old.remove();
   var bg = el("div", "pp-time-bg paste-bg"), box = el("div", "pp-time");
   bg.id = "pastePad";
   bg.setAttribute("role", "dialog");
-  bg.setAttribute("aria-label", "Bild einsetzen");
+  bg.setAttribute("aria-label", any ? any.title : "Bild einsetzen");
   var hint = el("p", "ink-task-hint", msg || "Tippe lange in das Feld und dann auf „Einsetzen“.");
   var fld = el("div", "paste-fld");
   fld.contentEditable = "true";
@@ -27683,7 +27770,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   var take = function(f) {
    if (done || !f) return;
    close();
-   onFile(f);
+   if (any) any.files([ f ]); else onFile(f);
   };
   var nope = function(t) {
    hint.textContent = t;
@@ -27693,7 +27780,13 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    if (done) return;
    var im = fld.querySelector("img");
    if (!im) {
-    if (fld.textContent.trim()) nope("Da war kein Bild dabei. Bild in der anderen App lange drücken → „Kopieren“, dann hier nochmal einsetzen.");
+    var tx = fld.textContent.trim();
+    if (any && tx) {
+     close();
+     if (any.text(tx) === false) toast("Das ist Text – den kannst du direkt auf die Seite schreiben oder unter ••• → Fundstücke ablegen.");
+     return;
+    }
+    if (tx) nope("Da war kein Bild dabei. Bild in der anderen App lange drücken → „Kopieren“, dann hier nochmal einsetzen.");
     return;
    }
    var src = im.getAttribute("src") || "";
@@ -27709,6 +27802,20 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   };
   fld.addEventListener("paste", function(e) {
    var dt = e.clipboardData, f = null, i;
+   if (any && dt) {
+    var fs = Array.prototype.slice.call(dt.files || []);
+    if (!fs.length && dt.items) for (i = 0; i < dt.items.length; i++) if (dt.items[i].kind === "file") {
+     f = dt.items[i].getAsFile();
+     if (f) fs.push(f);
+    }
+    f = null;
+    if (fs.length) {
+     e.preventDefault();
+     close();
+     any.files(fs);
+     return;
+    }
+   }
    if (dt && dt.files) for (i = 0; i < dt.files.length && !f; i++) if (/^image\//.test(dt.files[i].type || "")) f = dt.files[i];
    if (!f && dt && dt.items) for (i = 0; i < dt.items.length && !f; i++) if (dt.items[i].kind === "file" && /^image\//.test(dt.items[i].type || "")) f = dt.items[i].getAsFile();
    if (f) {
@@ -27728,7 +27835,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   cancel.addEventListener("click", close);
   var row = el("div", "pp-time-b");
   row.append(cancel);
-  box.append(el("p", "pp-time-t", "Bild einsetzen"), hint, fld, row);
+  box.append(el("p", "pp-time-t", any ? any.title : "Bild einsetzen"), hint, fld, row);
   bg.append(box);
   bg.addEventListener("click", function(e) {
    if (e.target === bg) close();
@@ -27739,6 +27846,941 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     preventScroll: true
    });
   } catch (x) {}
+ }
+ var FU_ROOT = "notiz-fundstuecke", FU = {
+  run: {},
+  tries: {},
+  busy: false,
+  t: 0,
+  list: null
+ };
+ /* ---------- Fundstücke (28.12.2026) ----------
+    Ihr Wunsch (21:55): „Können wir in den Notizen eine Art Second Brain erstellen mit allem Möglichen was ich so interessant finde und vllt nochmal
+    verwenden will? … Bilder mit den Notizen zu verlinken, z.B. Screenshots, aber frei beweglich im Planer oder Journal, nicht in der Zeitleiste. Und
+    vllt auch PDFs mit ner kleinen Mini-Vorschau oder auch ein Bild wo ich dann Dateien anhängen kann ohne sie erst speichern zu müssen“ – 21:57: „Ja,
+    probieren wir so aus.“
+    Ein Fundstück ist eine normale Notiz ohne Datum unter „Fundstücke“ (FU_ROOT) mit dem Feld fund = { v, at, t: Vorschaubild (Anhang-ID), url?, text?,
+    n? Seiten, on: { "<Seite>": Zeit } }. Damit gehen Suche, Tags, [[Verweise]], Anhänge und PDF-Markieren wie bei jeder Notiz.
+    Auf einer Buchseite klebt es als Bild mit f = Notiz-ID (und fr = 1: Kärtchen mit Papierrand). Antippen öffnet es, lange drücken zeigt sein Fenster.
+    An ein Bild oder einen Sticker, der schon auf der Seite ist, lässt sich genauso ein Fundstück hängen (f ohne fr).
+    Aus dem Teilen-Menü legt der Kurzbefehl „An Planer“ Fundstücke an (Edge Function kurzbefehl, a=fund); die Vorschau macht dann die Seite (fuHeal). */
+ function fuGet(id) {
+  var it = id && S.items && S.items.get(id);
+  return it && it.fund ? it : null;
+ }
+ function fuAll() {
+  var out = [];
+  if (S.items) S.items.forEach(function(i) {
+   if (i.fund && i.kind === "notiz") out.push(i);
+  });
+  return out.sort(function(a, b) {
+   return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+  });
+ }
+ function fuAtts(it) {
+  return Array.isArray(it && it.attachments) ? it.attachments : [];
+ }
+ function fuName(it) {
+  return String(it && it.title || "").trim() || "Fundstück";
+ }
+ function fuHost(u) {
+  try {
+   return new URL(u).hostname.replace(/^www\./, "");
+  } catch (e) {
+   return "Link";
+  }
+ }
+ /* Kleines Schild auf dem Kärtchen: was dahinter steckt (reine Bilder ohne Schild) */
+ function fuBadge(it) {
+  var a = fuAtts(it);
+  if (a.length + (it.fund.url ? 1 : 0) > 1) return a.length + (it.fund.url ? 1 : 0) + " Dateien";
+  if (a.length) return isPdf(a[0]) ? "PDF" : isImg(a[0]) ? "" : extOf(a[0]).toUpperCase();
+  return it.fund.url ? "Link" : "";
+ }
+ function fuPad(im) {
+  return Math.min(im.w, im.h) * .035;
+ }
+ function fuFrameDraw(ctx, im) {
+  var p = fuPad(im);
+  ctx.save();
+  ctx.fillStyle = "rgba(60, 40, 25, 0.16)";
+  ctx.fillRect(im.x + p * .35, im.y + p * .45, im.w, im.h);
+  ctx.fillStyle = "#FFFDF7";
+  ctx.fillRect(im.x, im.y, im.w, im.h);
+  ctx.strokeStyle = "rgba(90, 65, 45, 0.28)";
+  ctx.lineWidth = .6;
+  ctx.strokeRect(im.x, im.y, im.w, im.h);
+  ctx.restore();
+  return p;
+ }
+ function fuMarkDraw(ctx, im) {
+  var it = fuGet(im.f), tx = it ? im.fr ? fuBadge(it) : fuBadge(it) || "Bild" : "";
+  if (!tx) return;
+  var fs = Math.max(6, Math.min(10, im.w * .062)), px = fs * .62, h = fs * 1.65;
+  ctx.save();
+  ctx.font = "600 " + fs + "px Lora, Georgia, serif";
+  var w = Math.min(im.w, ctx.measureText(tx).width + 2 * px), x = im.x + im.w - w - (im.fr ? fs * .5 : 0), y = im.y + im.h - h - (im.fr ? fs * .5 : 0);
+  ctx.fillStyle = "rgba(142, 43, 60, 0.93)";
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, h / 2); else ctx.rect(x, y, w, h);
+  ctx.fill();
+  ctx.fillStyle = "#FFF6E9";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.fillText(tx, x + w / 2, y + h * .54, w - px);
+  ctx.restore();
+ }
+ /* Neu zeichnen, sobald sich an den Fundstücken der Seite etwas ändert (Schild) */
+ function fuSig(imgs) {
+  return (imgs || []).map(function(im) {
+   var it = im.f && fuGet(im.f);
+   return it ? im.f + fuBadge(it) : im.f || "";
+  }).join(",");
+ }
+ /* ---------- Vorschaubilder ---------- */
+ function fuCanvas(w, h) {
+  var cv = document.createElement("canvas");
+  cv.width = Math.round(w);
+  cv.height = Math.round(h);
+  return cv;
+ }
+ function fuJpeg(cv, q) {
+  return new Promise(function(ok, no) {
+   cv.toBlob(function(b) {
+    if (b) ok(b); else no(new Error("bild"));
+   }, "image/jpeg", q || .85);
+  });
+ }
+ /* Erste Seite des PDFs, 900 Punkte breit */
+ function fuThumbPdf(buf) {
+  return pdfLib().then(function(L) {
+   return L.lib.getDocument({
+    data: new Uint8Array(buf),
+    standardFontDataUrl: L.base + "standard_fonts/",
+    wasmUrl: L.base + "wasm/",
+    isEvalSupported: false,
+    enableXfa: false
+   }).promise;
+  }).then(function(doc) {
+   var n = doc.numPages, title = "";
+   var frei = function() {
+    try {
+     (doc.loadingTask || doc).destroy();
+    } catch (e) {}
+   };
+   return doc.getMetadata().then(function(m) {
+    title = String(m && m.info && m.info.Title || "").trim();
+   }, function() {}).then(function() {
+    return doc.getPage(1);
+   }).then(function(pg) {
+    var v0 = pg.getViewport({
+     scale: 1
+    }), vp = pg.getViewport({
+     scale: Math.min(900 / v0.width, 1500 / v0.height)
+    }), cv = fuCanvas(vp.width, vp.height), g = cv.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, cv.width, cv.height);
+    return pg.render({
+     canvasContext: g,
+     viewport: vp
+    }).promise.then(function() {
+     return fuJpeg(cv, .85);
+    }).then(function(b) {
+     return {
+      blob: b,
+      n: n,
+      title: title
+     };
+    });
+   }).then(function(r) {
+    frei();
+    return r;
+   }, function(e) {
+    frei();
+    throw e;
+   });
+  });
+ }
+ function fuThumbImg(blob) {
+  return new Promise(function(ok, no) {
+   var u = URL.createObjectURL(blob), im = new Image;
+   im.onload = function() {
+    var sc = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), cv = fuCanvas(Math.max(1, im.naturalWidth * sc), Math.max(1, im.naturalHeight * sc)), g = cv.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(im, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(u);
+    fuJpeg(cv, .85).then(function(b) {
+     ok({
+      blob: b
+     });
+    }, no);
+   };
+   im.onerror = function() {
+    URL.revokeObjectURL(u);
+    no(new Error("bild"));
+   };
+   im.src = u;
+  });
+ }
+ /* Link ohne Bild, Text oder andere Datei: ein kleiner Zettel mit Überschrift */
+ function fuThumbZettel(it) {
+  var txt = !fuAtts(it).length && !it.fund.url, W = 640, H = 820, cv = fuCanvas(W, H), g = cv.getContext("2d"), m = 48, yy = 0;
+  var top = fuAtts(it).length ? extOf(fuAtts(it)[0]).toUpperCase() : it.fund.url ? fuHost(it.fund.url) : "Notiz";
+  var ff = document.fonts && document.fonts.load ? Promise.all([ document.fonts.load("600 44px Lora"), document.fonts.load("400 30px Lora") ]).catch(function() {}) : Promise.resolve();
+  return Promise.race([ ff, new Promise(function(ok) {
+   setTimeout(ok, 2500);
+  }) ]).then(function() {
+   g.fillStyle = txt ? "#FBF3E2" : "#FAF1E6";
+   g.fillRect(0, 0, W, H);
+   g.fillStyle = "#D0612D";
+   g.fillRect(0, 0, W, 12);
+   g.textBaseline = "alphabetic";
+   var wrap = function(s, font, x, y, lh, max, yEnd) {
+    g.font = font;
+    var ln = "", n = 0, ws = String(s).replace(/\s+/g, " ").trim().split(" ");
+    for (var i = 0; i < ws.length; i++) {
+     var t = ln ? ln + " " + ws[i] : ws[i];
+     if (g.measureText(t).width > W - 2 * m && ln) {
+      if (n + 1 >= max || y + lh > yEnd) {
+       g.fillText(ln.replace(/[\s,;:–-]+$/, "") + " …", x, y);
+       return y + lh;
+      }
+      g.fillText(ln, x, y);
+      y += lh;
+      n++;
+      ln = ws[i];
+     } else ln = t;
+    }
+    if (ln) {
+     g.fillText(ln, x, y, W - 2 * m);
+     y += lh;
+    }
+    return y;
+   };
+   g.fillStyle = "#9A6A4A";
+   g.font = "600 26px Lora, Georgia, serif";
+   g.fillText(top, m, 78, W - 2 * m);
+   g.fillStyle = "#2B3A67";
+   var body = txt ? String(it.note || "") : String(it.fund.text || "");
+   if (txt) yy = wrap(body || fuName(it), "400 34px Lora, Georgia, serif", m, 140, 48, 14, H - 40); else {
+    var y = yy = wrap(fuName(it), "600 44px Lora, Georgia, serif", m, 146, 56, 6, H - 40);
+    g.fillStyle = "rgba(43, 58, 103, 0.75)";
+    if (body && y < H - 60) yy = wrap(body, "400 27px Lora, Georgia, serif", m, y + 8, 38, 9, H - 90);
+   }
+   /* Unten so viel Platz lassen, dass das Schild nichts verdeckt; nicht flacher als quer 4:3 */
+   var h2 = Math.min(H, Math.max(480, yy + 34)), c2 = fuCanvas(W, h2);
+   c2.getContext("2d").drawImage(cv, 0, 0);
+   return fuJpeg(c2, .88);
+  }).then(function(b) {
+   return {
+    blob: b
+   };
+  });
+ }
+ function fuUp(blob, name, type) {
+  var f = blob;
+  try {
+   f = new File([ blob ], name, {
+    type: type || blob.type
+   });
+  } catch (e) {}
+  return S.assets.upload(f, type ? {
+   type: type
+  } : undefined);
+ }
+ /* Fehlt einem Fundstück die Vorschau (aus dem Teilen-Menü), hier nachholen und speichern. HEIC-Fotos werden dabei zu JPEG. */
+ function fuEnsure(it) {
+  if (it.fund.t) return Promise.resolve(it.fund.t);
+  if (FU.run[it.id]) return FU.run[it.id];
+  var a = fuAtts(it)[0], upd = {
+   fund: {}
+  };
+  var load = function() {
+   return blobGet(a.id).then(function(r) {
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.blob();
+   });
+  };
+  var mk = a && isPdf(a) ? load().then(function(b) {
+   return b.arrayBuffer();
+  }).then(fuThumbPdf) : a && isImg(a) ? load().then(function(b) {
+   if (/^image\/(png|jpeg|gif|webp)$/i.test(a.type || "") && !(b.size > 25e5)) return fuThumbImg(b);
+   return inkPrepImage(b).then(function(r) {
+    URL.revokeObjectURL(r.url);
+    return fuUp(r.blob, "Bild", r.blob.type).then(function(u) {
+     upd.attachments = fuAtts(fuGet(it.id) || it).map(function(x) {
+      return x && x.id === a.id ? Object.assign({}, x, {
+       id: u.id,
+       name: String(x.name || "Bild").replace(/\.[a-z0-9]{2,5}$/i, "") + (/png/.test(r.blob.type) ? ".png" : ".jpg"),
+       type: r.blob.type,
+       size: r.blob.size
+      }) : x;
+     });
+     return fuThumbImg(r.blob);
+    });
+   });
+  }) : fuThumbZettel(it);
+  FU.run[it.id] = mk.catch(function(e) {
+   if (!a) throw e;
+   try {
+    console.warn("Fundstück-Vorschau", e);
+   } catch (x) {}
+   return fuThumbZettel(it);
+  }).then(function(r) {
+   return fuUp(r.blob, "Vorschau.jpg", "image/jpeg").then(function(u) {
+    upd.fund.t = u.id;
+    if (r.n) upd.fund.n = r.n;
+    if (it.fund.namenlos) {
+     upd.fund.namenlos = null;
+     if (r.title && !/^(untitled|unbenannt|dokument\d*|microsoft word)/i.test(r.title)) upd.title = r.title.slice(0, 160);
+    }
+    return S.db.doc("items/" + it.id).update(upd).then(function() {
+     return u.id;
+    });
+   });
+  });
+  FU.run[it.id].then(function() {
+   delete FU.run[it.id];
+  }, function() {
+   delete FU.run[it.id];
+  });
+  return FU.run[it.id];
+ }
+ function fuHeal() {
+  clearTimeout(FU.t);
+  FU.t = setTimeout(function() {
+   if (FU.busy || !S.assets || !S.db || document.hidden) return;
+   if (INK || typeof pkInking === "function" && pkInking()) {
+    fuHeal();
+    return;
+   }
+   var it = fuAll().filter(function(x) {
+    return !x.fund.t && (FU.tries[x.id] || 0) < 2;
+   })[0];
+   if (!it) return;
+   FU.busy = true;
+   FU.tries[it.id] = (FU.tries[it.id] || 0) + 1;
+   fuEnsure(it).catch(function() {}).then(function() {
+    FU.busy = false;
+    fuHeal();
+   });
+  }, 1200);
+ }
+ /* ---------- Anlegen im Planer ---------- */
+ function fuRoot() {
+  if (S.items.get(FU_ROOT)) return Promise.resolve();
+  var now = isoNow();
+  return S.db.doc("items/" + FU_ROOT).set({
+   kind: "notiz",
+   title: "Fundstücke",
+   emoji: "🧲",
+   date: null,
+   start: null,
+   end: null,
+   est: null,
+   until: null,
+   tags: [ "Me" ],
+   note: "",
+   parent: null,
+   order: nextOrderIn(null),
+   done: false,
+   attachments: [],
+   createdAt: now,
+   updatedAt: now,
+   source: "planer"
+  });
+ }
+ function fuNew(o) {
+  var now = isoNow(), id = "fund-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  return fuRoot().then(function() {
+   return S.db.doc("items/" + id).set(Object.assign({
+    kind: "notiz",
+    title: "",
+    emoji: "",
+    date: null,
+    start: null,
+    end: null,
+    est: null,
+    until: null,
+    tags: [],
+    note: "",
+    parent: FU_ROOT,
+    order: Math.floor(Date.now() / 1e3),
+    done: false,
+    attachments: [],
+    createdAt: now,
+    updatedAt: now,
+    source: "planer"
+   }, o, {
+    fund: Object.assign({
+     v: 1,
+     at: now
+    }, o.fund || {})
+   }));
+  }).then(function() {
+   return fuDa(function() {
+    return !!fuGet(id);
+   });
+  }).then(function() {
+   return id;
+  });
+ }
+ /* Gespeichertes kommt erst kurz danach in S.items an – darauf warten (höchstens 3 s) */
+ function fuDa(ok) {
+  return new Promise(function(done) {
+   var n = 0;
+   (function go() {
+    if (ok() || ++n > 60) done(); else setTimeout(go, 50);
+   })();
+  });
+ }
+ function fuTitle(name) {
+  var s = String(name || "").replace(/\.[a-z0-9]{1,5}$/i, "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
+  return /^(dokument|document|unbenannt|untitled|datei|file|blob|image|img[ _-]?\d*|bild|foto|photo|pdf|webseite|[0-9a-f-]{16,}|\d+)$/i.test(s) ? "" : s;
+ }
+ function fuUpFile(f) {
+  var pdf = isPdf({
+   type: f.type,
+   name: f.name
+  }), img = /^image\//.test(f.type || "");
+  if (img) return inkPrepImage(f).then(function(r) {
+   URL.revokeObjectURL(r.url);
+   var nm = String(f.name || "Bild").replace(/\.[a-z0-9]{2,5}$/i, "") + (/png/.test(r.blob.type) ? ".png" : ".jpg");
+   return fuUp(r.blob, nm, r.blob.type).then(function(u) {
+    return {
+     id: u.id,
+     name: nm,
+     type: r.blob.type,
+     size: r.blob.size
+    };
+   });
+  });
+  var ty = textType(f) || (pdf ? "application/pdf" : f.type || "application/octet-stream"), n2 = f.name || (pdf ? "Dokument.pdf" : "Datei");
+  return fuUp(f, n2, ty).then(function(u) {
+   return {
+    id: u.id,
+    name: n2,
+    type: ty,
+    size: f.size
+   };
+  });
+ }
+ /* Dateien → je Datei ein Fundstück (oder alle an ein vorhandenes, wenn into gesetzt ist). Liefert die IDs. */
+ function fuAddFiles(files, into) {
+  files = Array.prototype.slice.call(files || []).filter(Boolean);
+  if (!files.length) return Promise.resolve([]);
+  if (!S.assets || !S.db) {
+   toast("Dateien gehen gerade nicht. Lade die Seite neu.");
+   return Promise.resolve([]);
+  }
+  var ids = [], chain = Promise.resolve();
+  toast(files.length > 1 ? files.length + " Dateien werden geladen …" : "Wird geladen …");
+  files.forEach(function(f) {
+   chain = chain.then(function() {
+    return fuUpFile(f);
+   }).then(function(a) {
+    var old = into && fuGet(into);
+    if (old) return S.db.doc("items/" + into).update({
+     attachments: fuAtts(old).concat([ a ]),
+     updatedAt: isoNow()
+    }).then(function() {
+     return fuDa(function() {
+      return fuAtts(fuGet(into)).some(function(x) {
+       return x && x.id === a.id;
+      });
+     });
+    }).then(function() {
+     ids.push(into);
+    });
+    var t = fuTitle(a.name);
+    return fuNew({
+     title: t || (isPdf(a) ? "PDF" : isImg(a) ? "Bild vom " + shortDate(today()) : a.name),
+     attachments: [ a ],
+     fund: !t && isPdf(a) ? {
+      namenlos: true
+     } : {}
+    }).then(function(id) {
+     ids.push(id);
+    });
+   });
+  });
+  return chain.then(function() {
+   $("#toast").hidden = true;
+   return ids;
+  }).catch(function(e) {
+   toast(e && e.code ? errText(e) : "Die Datei ließ sich nicht laden. Versuch es nochmal.");
+   return ids;
+  });
+ }
+ function fuAddText(s) {
+  s = String(s || "").trim();
+  if (!s) return Promise.resolve(null);
+  var u = /https?:\/\/[^\s<>"']+/i.exec(s), rest = u ? s.replace(u[0], "").replace(/\s+/g, " ").trim() : s;
+  var p = u && rest.length <= 200 ? fuNew({
+   title: rest || fuHost(u[0]),
+   fund: {
+    url: u[0]
+   }
+  }) : fuNew({
+   title: s.split("\n")[0].slice(0, 80),
+   note: s,
+   fund: {
+    nurText: true
+   }
+  });
+  return p.catch(function(e) {
+   toast(errText(e));
+   return null;
+  });
+ }
+ /* Zwischenablage mit allem: Bild, PDF, Link, Text. onText darf false liefern (= hier nicht brauchbar) */
+ function clipAny(onFiles, onText, title) {
+  var pad = function(msg) {
+   pastePad(null, msg || null, {
+    title: title || "Einsetzen",
+    files: onFiles,
+    text: onText
+   });
+  };
+  if (!(navigator.clipboard && navigator.clipboard.read)) return pad();
+  navigator.clipboard.read().then(function(items) {
+   var im = null, ty = null, tx = null, tt = null;
+   items.forEach(function(it) {
+    it.types.forEach(function(t) {
+     if (!im && /^image\//.test(t)) {
+      im = it;
+      ty = t;
+     }
+     if (t === "text/uri-list" || t === "text/plain" && tt !== "text/uri-list") {
+      tx = it;
+      tt = t;
+     }
+    });
+   });
+   if (im) return im.getType(ty).then(function(b) {
+    onFiles([ b ]);
+   });
+   if (!tx) return pad();
+   return tx.getType(tt).then(function(b) {
+    return b.text();
+   }).then(function(s) {
+    if (!s.trim() || onText(s) === false) pad();
+   });
+  }).catch(function() {
+   pad();
+  });
+ }
+ /* ---------- Auf der Seite ---------- */
+ function fuAt(p) {
+  var a = pkImgs() || [];
+  for (var q = a.length - 1; q >= 0; q--) {
+   var im = a[q], l = im.f && fuGet(im.f) ? inkImgLocal(im, p) : null;
+   if (l && l[0] >= im.x && l[0] <= im.x + im.w && l[1] >= im.y && l[1] <= im.y + im.h) return im;
+  }
+  return null;
+ }
+ function fuStick(id) {
+  var it = fuGet(id);
+  if (!it) return;
+  if (!pkShown()) {
+   toast("Öffne im Papierbuch die Seite, auf die es soll, und kleb es dort auf.");
+   return;
+  }
+  var key = PK.key;
+  if (!it.fund.t) toast("Macht die Vorschau …");
+  fuEnsure(it).then(function(t) {
+   return inkImgLoad(t).then(function() {
+    var e = INK_IMG[t];
+    if (!e || !e.ok || !e.el.naturalWidth) {
+     delete INK_IMG[t];
+     throw new Error("bild");
+    }
+    if (PK.key !== key || !pkShown()) return;
+    var a = e.el.naturalHeight / e.el.naturalWidth, hf = function(w) {
+     return a >= 1 ? (w * .93) * a + .07 * w : w * a / (1 + .07 * a - .07);
+    }, w = pkImgBase() * (a >= 1 ? .34 : .46), h = hf(w), mh = window.innerHeight / PK.k * .44;
+    if (h > mh) {
+     w *= mh / h;
+     h = hf(w);
+    }
+    var im = pkImgPut(t, w, h);
+    im.f = id;
+    im.fr = 1;
+    pkImgAdd(im);
+   });
+  }).catch(function() {
+   toast("Die Vorschau ließ sich nicht laden. Versuch es nochmal.");
+  });
+ }
+ /* Datei an ein Bild hängen, das schon auf der Seite ist */
+ function fuHang() {
+  var im = pkImgSel(), key = PK.key;
+  if (!im) return;
+  fuList("hang", function(id) {
+   var a = pkImgs();
+   if (PK.key !== key || !a || a.indexOf(im) < 0) return;
+   var b = inkImgsClone([ im ])[0];
+   im.f = id;
+   PK.undo.push({
+    a: "img1",
+    im: im,
+    b: b,
+    f: inkImgsClone([ im ])[0]
+   });
+   PK.redo = [];
+   PK.isel = a.indexOf(im);
+   pkDirty();
+   pkDraw();
+   pkIbarSync();
+  });
+ }
+ function fuLos(im) {
+  var b = inkImgsClone([ im ])[0];
+  delete im.f;
+  delete im.fr;
+  PK.undo.push({
+   a: "img1",
+   im: im,
+   b: b,
+   f: inkImgsClone([ im ])[0]
+  });
+  PK.redo = [];
+  pkDirty();
+  pkDraw();
+  pkIbarSync();
+ }
+ /* Beim Speichern einer Seite merken, welche Fundstücke dort kleben (fund.on) */
+ function fuPages(key, imgs) {
+  if (!S.db || !S.items) return;
+  var on = {};
+  (imgs || []).forEach(function(im) {
+   if (im.f) on[im.f] = true;
+  });
+  fuAll().forEach(function(it) {
+   var has = !!(it.fund.on && it.fund.on[key]);
+   if (has === !!on[it.id]) return;
+   var u = {};
+   u[key] = has ? null : isoNow();
+   S.db.doc("items/" + it.id).update({
+    fund: {
+     on: u
+    }
+   }).catch(function() {});
+  });
+ }
+ function fuWo(key) {
+  var k = key.charAt(0), a = key.slice(2);
+  if (k === "d") return "Tagesseite " + shortDate(a);
+  if (k === "j") return "Journal " + shortDate(a.slice(0, 10));
+  if (k === "w") return "Woche ab " + shortDate(a);
+  if (k === "m") return MON[+a.slice(5, 7) - 1] + " " + a.slice(0, 4);
+  return "Jahr " + a.slice(0, 4);
+ }
+ function fuGeh(key) {
+  var k = key.charAt(0), a = key.slice(2);
+  if (!pkOn()) {
+   setView("day", a.slice(0, 10));
+   return;
+  }
+  if (k === "d" || k === "j") hnJump(key, null); else pkGo(k === "w" ? {
+   week: a
+  } : k === "m" ? {
+   month: a + "-01"
+  } : {
+   year: a.slice(0, 4) + "-01-01"
+  });
+ }
+ /* ---------- Öffnen ---------- */
+ function fuOpenAtt(it, a) {
+  if (isPdf(a)) {
+   if (!S.assets) {
+    toast("PDFs lassen sich gerade nicht öffnen. Lade die Seite neu.");
+    return;
+   }
+   openPdfInk(a, function(na, changed) {
+    pdfStore(it.id, na, !changed).then(function() {
+     if (changed) toast(pdfMarked(na) ? "Markierungen gespeichert." : "Markierungen entfernt.");
+    }, function(e) {
+     if (changed) toast(errText(e));
+    });
+   });
+   return;
+  }
+  if (isImg(a) || isText(a)) {
+   showAtt(a);
+   return;
+  }
+  window.open(blobUrl(a.id), "_blank", "noopener");
+ }
+ function fuOpen(id, im) {
+  var it = fuGet(id);
+  if (!it) return;
+  var a = fuAtts(it);
+  if (a.length === 1 && !it.fund.url) fuOpenAtt(it, a[0]); else if (!a.length && it.fund.url) window.open(it.fund.url, "_blank", "noopener"); else fuDialog(id, im);
+ }
+ /* Was hängt zusammen: [[Titel]] in der eigenen Notiz und Notizen, die auf dieses Fundstück verweisen */
+ function fuLinks(it) {
+  var out = [], add = function(x) {
+   if (x && x.id !== it.id && out.indexOf(x) < 0) out.push(x);
+  }, me = fuName(it).toLowerCase();
+  String(it.note || "").replace(/\[\[([^\]]+)\]\]/g, function(m, t) {
+   add(findNote(t));
+   return m;
+  });
+  S.items.forEach(function(x) {
+   if (x.kind === "notiz" && String(x.note || "").toLowerCase().indexOf("[[" + me + "]]") >= 0) add(x);
+  });
+  return out;
+ }
+ function fuBg(label) {
+  var old = $("#ppTime");
+  if (old) old.remove();
+  var bg = el("div", "pp-time-bg");
+  bg.id = "ppTime";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-label", label);
+  return bg;
+ }
+ function fuBtn(cls, text, fn) {
+  var x = el("button", cls, text);
+  x.type = "button";
+  x.addEventListener("click", fn);
+  return x;
+ }
+ function fuFile(cb) {
+  var fi = $("#fuFile");
+  if (!fi) {
+   fi = document.createElement("input");
+   fi.type = "file";
+   fi.multiple = true;
+   fi.id = "fuFile";
+   fi.hidden = true;
+   document.body.append(fi);
+  }
+  fi.onchange = function() {
+   var f = Array.prototype.slice.call(fi.files || []);
+   fi.value = "";
+   if (f.length) cb(f);
+  };
+  fi.click();
+ }
+ /* Fenster eines Fundstücks: Vorschau, Name, Notiz dazu, Dateien, wo es klebt, was dazugehört */
+ function fuDialog(id, im) {
+  var it = fuGet(id);
+  if (!it) return;
+  var bg = fuBg("Fundstück"), box = el("div", "pp-time fu-dlg is-long"), ti = el("input", "fu-ti"), nt = el("textarea", "fu-nt");
+  var commit = function() {
+   var c = fuGet(id), u = {}, t = ti.value.trim(), n = nt.value.replace(/\s+$/, "");
+   if (!c || !S.db) return;
+   if (t && t !== String(it.title || "")) u.title = t;
+   if (n !== String(it.note || "").replace(/\s+$/, "")) u.note = n;
+   if (!Object.keys(u).length) return;
+   u.updatedAt = isoNow();
+   S.db.doc("items/" + id).update(u).catch(function(e) {
+    toast(errText(e));
+   });
+  };
+  var close = function() {
+   commit();
+   bg.remove();
+  };
+  if (it.fund.t) {
+   var pv = el("button", "fu-pv"), pi = el("img");
+   pv.type = "button";
+   pv.setAttribute("aria-label", "Öffnen");
+   pi.alt = "";
+   pi.src = blobUrl(it.fund.t);
+   pv.append(pi);
+   pv.addEventListener("click", function() {
+    var a = fuAtts(it);
+    if (!a.length && !it.fund.url) return;
+    close();
+    if (a.length) fuOpenAtt(it, a[0]); else window.open(it.fund.url, "_blank", "noopener");
+   });
+   box.append(pv);
+  }
+  ti.value = String(it.title || "");
+  ti.placeholder = "Name";
+  ti.setAttribute("aria-label", "Name des Fundstücks");
+  nt.value = String(it.note || "");
+  nt.placeholder = "Was findest du daran interessant? (kann leer bleiben)";
+  nt.setAttribute("aria-label", "Notiz dazu");
+  box.append(ti, nt);
+  var chips = function(lab, list) {
+   if (!list.length) return;
+   var r = el("div", "fu-chips");
+   r.append(el("span", null, lab));
+   list.forEach(function(x) {
+    r.append(fuBtn("fu-chip", x[0], function() {
+     close();
+     x[1]();
+    }));
+   });
+   box.append(r);
+  };
+  var att = fuAtts(it), fl = att.map(function(a) {
+   return [ (isPdf(a) ? "PDF · " : isImg(a) ? "Bild · " : "") + shorten(String(a.name || "Datei").replace(/\.pdf$/i, ""), 34), function() {
+    fuOpenAtt(it, a);
+   } ];
+  });
+  if (it.fund.url) fl.push([ "Link · " + fuHost(it.fund.url), function() {
+   window.open(it.fund.url, "_blank", "noopener");
+  } ]);
+  chips("Öffnen", fl);
+  chips("Gehört zu", fuLinks(it).map(function(x) {
+   return [ shorten(noteHead(x), 34), function() {
+    if (x.fund) fuDialog(x.id); else openNote(x.id);
+   } ];
+  }));
+  chips("Klebt auf", Object.keys(it.fund.on || {}).filter(function(k) {
+   return it.fund.on[k] && !(pkShown() && k === PK.key);
+  }).sort().reverse().slice(0, 6).map(function(k) {
+   return [ fuWo(k), function() {
+    fuGeh(k);
+   } ];
+  }));
+  var r1 = el("div", "pp-time-b fu-b");
+  if (im && pkShown()) {
+   r1.append(fuBtn("btn", "Verschieben", function() {
+    var a = pkImgs() || [], i = a.indexOf(im);
+    close();
+    if (i < 0) return;
+    if (!PK.writing) pkWrite(true);
+    PK.lsel = null;
+    pkLbarSync();
+    PK.tool = "img";
+    PK.isel = i;
+    pkDraw();
+    pkIbarSync();
+    pkFabSync();
+    pkToolsRender();
+   }));
+   if (!im.fr) r1.append(fuBtn("btn", "Vom Bild lösen", function() {
+    close();
+    fuLos(im);
+   }));
+  } else if (pkShown()) r1.append(fuBtn("btn", "Aufkleben", function() {
+   close();
+   fuStick(id);
+  }));
+  r1.append(fuBtn("btn", "+ Datei", function() {
+   fuFile(function(f) {
+    commit();
+    fuAddFiles(f, id).then(function() {
+     if (bg.isConnected) fuDialog(id, im);
+    });
+   });
+  }), fuBtn("btn", "Als Notiz", function() {
+   close();
+   openNote(id);
+  }));
+  box.append(r1);
+  var r2 = el("div", "pp-time-b"), dl = fuBtn("btn danger fu-del", "Löschen", function() {
+   if (!dl.dataset.armed) {
+    dl.dataset.armed = "1";
+    dl.textContent = "Wirklich löschen?";
+    return;
+   }
+   bg.remove();
+   delItem(id).then(function() {
+    toast("Gelöscht. Aufgeklebte Bilder bleiben auf ihrer Seite stehen.");
+    if (pkShown()) pkDraw();
+   }, function(e) {
+    toast(errText(e));
+   });
+  });
+  r2.append(dl, fuBtn("btn primary", "Fertig", close));
+  box.append(r2);
+  bg.append(box);
+  ppBgClose(bg, close);
+  document.body.append(bg);
+ }
+ /* Sammlung. mode: "stick" = Antippen klebt auf die Seite, "hang" = Antippen hängt es an ein Bild (onPick), sonst Fenster öffnen */
+ function fuList(mode, onPick) {
+  var bg = fuBg("Fundstücke"), box = el("div", "pp-time fu-list"), q = "";
+  var close = function() {
+   bg.remove();
+   if (FU.list === draw) FU.list = null;
+  };
+  var pick = function(id) {
+   if (mode === "stick") {
+    close();
+    fuStick(id);
+   } else if (mode === "hang") {
+    close();
+    onPick(id);
+   } else {
+    close();
+    fuDialog(id);
+   }
+  };
+  var added = function(ids) {
+   ids = (ids || []).filter(Boolean);
+   if (!ids.length) return;
+   if (mode && ids.length === 1) pick(ids[0]); else draw();
+  };
+  var hd = el("div", "fu-hd");
+  hd.append(el("p", "pp-time-t", mode === "stick" ? "🧲 Welches Fundstück aufkleben?" : mode === "hang" ? "🧲 Was soll am Bild hängen?" : "🧲 Fundstücke"), fuBtn("btn", "Schließen", close));
+  var bar = el("div", "fu-bar"), se = el("input", "fu-se"), grid = el("div", "fu-grid");
+  se.type = "search";
+  se.placeholder = "Suchen";
+  se.setAttribute("aria-label", "Fundstücke durchsuchen");
+  se.addEventListener("input", function() {
+   q = se.value.trim().toLowerCase();
+   draw();
+  });
+  bar.append(fuBtn("btn primary", "+ Datei", function() {
+   fuFile(function(f) {
+    fuAddFiles(f).then(added);
+   });
+  }), fuBtn("btn", "Einsetzen", function() {
+   clipAny(function(f) {
+    fuAddFiles(f).then(added);
+   }, function(s) {
+    fuAddText(s).then(function(id) {
+     added([ id ]);
+    });
+   }, "Fundstück einsetzen");
+  }), se);
+  var draw = function() {
+   if (!bg.isConnected && grid.childNodes.length) return;
+   var all = fuAll(), rows = all.filter(function(it) {
+    return !q || [ it.title, it.note, it.fund.text, it.fund.url, (it.tags || []).join(" ") ].join(" ").toLowerCase().indexOf(q) >= 0;
+   });
+   se.hidden = all.length < 7 && !q;
+   grid.replaceChildren();
+   if (!all.length) grid.append(el("p", "ink-task-hint fu-leer", "Noch nichts gesammelt. Nimm „+ Datei“ oder „Einsetzen“ – oder schick etwas aus dem Teilen-Menü mit „An Planer“ hierher.")); else if (!rows.length) grid.append(el("p", "ink-task-hint fu-leer", "Dazu ist nichts dabei."));
+   rows.slice(0, 200).forEach(function(it) {
+    var b = el("button", "fu-tile"), ic = el("span", "fu-im"), bd = fuBadge(it), on = Object.keys(it.fund.on || {}).filter(function(k) {
+     return it.fund.on[k];
+    }).length;
+    b.type = "button";
+    if (it.fund.t) {
+     var im = el("img");
+     im.alt = "";
+     im.loading = "lazy";
+     im.decoding = "async";
+     im.addEventListener("load", function() {
+      if (im.naturalWidth > im.naturalHeight * .82) ic.classList.add("quer");
+     });
+     im.src = blobUrl(it.fund.t);
+     ic.append(im);
+    } else ic.append(el("i", null, "…"));
+    if (bd) ic.append(el("em", null, bd));
+    b.append(ic, el("b", null, fuName(it)), el("small", null, shortDate(ymd(new Date(it.createdAt || Date.now()))) + (on ? " · klebt" : "")));
+    b.addEventListener("click", function() {
+     pick(it.id);
+    });
+    grid.append(b);
+   });
+  };
+  FU.list = draw;
+  box.append(hd, bar, grid);
+  bg.append(box);
+  ppBgClose(bg, close);
+  document.body.append(bg);
+  draw();
  }
  function pkSticker(it) {
   var a = (it.h || 1) / (it.w || 1), w = pkImgBase() * .32, h = w * a, mh = window.innerHeight / PK.k * .4;
@@ -27794,7 +28836,12 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   if (!PK.ibar) return;
   var on = PK.tool === "img" && PK.writing && pkShown();
   PK.ibar.hidden = !on;
-  if (on) PK.ibar.querySelector(".danger").disabled = !pkImgSel();
+  if (!on) return;
+  var im = pkImgSel();
+  PK.ibar.querySelector(".danger").disabled = !im;
+  PK.ibFu.hidden = !im;
+  PK.ibFu.textContent = im && im.f && fuGet(im.f) ? "Öffnen" : "Datei anhängen";
+  PK.ibar.firstChild.textContent = im && im.f && fuGet(im.f) ? "Ziehen = verschieben · Ecken = Größe · nach „Fertig“ öffnet Antippen das Fundstück" : "Ziehen = verschieben · Ecken = Größe · Kreis = drehen";
  }
  /* Griff oder Bild unter dem Stift/Finger: Ziehen beginnen */
  function pkImgGrab(p) {
@@ -27848,7 +28895,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   pkIbarSync();
  }
  function pkImgSet(im, o) {
-  [ "x", "y", "w", "h", "c", "r" ].forEach(function(k) {
+  [ "x", "y", "w", "h", "c", "r", "f", "fr" ].forEach(function(k) {
    if (o[k] != null) im[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; else delete im[k];
   });
  }
@@ -28300,10 +29347,17 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   document.body.append(PK.cbar);
   PK.ibar = el("div", "pk-lbar pk-ibar");
   var ibDel = el("button", "pk-lb danger", "Entfernen"), ibOff = el("button", "pk-lb", "Fertig");
-  ibDel.type = ibOff.type = "button";
+  var ibFu = el("button", "pk-lb", "Datei anhängen");
+  ibDel.type = ibOff.type = ibFu.type = "button";
+  ibFu.addEventListener("click", function() {
+   var im = pkImgSel();
+   if (!im) return;
+   if (im.f && fuGet(im.f)) fuOpen(im.f, im); else fuHang();
+  });
+  PK.ibFu = ibFu;
   ibDel.addEventListener("click", pkImgRemove);
   ibOff.addEventListener("click", pkImgDone);
-  PK.ibar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Ecken = Größe · Kreis = drehen"), ibDel, ibOff);
+  PK.ibar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Ecken = Größe · Kreis = drehen"), ibFu, ibDel, ibOff);
   PK.ibar.hidden = true;
   document.body.append(PK.ibar);
   PK.tools.hidden = true;
@@ -28408,11 +29462,13 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   });
   /* Mit Tastatur (⌘V) direkt ins Buch einsetzen (20.12.2026, zusammen mit dem Feld zum Einsetzen) */
   document.addEventListener("paste", function(e) {
-   if (!pkShown() || $("#pastePad") || !$("#scrim").hidden || e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+   if (!pkShown() || INK || $("#pastePad") || !$("#scrim").hidden || e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
    var its = e.clipboardData && e.clipboardData.items || [];
-   for (var i = 0; i < its.length; i++) if (its[i].kind === "file" && /^image\//.test(its[i].type || "")) {
+   for (var i = 0; i < its.length; i++) if (its[i].kind === "file") {
     e.preventDefault();
-    pkImgFile(its[i].getAsFile());
+    if (/^image\//.test(its[i].type || "")) pkImgFile(its[i].getAsFile()); else fuAddFiles([ its[i].getAsFile() ]).then(function(ids) {
+     if (ids.length) fuStick(ids[0]);
+    });
     return;
    }
   });
@@ -28748,6 +29804,16 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   /* Tagesseite: lange drücken auf Aufgabe oder Habit = Uhrzeit, anderer Tag oder vom Papier nehmen (wie bisher) */
   var longTap = function(tp) {
    clearTimeout(tp.lp);
+   var fu = fuAt(tp.p);
+   if (fu) {
+    /* Lange drücken auf ein Fundstück = sein Fenster (Name, Notiz, Dateien, verschieben) */
+    tp.lp = setTimeout(function() {
+     if (PK.tap !== tp && PK.scroll !== tp || tp.moved) return;
+     tp.done = true;
+     fuDialog(fu.f, fu);
+    }, 550);
+    return;
+   }
    if (PK.key.charAt(0) !== "d") return;
    tp.lp = setTimeout(function() {
     if (PK.tap !== tp && PK.scroll !== tp) return;
@@ -29012,6 +30078,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    if (kd.t === "p" && e.pointerType === "pen" && INK_PRS) PK.cur.w = [ inkPrs(e) ];
    PK.prsLo = PK.prsHi = e.pointerType === "pen" ? e.pressure : null;
    PK.curT0 = Date.now();
+   PK.curGap = PK.curT0 - (PK.lastInk || 0);
    if (PK.key.charAt(0) === "j") {
     var tk = PK.tmKeep;
     PK.tmKeep = null;
@@ -29255,7 +30322,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     PK.lasso = null;
     var ln = poly.length < 8 && PK.key.charAt(0) === "d" ? ppHitAt(poly, PK.hits) : null;
     pkLassoEnd(poly);
-    if (ln && ln.tnote) pkGo(ln);
+    var lf = poly.length < 8 && !PK.lsel ? fuAt(poly) : null;
+    if (lf) fuOpen(lf.f, lf); else if (ln && ln.tnote) pkGo(ln);
     pkFabSync();
     pkToolsRender();
     return;
@@ -29291,6 +30359,14 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     if (PK.prsLo != null) inkPrsNote(PK.prsLo, PK.prsHi);
     for (var q = 2; q + 1 < sp0.length; q += 2) ext = Math.max(ext, Math.abs(sp0[q] - sp0[0]), Math.abs(sp0[q + 1] - sp0[1]));
     var th = /^[dj]/.test(PK.key) && Date.now() - (PK.curT0 || 0) < 400 && ext < 3 ? ppHitAt([ sp0[0], sp0[1] ], PK.hits) : null;
+    /* Kurzer Stift-Tipp auf ein Fundstück = öffnen; direkt nach dem Schreiben (i-Punkt) bleibt es ein Punkt */
+    var tf = Date.now() - (PK.curT0 || 0) < 400 && ext < 3 && PK.curGap > 1500 ? fuAt([ sp0[0], sp0[1] ]) : null;
+    if (tf) {
+     pkDraw();
+     fuOpen(tf.f, tf);
+     if (PK.later) renderPk(); else pkFabSync();
+     return;
+    }
     if (th && th.bm) {
      /* Kurzer Stift-Tipp aufs Lesezeichen = Lesezeichen (kein Punkt) */
      pkDraw();
@@ -29918,9 +30994,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   b.type = "button";
   b.setAttribute("aria-label", "PDF ansehen und markieren: " + (a.name || "PDF") + (n ? ", " + pdfPagesText(n) + " markiert" : ""));
   var ic = el("span", "npdf-ic");
-  if (n) {
+  var fth = !n && it.fund && it.fund.t && fuAtts(it)[0] === a ? it.fund.t : null;
+  if (n || fth) {
    var im = document.createElement("img");
-   im.src = blobUrl(a.mpng[0].id);
+   im.src = blobUrl(fth || a.mpng[0].id);
    im.alt = "";
    im.loading = "lazy";
    im.decoding = "async";
@@ -29995,6 +31072,13 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  $("#menuPkal").addEventListener("click", function() {
   closeMenu();
   pkToggle(!pkOn());
+ });
+ $("#menuFund").addEventListener("click", function() {
+  closeMenu();
+  fuList();
+ });
+ document.addEventListener("visibilitychange", function() {
+  if (!document.hidden) fuHeal();
  });
  $("#menuPkTools").addEventListener("click", function() {
   closeMenu();
@@ -30379,6 +31463,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   window.claude.use("assets").then(function(a) {
    S.assets = a || null;
    if (!$("#scrim").hidden) renderAtt();
+   fuHeal();
   }, function() {
    S.assets = null;
   });
@@ -30415,6 +31500,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    S.got.items = true;
    if (S.editing && !$("#scrim").hidden) talkHint();
    ready();
+   fuHeal();
+   if (FU.list) FU.list();
   }, fail);
   db.collection("series").onSnapshot(function(snap) {
    var m = new Map;
