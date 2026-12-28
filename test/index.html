@@ -18700,7 +18700,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    x.addEventListener("click", fn);
    b.append(x);
   };
-  if (INK.lsel) btn("Kopieren", inkLassoCopy);
+  if (INK.lsel) {
+   btn("Kopieren", inkLassoCopy);
+   btn("Ausschneiden", inkLassoCut);
+  }
   if (inkClipGet()) btn("Einfügen", inkClipPaste);
   if (INK.lsel) {
    btn("Als Aufgabe", inkTaskDialog);
@@ -18727,9 +18730,29 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   inkLasBar(true);
   inkMsg("Kopiert. „Einfügen“ setzt es hier oder auf einer anderen Seite ein – auch an einem anderen Tag.");
  }
+ function inkLassoCut() {
+  if (!INK || !INK.lsel) return;
+  inkLassoCopy();
+  var c = inkClipGet(), ok = false;
+  try {
+   ok = (JSON.parse(localStorage.getItem("planer.inkclip") || "null") || {}).at === c.at;
+  } catch (e) {}
+  if (!ok) {
+   inkMsg("Das ist zu viel zum Ausschneiden – es ist nur kopiert und bleibt hier stehen.");
+   return;
+  }
+  c.cut = true;
+  inkClipSet(c);
+  inkLassoDelete();
+  inkMsg("Ausgeschnitten. „Einfügen“ setzt es hier oder auf einer anderen Seite ein.");
+ }
  function inkClipPaste() {
   var c = inkClipGet();
   if (!INK || !c) return;
+  if (c.cut && !c.done) {
+   c.done = true;
+   inkClipSet(c);
+  }
   var has = function(dx, dy) {
    return c.s.some(function(s) {
     var n = s.p.length, x0 = r1(s.p[0] + dx), y0 = r1(s.p[1] + dy), yn = r1(s.p[n - 1] + dy);
@@ -18752,6 +18775,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   var sb = INK.strokes.slice(), ib = inkImgsClone(INK.imgs), n0 = INK.imgs.length;
   var ns = c.s.map(function(s) {
    var o = JSON.parse(JSON.stringify(s));
+   delete o.tm;
+   delete o.hn;
    for (var j = 0; j + 1 < o.p.length; j += 2) {
     o.p[j] = r1(o.p[j] + dx);
     o.p[j + 1] = r1(o.p[j + 1] + dy);
@@ -24386,9 +24411,13 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    if (c.imgs) c.imgs = c.imgs.filter(function(x) {
     return a.imgs.indexOf(x) < 0;
    });
+   pkClipHn(a.hn, "b");
+   pkClipDone(a.cut, false);
   } else {
    for (var j = a.list.length - 1; j >= 0; j--) st.splice(Math.min(a.list[j].i, st.length), 0, a.list[j].s);
    if (a.imgs && c.imgs) for (var q = a.imgs.length - 1; q >= 0; q--) c.imgs.splice(Math.min(a.imgs[q].i, c.imgs.length), 0, a.imgs[q].im);
+   /* Ausschneiden zurückgenommen: das Original steht wieder da, Einfügen macht nur noch eine Kopie */
+   pkClipDone(a.cut, true);
   }
   PK.redo.push(a);
   pkDirty();
@@ -24416,6 +24445,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }); else if (a.a === "add") st.push(a.s); else if (a.a === "paste") {
    Array.prototype.push.apply(st, a.list);
    if (a.imgs.length) c.imgs = (c.imgs || []).concat(a.imgs);
+   pkClipHn(a.hn, "f");
+   pkClipDone(a.cut, true);
   } else {
    a.list.forEach(function(x) {
     var i = st.indexOf(x.s);
@@ -24425,6 +24456,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     var i = c.imgs.indexOf(x.im);
     if (i >= 0) c.imgs.splice(i, 1);
    });
+   pkClipDone(a.cut, false);
   }
   PK.undo.push(a);
   pkDirty();
@@ -24596,7 +24628,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   });
   r1.append(btn("pk-tb", ICON_ERASE, "Radierer (nimmt ganze Striche weg)", er, pick(function() {
    PK.tool = "erase";
-  })), btn("pk-tb", ICON_LASSO, "Lasso: einkreisen, dann verschieben, kopieren, Farbe antippen = umfärben, Löschen", la, pick(function() {
+  })), btn("pk-tb", ICON_LASSO, "Lasso: einkreisen, dann verschieben, kopieren, ausschneiden, Farbe antippen = umfärben, Löschen", la, pick(function() {
    PK.tool = "lasso";
    pkClipOff(false);
   })));
@@ -24847,33 +24879,67 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  /* Kopieren und Einfügen auch im Buch (28.12.2026, 16:10, ihre Meldung: „Wenn ich was mit dem Lasso einkreise kann ich es nicht kopieren und
     irgendwo einfügen...“ – bis dahin gab es das nur im Editor). Gleiche Zwischenablage wie dort (INK_CLIP): bleibt über Seiten, Tage und
     Schließen hinweg und geht auch vom Buch in eine Handschrift-Notiz und zurück. Nach dem Kopieren bleibt unten nur „Einfügen · ✕“ stehen,
-    auch nach dem Blättern; nach dem Einfügen ist die Kopie ausgewählt (verschieben, drehen, Größe). */
+    auch nach dem Blättern; nach dem Einfügen ist die Kopie ausgewählt (verschieben, drehen, Größe).
+    Ausschneiden (19:04, ihr „Ja, das wäre auch gut“): Kopieren und von der Seite nehmen (cut). Beim ersten Einfügen (danach done) ziehen Haftnotiz und,
+    am selben Journal-Tag, die Uhrzeit im Rand mit um; alles Weitere ist eine Kopie. */
  function pkClipOff(off) {
   var c = inkClipGet();
   if (!c || !!c.off === off) return;
   if (off) c.off = true; else delete c.off;
   inkClipSet(c);
  }
- function pkLselCopy() {
-  var sel = PK.lsel, c = PK.cache[PK.key], b = pkLselBox();
-  if (!sel || !c || !b) return;
-  inkClipSet({
+ /* Umgezogen (true) oder noch unterwegs (false)? Gilt nur für das Ausgeschnittene vom Zeitpunkt at */
+ function pkClipDone(at, done) {
+  var c = inkClipGet();
+  if (!at || !c || !c.cut || c.at !== at) return;
+  if (done) c.done = true; else delete c.done;
+  inkClipSet(c);
+ }
+ function pkLselCut() {
+  var at = pkLselCopy(true), ok = false;
+  if (!at) return;
+  /* Erst von der Seite nehmen, wenn es sicher in der Zwischenablage liegt (auch nach einem Neustart) */
+  try {
+   ok = (JSON.parse(localStorage.getItem("planer.inkclip") || "null") || {}).at === at;
+  } catch (e) {}
+  if (!ok) {
+   var c = inkClipGet();
+   if (c) delete c.cut;
+   pkLselClear();
+   toast("Das ist zu viel zum Ausschneiden – es ist nur kopiert und bleibt hier stehen.");
+   return;
+  }
+  pkLselDelete();
+  PK.undo[PK.undo.length - 1].cut = at;
+  pkCbarSync();
+ }
+ function pkLselCopy(cut) {
+  cut = cut === true;
+  var sel = PK.lsel, c = PK.cache[PK.key], b = pkLselBox(), at = Date.now();
+  if (!sel || !c || !b) return 0;
+  var clip = {
    s: sel.strokes.map(function(st) {
     var o = JSON.parse(JSON.stringify(pkClean(st)));
     /* Uhrzeit im Rand und Haftnotiz gehören zum Original */
-    delete o.tm;
-    delete o.hn;
+    if (!cut) delete o.tm;
+    if (!cut || o.hn && !hnGet(o.hn)) delete o.hn;
     return o;
    }),
    im: inkImgsClone(sel.imgs),
    box: b,
    kd: PK.key.charAt(0),
    pw: c.w,
-   at: Date.now()
-  });
-  pkLselClear();
+   src: PK.key,
+   at: at
+  };
+  if (cut) clip.cut = true;
+  inkClipSet(clip);
   /* kein Hinweis unten: der läge vier Sekunden lang über „Einfügen“ */
-  pkCbarSync();
+  if (!cut) {
+   pkLselClear();
+   pkCbarSync();
+  }
+  return at;
  }
  /* Wohin? Gleiche Seitenart: dieselbe Stelle (steht dort schon genau diese Kopie, etwas versetzt), sofern sie gerade zu sehen ist. Sonst mitten
     in den sichtbaren Teil – aufgeklappt auf dieselbe Hälfte, von der es kommt, damit es nicht über dem Bund liegt. Passt es nicht auf die Seite
@@ -24924,6 +24990,12 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   }
   return [ clamp(x, X0, X1 - w), clamp(y, Y0, Y1 - h) ];
  }
+ function pkClipHn(list, w) {
+  (list || []).forEach(function(h) {
+   var d = hnGet(h.id);
+   if (d && d.key !== h[w].key) hnPatch(h.id, h[w]).catch(function() {});
+  });
+ }
  function pkClipPaste() {
   var clip = inkClipGet(), c = PK.cache[PK.key];
   if (!clip || !pkShown()) return;
@@ -24931,8 +25003,12 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    toast("Lädt deine Seite … gleich geht’s.");
    return;
   }
+  var moved = !!clip.cut && !clip.done, tk = PK.key, keepHn = moved && /^[dj]/.test(tk), keepTm = moved && tk.charAt(0) === "j" && String(clip.src || "").slice(0, 12) === tk.slice(0, 12), hs = {};
   var ns = clip.s.map(function(s) {
-   return JSON.parse(JSON.stringify(s));
+   var o = JSON.parse(JSON.stringify(s));
+   if (!keepTm) delete o.tm;
+   if (o.hn && keepHn && hnGet(o.hn)) hs[o.hn] = 1; else delete o.hn;
+   return o;
   }), ni = inkImgsFrom(clip.im), sel = {
    key: PK.key,
    strokes: ns,
@@ -24959,16 +25035,35 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
     inkImgLoad(im.id);
    });
   }
+  /* Haftnotizen ziehen mit um */
+  var hl = Object.keys(hs).map(function(id) {
+   var d = hnGet(id);
+   return {
+    id: id,
+    b: {
+     key: d.key,
+     ds: d.ds
+    },
+    f: {
+     key: tk,
+     ds: tk.slice(2, 12)
+    }
+   };
+  });
   PK.undo.push({
    a: "paste",
    list: ns.slice(),
-   imgs: ni.slice()
+   imgs: ni.slice(),
+   hn: hl,
+   cut: moved ? clip.at : 0
   });
+  if (moved) pkClipDone(clip.at, true);
   PK.redo = [];
   PK.tool = "lasso";
   PK.isel = null;
   PK.lsel = sel;
   if (!PK.writing) pkWrite(true);
+  pkClipHn(hl, "f");
   pkLbarSync();
   pkIbarSync();
   pkDirty();
@@ -26840,8 +26935,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
  function pkCbarSync() {
   if (!PK.cbar) return;
   var c = pkShown() && PK.writing && PK.tool === "lasso" && !PK.lsel && !PK.tbar ? inkClipGet() : null;
-  /* Altes liegt nicht ewig im Weg: nach drei Tagen ohne neues Kopieren bleibt die Leiste weg */
-  PK.cbar.hidden = !c || !!c.off || !(Date.now() - (c.at || 0) < 2592e5);
+  /* Altes liegt nicht ewig im Weg: nach drei Tagen ohne neues Kopieren bleibt die Leiste weg. Ausgeschnittenes, das noch nirgends steht, bleibt. */
+  var way = !!c && !!c.cut && !c.done;
+  PK.cbar.hidden = !c || !!c.off || !way && !(Date.now() - (c.at || 0) < 2592e5);
+  if (c) PK.cbL.textContent = way ? "Ausgeschnitten" : "Kopiert";
  }
  function pkSelDraw(ctx) {
   if (!PK.lsel || PK.lsel.key !== PK.key) return;
@@ -27233,9 +27330,10 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   PK.tools = el("div", "pk-tools");
   PK.lbar = el("div", "pk-lbar");
   var lbDel = el("button", "pk-lb danger", "Löschen"), lbOff = el("button", "pk-lb", "Fertig"), lbTask = el("button", "pk-lb", "Als Aufgabe"), lbJr = el("button", "pk-lb", "Ins Journal"), lbHaft = el("button", "pk-lb", "📌 Haftnotiz");
-  var lbTerm = el("button", "pk-lb", "Als Termin"), lbHab = el("button", "pk-lb", "Als Habit"), lbCopy = el("button", "pk-lb", "Kopieren");
-  lbDel.type = lbOff.type = lbTask.type = lbJr.type = lbHaft.type = lbTerm.type = lbHab.type = lbCopy.type = "button";
+  var lbTerm = el("button", "pk-lb", "Als Termin"), lbHab = el("button", "pk-lb", "Als Habit"), lbCopy = el("button", "pk-lb", "Kopieren"), lbCut = el("button", "pk-lb", "Ausschneiden");
+  lbDel.type = lbOff.type = lbTask.type = lbJr.type = lbHaft.type = lbTerm.type = lbHab.type = lbCopy.type = lbCut.type = "button";
   lbCopy.addEventListener("click", pkLselCopy);
+  lbCut.addEventListener("click", pkLselCut);
   lbTerm.addEventListener("click", pkLselTermin);
   lbHab.addEventListener("click", pkLselHabit);
   PK.lbTerm = lbTerm;
@@ -27248,7 +27346,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
   lbJr.addEventListener("click", pkLselToJr);
   PK.lbTask = lbTask;
   PK.lbJr = lbJr;
-  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Kreis = drehen · Ecke = Größe · Farbe = umfärben"), lbCopy, lbHaft, lbTask, lbTerm, lbHab, lbJr, lbDel, lbOff);
+  PK.lbar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Kreis = drehen · Ecke = Größe · Farbe = umfärben"), lbCopy, lbCut, lbHaft, lbTask, lbTerm, lbHab, lbJr, lbDel, lbOff);
   PK.lbar.hidden = true;
   document.body.append(PK.lbar);
   /* Kleine Leiste „Einfügen“, solange im Lasso-Modus etwas Kopiertes bereitliegt und nichts eingekreist ist */
@@ -27262,6 +27360,7 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
    pkCbarSync();
   });
   PK.cbar.append(el("span", "pk-lbl", "Kopiert"), cbIn, cbX);
+  PK.cbL = PK.cbar.firstChild;
   PK.cbar.hidden = true;
   document.body.append(PK.cbar);
   PK.ibar = el("div", "pk-lbar pk-ibar");
