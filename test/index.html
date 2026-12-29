@@ -24934,6 +24934,13 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    /* Querformat-Seiten (pkWmSize) dürfen dafür auch größer als 1,2-fach werden, damit sie die Breite ausfüllen */
    if (availH > 200 && ph > 0) k1 = Math.min(1.6, avail / c.w, Math.floor(availH / ph * 1e3) / 1e3);
   }
+  /* Tagesseite aufgeklappt: Der unten abgeschnittene Streifen (pkBot) ist so weit da, wie bis zum unteren Papierrand Platz ist (29.12.2026, ihr
+     Wunsch bei 75 % Seitenzoom: „Nur auf der Tagesansicht kann man unten nicht schreiben … ohne am Layout was zu verändern“). Maßstab und Lage
+     bleiben, die Seite passt weiter ohne Scrollen. */
+  if (wide && PK.bot && HEADMINI.on) {
+   var dTop = PK.el.getBoundingClientRect().top + window.scrollY + (parseFloat(getComputedStyle(PK.el).paddingTop) || 0);
+   PK.bot = Math.max(0, Math.min(PK.bot, Math.ceil(c.h - PK.top - (window.innerHeight - dTop - 6) / k1)));
+  }
   PK.tplX0 = 0;
   PK.tplX1 = c.w;
   if (wide) {
