@@ -2185,6 +2185,8 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .ppt-act { display: flex; gap: 8px; }
 .ppt-act .btn { flex: 1 1 0; }
 .viewsw #vHaft { padding: 3px 6px 2px; font-size: 12px; letter-spacing: 0; }
+.viewsw #vJour { position: relative; }
+.viewsw #vJour.neu::after { content: ""; position: absolute; top: 1px; right: 1px; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
 .hn-prev { align-self: center; max-width: 100%; max-height: 130px; object-fit: contain; border-radius: 4px; box-shadow: 0 2px 8px var(--shadow); transform: rotate(-1deg); }
 .hn-quick { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-top: -4px; }
 .hn-quick .btn { padding: 6px 10px; font-size: 13px; }
@@ -23850,10 +23852,11 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    }
    if (key.slice(0, 2) === "t-") {
     /* Papier-Gespräch im Journal: neue Antwort von Claude */
-    var tds = key.slice(2), seen = PK.talkSeen || (PK.talkSeen = {}), fresh = 0;
+    var tds = key.slice(2), seen = PK.talkSeen || (PK.talkSeen = {}), fresh = 0, zettel = 0;
     Object.keys(d.talk && typeof d.talk === "object" ? d.talk : {}).forEach(function(id) {
      if (!seen[tds + "|" + id]) {
-      if (seen[tds] && !(d.talk[id] && d.talk[id].kind === "impuls")) fresh++;
+      var tk = d.talk[id] && d.talk[id].kind;
+      if (seen[tds] && tk === "diktat") zettel++; else if (seen[tds] && tk !== "impuls") fresh++;
       seen[tds + "|" + id] = 1;
      }
     });
@@ -23872,7 +23875,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
       m: tz.pl.m
      };
     }
-    if (fresh && pkShown() && !jrHere) toast("✉️ Claude hat im Journal vom " + tds.slice(8, 10) + "." + tds.slice(5, 7) + ". geantwortet.");
+    if (fresh && pkShown() && !jrHere) toast("✉️ Claude hat im Journal vom " + tds.slice(8, 10) + "." + tds.slice(5, 7) + ". geantwortet."); else if (zettel && pkShown() && !jrHere) toast("Neuer Zettel im Journal.");
+    pkJrDot();
     if (jrHere) {
      if (pkInking()) {
       PK.renderLater = true;
@@ -24397,7 +24401,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     id: id,
     text: m.text,
     ms: Date.parse(m.at || "") || 0,
-    kind: m.kind === "impuls" ? "impuls" : "claude",
+    /* diktat = selbst gesprochener Zettel (29.12.2026, Kurzbefehl „Gedanke“, z. B. von der Apple Watch): verhält sich wie ein Impuls,
+       also kein „An Claude“ und kein Warten, nur in Orange statt Lavendel */
+    kind: m.kind === "impuls" || m.kind === "diktat" ? "impuls" : "claude",
+    di: m.kind === "diktat",
     label: typeof m.label === "string" ? m.label : "",
     pl: p && isNum(p.n) && isNum(p.r) && isNum(p.m) ? p : null
    });
@@ -24483,9 +24490,9 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    var x0 = g.cols[sg.col][0], x1 = g.cols[sg.col][1], L = pkJrTalkLay2(ctx, m.text, lab, x0, x0 + ww, g.s);
    var y0 = g.tm + sg.r * g.lh + 4 * g.s, y1 = g.tm + (sg.r + sg.m) * g.lh + 2 * g.s;
    ctx.save();
-   ctx.fillStyle = PKC.tkBg || "rgba(186, 172, 226, 0.24)";
+   ctx.fillStyle = m.di ? "rgba(232, 146, 52, 0.2)" : PKC.tkBg || "rgba(186, 172, 226, 0.24)";
    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-   ctx.fillStyle = "rgba(190, 112, 132, 0.78)";
+   ctx.fillStyle = m.di ? "rgba(214, 106, 31, 0.85)" : "rgba(190, 112, 132, 0.78)";
    ctx.fillRect(x0, y0, L.bar, y1 - y0);
    ctx.textBaseline = "alphabetic";
    ctx.textAlign = "left";
@@ -24578,6 +24585,13 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   };
  }
  /* Neue Antworten auf die Seite setzen; gibt die Stelle der letzten zurück (oder null) */
+ /* Punkt am Knopf „Journal“, solange heute ein Zettel oder eine Frage da ist, die noch nicht angezeigt wurde */
+ function pkJrDot() {
+  var b = $("#vJour");
+  if (b) b.classList.toggle("neu", pkJrTalks(today()).some(function(m) {
+   return !m.pl;
+  }));
+ }
  function pkJrTalkPlace(ds) {
   if (!PAP.fonts) return null;
   var list = pkJrTalks(ds), open = list.filter(function(m) {
@@ -24610,6 +24624,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     p: p
    };
   }
+  if (last) pkJrDot();
   return last;
  }
  /* Glühbirne im Papierbuch (12.12.2026, 21:04, ihr Wunsch: „Vielleicht kann die Glühbirne dann auch noch ins Stiftmenü oder irgendwo anders
@@ -24736,7 +24751,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   if (!m.childNodes.length) m.append(el("div", "pk-wq-note", "Noch keine Impulse da."));
   var tl = pkJrTalks(S.date), lt = tl[tl.length - 1];
   if (lt && lt.kind === "impuls") {
-   var off = el("button", "ink-wq-off", "Letzten Impuls wieder entfernen");
+   var off = el("button", "ink-wq-off", lt.di ? "Letzten Zettel wieder entfernen" : "Letzten Impuls wieder entfernen");
    off.type = "button";
    off.addEventListener("click", function(e) {
     e.stopPropagation();

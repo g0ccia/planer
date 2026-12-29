@@ -2,10 +2,13 @@
 // 1) a=aufgabe|termin|notiz|habit|handschrift|journal: meldet eine Aktion an, die die Web-App beim nächsten Öffnen ausführt
 //    (webapp:// öffnet die Web-App nur, ohne Adresse oder #, deshalb dieser Umweg). Schreibt nur config/pending.
 // 2) a=fund (seit 28.12.2026, POST aus dem Teilen-Menü): legt PDF, Bild, Link oder Text als Fundstück an (Notiz unter „Fundstücke“).
+// 3) a=gedanke (seit 29.12.2026, POST mit diktiertem Text, z. B. von der Apple Watch): Zettel im Journal von heute oder, wenn der Text
+//    mit „Aufgabe“ anfängt, eine Aufgabe.
 // Der Schlüssel darf nur anlegen, nichts lesen, ändern oder löschen. Zugang über einen eigenen Schlüssel (SHA-256 in
 // private.shortcut_tokens), als ?k=… oder Kopfzeile x-kurzbefehl; zum Testen auch mit einem Sitzungsschlüssel von Claude.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { ausText, erkenne, kopf, oeffentlich, sniff, titelAus, type Stueck } from "./fund.ts";
+import { deute, lesen, ortszeit } from "./gedanke.ts";
 import { r2put, r2ready } from "./r2.ts";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -147,15 +150,43 @@ async function fund(req: Request, u: URL, probe: boolean) {
   return text(ti.length === 1 ? `Im Planer: ${ti[0]}` : `Im Planer: ${ti.length} Fundstücke`);
 }
 
+async function gedanke(req: Request, probe: boolean) {
+  if (req.method !== "POST") return text("Bitte mit POST schicken: Methode auf „POST“ stellen.", 405);
+  const jetzt = new Date(), now = jetzt.toISOString(), { ds, hm } = ortszeit(jetzt);
+  const g = deute(await lesen(req), ds);
+  if (!g) return text("Es kam kein Text an. Prüf im Kurzbefehl, ob beim Feld „Diktierter Text“ steht.", 400);
+  if (probe) return text(JSON.stringify(g));
+  if (g.art === "aufgabe") {
+    const r = await sb.from("docs").insert({ path: `items/${g.ds}-gesprochen-${hex().slice(0, 6)}`, data: {
+      kind: "aufgabe", title: g.titel, emoji: "", date: g.ds, start: null, end: null, est: null, until: null, tags: [], note: "",
+      parent: null, order: Math.floor(Date.now() / 1000) % 100000, done: false, doneAt: null, attachments: [], createdAt: now, updatedAt: now, source: "gesprochen",
+    } });
+    if (r.error) throw new Error(r.error.message);
+    return text(`Aufgabe für ${g.wort}: ${g.titel}`);
+  }
+  const path = "pkal/t-" + ds;
+  /* Gibt es das Journal-Gespräch von heute noch nicht, leer anlegen; dann den Zettel hineinmischen */
+  const a = await sb.from("docs").upsert({ path, data: { v: 1, kind: "journal-talk", date: ds, talk: {}, createdAt: now } }, { onConflict: "path", ignoreDuplicates: true });
+  if (a.error) throw new Error(a.error.message);
+  const u = await sb.rpc("doc_update", { p_path: path, p_patch: {
+    talk: { ["d-" + Date.now().toString(36)]: { text: g.text, at: now, kind: "diktat", label: `Gesprochen ${hm}` } }, updatedAt: now,
+  } });
+  if (u.error) throw new Error(u.error.message);
+  return text("Steht im Journal.");
+}
+
 Deno.serve(async (req: Request) => {
   const u = new URL(req.url), act = (u.searchParams.get("a") || "").toLowerCase();
   const k = u.searchParams.get("k") || req.headers.get("x-kurzbefehl"), ct = req.headers.get("x-claude-token");
   let frei = false, claude = false;
   if (k && k.length >= 32) { const ok = await sb.rpc("shortcut_token_ok", { t: k }); frei = !ok.error && ok.data === true; }
-  if (!frei && act === "fund" && ct && ct.length >= 32) { const ok = await sb.rpc("claude_token_ok", { t: ct }); frei = claude = !ok.error && ok.data === true; }
+  if (!frei && (act === "fund" || act === "gedanke") && ct && ct.length >= 32) { const ok = await sb.rpc("claude_token_ok", { t: ct }); frei = claude = !ok.error && ok.data === true; }
   if (!frei) return text("forbidden", 403);
   if (act === "fund") {
     try { return await fund(req, u, claude && u.searchParams.has("probe")); } catch (e) { return text("Das hat nicht geklappt: " + String((e as Error)?.message || e).slice(0, 200), 500); }
+  }
+  if (act === "gedanke") {
+    try { return await gedanke(req, claude && u.searchParams.has("probe")); } catch (e) { return text("Das hat nicht geklappt: " + String((e as Error)?.message || e).slice(0, 200), 500); }
   }
   if (!ACTS.has(act)) return text("unbekannte Aktion", 400);
   const r = await sb.from("docs").upsert({ path: "config/pending", data: { act, at: new Date().toISOString() } });
