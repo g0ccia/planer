@@ -2184,6 +2184,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .fu-b { justify-content: flex-start; margin-top: 2px; }
 .fu-b .btn { font-size: 12px; }
 .fu-del { margin-right: auto; }
+.fu-chip.on { background: var(--orange); border-color: var(--orange); color: var(--on-accent); }
+.fu-wann { margin: 0; font: 400 12.5px/1.35 var(--f-serif); color: var(--fg-soft); }
+.fu-g { margin: 0; padding: 9px 12px; border-left: 3px solid var(--orange); border-radius: 0 8px 8px 0; background: var(--bg); font: 400 14.5px/1.45 var(--f-serif); white-space: pre-line; overflow-wrap: anywhere; }
+.fu-g small { display: block; margin-top: 3px; font-size: 11px; color: var(--fg-soft); }
 .pk-ibar { flex-wrap: wrap; justify-content: center; width: max-content; }
 .pp-time .pp-off { align-self: stretch; margin-top: 4px; border-top: 1px solid var(--line); padding-top: 12px; border-radius: 0; background: transparent; color: var(--fg-soft); }
 .pswitch { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13.5px; color: var(--fg-soft); cursor: pointer; }
@@ -2225,6 +2229,10 @@ html.pb .pkv.is-stack canvas + canvas { box-shadow: 0 -9px 0 -8px rgba(110, 84, 
 .hm-otd { width: 40px; height: 30px; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 3px rgba(40, 30, 20, 0.3); background: rgba(110, 84, 50, 0.15) !important; }
 .hm-cover img, .hm-otd img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .6s ease; }
 .hm-otd img.fade { opacity: 0; }
+/* Fundstück zum Wiedersehen (29.12.2026): kleines Kärtchen mit Papierrand, damit es sich vom Bild „An diesem Tag“ unterscheidet */
+.hm-fund { width: 30px; height: 32px; overflow: hidden; border-radius: 2px; box-shadow: 0 1px 4px rgba(40, 30, 20, 0.4); transform: rotate(-5deg); }
+.hm-extra > .hm-fund { padding: 2px; background: #FFFDF7; }
+.hm-fund img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .hm-acts .menu-dot { position: static; transform: none; width: 30px; height: 30px; box-shadow: none; }
 .hm-acts .menu-dot svg { width: 15px; height: 15px; }
 .hm-acts .pk-fab { position: relative; right: auto; bottom: auto; width: 32px; height: 32px; border-width: 1.3px; box-shadow: none; translate: none !important; }
@@ -6946,7 +6954,18 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    })[0];
    if (list.length) showDiarium(list, p ? p.at : 0);
   });
-  box.append(g, cv, ot);
+  var fu = el("button", "hm-fund"), fi = el("img");
+  fu.type = "button";
+  fu.hidden = true;
+  fi.alt = "";
+  fi.decoding = "async";
+  fu.append(fi);
+  fu.addEventListener("click", function() {
+   if (fu.dataset.id) fuDialog(fu.dataset.id, null, true);
+  });
+  box.append(g, cv, ot, fu);
+  HMX.fu = fu;
+  HMX.fi = fi;
   HMX.g = g;
   HMX.cv = cv;
   HMX.ci = ci;
@@ -7055,6 +7074,23 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    });
   }
   hmOtdPick(fresh);
+  hmFundSync();
+ }
+ /* Fundstück zum Wiedersehen: nur auf der heutigen Seite und nur, wenn eins dran ist (fuNext) */
+ function hmFundSync() {
+  if (!HMX || !HMX.built || !HMX.wasOn) return;
+  var it = S.date === today() ? fuNext() : null;
+  if (!it) {
+   HMX.fu.hidden = true;
+   HMX.fi.dataset.want = "";
+   return;
+  }
+  HMX.fu.dataset.id = it.id;
+  HMX.fu.setAttribute("aria-label", "Fundstück wiedersehen: " + fuName(it));
+  hmLoad(HMX.fu, HMX.fi, it.fund.t, function(id) {
+   HMX.bad[id] = 1;
+   hmFundSync();
+  });
  }
  window.addEventListener("resize", function() {
   hmExtraSync();
@@ -28359,6 +28395,134 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    });
   }, 1200);
  }
+ /* ---------- Wiedersehen (29.12.2026) ----------
+    Damit Gesammeltes nicht vergessen geht: Ist ein Fundstück dran, steht es als kleines Kärtchen in der Mini-Kopfzeile (hmFundSync), höchstens
+    eins am Tag, Offenes zuerst. fund.k: fehlt = interessant, "offen" = braucht sie noch, "fertig" = kommt nicht wieder.
+    Interessantes kommt nach 7 Tagen, mit „Behalten“ dann nach 21, 60, 180 und 365 Tagen; Offenes alle 3 Tage, bis es erledigt ist.
+    fund.w: { d: nächster Tag, n: Stufe, at: Tag, an dem sie zuletzt entschieden hat }. fund.g: Claudes zwei Sätze dazu. */
+ var FU_STUFEN = [ 7, 21, 60, 180, 365 ], FU_OFFEN = 3, FU_HEUTE = "planer.fuHeute";
+ function fuArt(it) {
+  var k = it.fund.k;
+  return k === "offen" || k === "fertig" ? k : "";
+ }
+ function fuDue(it) {
+  var k = fuArt(it), w = it.fund.w || {};
+  if (k === "fertig") return null;
+  if (/^\d{4}-\d\d-\d\d$/.test(w.d || "")) return w.d;
+  var d = new Date(it.createdAt || it.fund.at || 0);
+  return addDays(ymd(isNaN(d) ? new Date : d), k === "offen" ? FU_OFFEN : FU_STUFEN[0]);
+ }
+ function fuNext() {
+  var t = today(), all = fuAll(), seen = "";
+  try {
+   seen = localStorage.getItem(FU_HEUTE) || "";
+  } catch (e) {}
+  if (seen === t || all.some(function(x) {
+   return x.fund.w && x.fund.w.at === t;
+  })) return null;
+  return all.map(function(x) {
+   return {
+    x: x,
+    d: fuDue(x),
+    o: fuArt(x) === "offen" ? 0 : 1
+   };
+  }).filter(function(e) {
+   return e.d && e.d <= t && e.x.fund.t && !HMX.bad[e.x.fund.t];
+  }).sort(function(a, b) {
+   return a.o - b.o || a.d.localeCompare(b.d) || String(a.x.createdAt || "").localeCompare(String(b.x.createdAt || ""));
+  }).map(function(e) {
+   return e.x;
+  })[0] || null;
+ }
+ /* was: "gut" = Behalten bzw. Erledigt, "spaeter", "weg" */
+ function fuTun(id, was) {
+  var it = fuGet(id), t = today();
+  if (!it || !S.db) return;
+  var offen = fuArt(it) === "offen", n = Math.max(0, Math.min(FU_STUFEN.length - 1, +(it.fund.w && it.fund.w.n) || 0)), msg, p;
+  var merk = function(v) {
+   try {
+    if (v) localStorage.setItem(FU_HEUTE, v); else localStorage.removeItem(FU_HEUTE);
+   } catch (e) {}
+  };
+  merk(t);
+  if (was === "weg") {
+   p = delItem(id);
+   msg = "Weg. Aufgeklebte Bilder bleiben auf ihrer Seite stehen.";
+  } else {
+   var f = {
+    w: {
+     at: t,
+     n: n,
+     d: null
+    }
+   };
+   if (was === "gut" && offen) {
+    f.k = "fertig";
+    msg = "Erledigt. In der Sammlung bleibt es.";
+   } else {
+    if (was === "gut") f.w.n = Math.min(n + 1, FU_STUFEN.length - 1);
+    f.w.d = addDays(t, offen ? FU_OFFEN : was === "gut" ? FU_STUFEN[f.w.n] : FU_STUFEN[0]);
+    msg = "Kommt am " + shortDate(f.w.d) + " wieder.";
+   }
+   p = S.db.doc("items/" + id).update({
+    fund: f,
+    updatedAt: isoNow()
+   });
+  }
+  p.then(function() {
+   toast(msg);
+   hmFundSync();
+   if (was === "weg" && pkShown()) pkDraw();
+  }, function(e) {
+   merk("");
+   toast(errText(e));
+   hmFundSync();
+  });
+ }
+ /* Umschalten im Fenster: Interessant · Noch offen · Erledigt */
+ function fuArtSet(id, k) {
+  var it = fuGet(id);
+  if (!it || !S.db || fuArt(it) === k) return Promise.resolve(false);
+  return S.db.doc("items/" + id).update({
+   fund: {
+    k: k || null,
+    w: {
+     n: 0,
+     d: k === "fertig" ? null : addDays(today(), k === "offen" ? FU_OFFEN : FU_STUFEN[0])
+    }
+   },
+   updatedAt: isoNow()
+  }).then(function() {
+   return true;
+  });
+ }
+ /* „Nur aufkleben“: reines Bild ohne Notiz – bleibt als Kärtchen auf der Seite, in der Sammlung ist es dann nicht mehr */
+ function fuNurBild(it) {
+  var a = it ? fuAtts(it) : [];
+  return !!it && !it.fund.url && a.length === 1 && isImg(a[0]) && !String(it.note || "").trim();
+ }
+ function fuNur(im) {
+  var id = im && im.f, it = id && fuGet(id), a = pkImgs() || [], b = im && inkImgsClone([ im ])[0];
+  if (!fuNurBild(it) || a.indexOf(im) < 0) return;
+  delItem(id).then(function() {
+   if ((pkImgs() || []).indexOf(im) >= 0) {
+    delete im.f;
+    PK.undo.push({
+     a: "img1",
+     im: im,
+     b: b,
+     f: inkImgsClone([ im ])[0]
+    });
+    PK.redo = [];
+    pkDirty();
+   }
+   toast("Klebt jetzt nur noch hier, in der Sammlung ist es nicht mehr.");
+   pkDraw();
+   pkIbarSync();
+  }, function(e) {
+   toast(errText(e));
+  });
+ }
  /* ---------- Anlegen im Planer ---------- */
  function fuRoot() {
   if (S.items.get(FU_ROOT)) return Promise.resolve();
@@ -28758,10 +28922,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   fi.click();
  }
  /* Fenster eines Fundstücks: Vorschau, Name, Notiz dazu, Dateien, wo es klebt, was dazugehört */
- function fuDialog(id, im) {
+ function fuDialog(id, im, wieder) {
   var it = fuGet(id);
   if (!it) return;
-  var bg = fuBg("Fundstück"), box = el("div", "pp-time fu-dlg is-long"), ti = el("input", "fu-ti"), nt = el("textarea", "fu-nt");
+  var bg = fuBg(wieder ? "Fundstück wiedersehen" : "Fundstück"), box = el("div", "pp-time fu-dlg is-long"), ti = el("input", "fu-ti"), nt = el("textarea", "fu-nt");
   var commit = function() {
    var c = fuGet(id), u = {}, t = ti.value.trim(), n = nt.value.replace(/\s+$/, "");
    if (!c || !S.db) return;
@@ -28798,7 +28962,14 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   nt.value = String(it.note || "");
   nt.placeholder = "Was findest du daran interessant? (kann leer bleiben)";
   nt.setAttribute("aria-label", "Notiz dazu");
-  box.append(ti, nt);
+  box.append(ti);
+  if (wieder) box.append(el("p", "fu-wann", "Gesammelt am " + shortDate(ymd(new Date(it.createdAt || Date.now()))) + (fuArt(it) === "offen" ? " · noch offen" : "")));
+  if (it.fund.g) {
+   var gd = el("p", "fu-g", String(it.fund.g));
+   gd.append(el("small", null, "Claude"));
+   box.append(gd);
+  }
+  box.append(nt);
   var chips = function(lab, list) {
    if (!list.length) return;
    var r = el("div", "fu-chips");
@@ -28832,6 +29003,61 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     fuGeh(k);
    } ];
   }));
+  if (wieder) {
+   var rw = el("div", "pp-time-b"), wg = fuBtn("btn danger fu-del", "Kann weg", function() {
+    if (!wg.dataset.armed) {
+     wg.dataset.armed = "1";
+     wg.textContent = "Wirklich weg?";
+     return;
+    }
+    bg.remove();
+    fuTun(id, "weg");
+   });
+   rw.append(wg, fuBtn("btn", "Später", function() {
+    close();
+    fuTun(id, "spaeter");
+   }), fuBtn("btn primary", fuArt(it) === "offen" ? "Erledigt" : "Behalten", function() {
+    close();
+    fuTun(id, "gut");
+   }));
+   box.append(rw);
+   bg.append(box);
+   ppBgClose(bg, close);
+   document.body.append(bg);
+   return;
+  }
+  var ar = el("div", "fu-chips"), aw = el("p", "fu-wann"), ab = [ [ "", "Interessant" ], [ "offen", "Noch offen" ], [ "fertig", "Erledigt" ] ].map(function(o) {
+   var x = fuBtn("fu-chip", o[1], function() {
+    fuArtSet(id, o[0]).then(function(ok) {
+     if (!ok) return;
+     fuDa(function() {
+      var c = fuGet(id);
+      return !c || fuArt(c) === o[0];
+     }).then(artZeigen);
+    }, function(e) {
+     toast(errText(e));
+    });
+   });
+   return [ x, o[0] ];
+  });
+  var artZeigen = function() {
+   var c = fuGet(id);
+   if (!c) return;
+   ab.forEach(function(p) {
+    var on = fuArt(c) === p[1];
+    p[0].classList.toggle("on", on);
+    p[0].setAttribute("aria-pressed", String(on));
+   });
+   var d = fuDue(c), t = today();
+   aw.textContent = !d ? "Kommt nicht von selbst wieder." : d <= t ? "Ist gerade dran." : "Kommt am " + shortDate(d) + " wieder.";
+   hmFundSync();
+  };
+  ar.append(el("span", null, "Das ist"));
+  ab.forEach(function(p) {
+   ar.append(p[0]);
+  });
+  box.append(ar, aw);
+  artZeigen();
   var r1 = el("div", "pp-time-b fu-b");
   if (im && pkShown()) {
    r1.append(fuBtn("btn", "Verschieben", function() {
@@ -28960,7 +29186,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
      ic.append(im);
     } else ic.append(el("i", null, "…"));
     if (bd) ic.append(el("em", null, bd));
-    b.append(ic, el("b", null, fuName(it)), el("small", null, shortDate(ymd(new Date(it.createdAt || Date.now()))) + (on ? " · klebt" : "")));
+    b.append(ic, el("b", null, fuName(it)), el("small", null, shortDate(ymd(new Date(it.createdAt || Date.now()))) + (on ? " · klebt" : "") + (fuArt(it) === "offen" ? " · offen" : "")));
     b.addEventListener("click", function() {
      pick(it.id);
     });
@@ -29032,6 +29258,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   var im = pkImgSel();
   PK.ibar.querySelector(".danger").disabled = !im;
   PK.ibFu.hidden = !im;
+  PK.ibNur.hidden = !(im && im.f && im.fr && fuNurBild(fuGet(im.f)));
   PK.ibFu.textContent = im && im.f && fuGet(im.f) ? "Öffnen" : "Datei anhängen";
   PK.ibar.firstChild.textContent = im && im.f && fuGet(im.f) ? "Ziehen = verschieben · Ecken = Größe · nach „Fertig“ öffnet Antippen das Fundstück" : "Ziehen = verschieben · Ecken = Größe · Kreis = drehen";
  }
@@ -29547,9 +29774,15 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    if (im.f && fuGet(im.f)) fuOpen(im.f, im); else fuHang();
   });
   PK.ibFu = ibFu;
+  var ibNur = el("button", "pk-lb", "Nur aufkleben");
+  ibNur.type = "button";
+  ibNur.addEventListener("click", function() {
+   fuNur(pkImgSel());
+  });
+  PK.ibNur = ibNur;
   ibDel.addEventListener("click", pkImgRemove);
   ibOff.addEventListener("click", pkImgDone);
-  PK.ibar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Ecken = Größe · Kreis = drehen"), ibFu, ibDel, ibOff);
+  PK.ibar.append(el("span", "pk-lbl pk-lbl0", "Ziehen = verschieben · Ecken = Größe · Kreis = drehen"), ibFu, ibNur, ibDel, ibOff);
   PK.ibar.hidden = true;
   document.body.append(PK.ibar);
   PK.tools.hidden = true;
@@ -31693,6 +31926,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    if (S.editing && !$("#scrim").hidden) talkHint();
    ready();
    fuHeal();
+   hmFundSync();
    if (FU.list) FU.list();
   }, fail);
   db.collection("series").onSnapshot(function(snap) {
