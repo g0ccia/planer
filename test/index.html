@@ -651,6 +651,7 @@ body.dragging .panel, body.dragging .panel-scrim { opacity: 0; pointer-events: n
 .menu button + button { border-top: 1px solid var(--line); }
 .menu button[hidden] { display: none; }
 .menu button[hidden] + button { border-top: 0; }
+.menu button:not([hidden]) ~ button { border-top: 1px solid var(--line); }
 .menu svg { flex: none; width: 15px; height: 15px; color: var(--red); }
 .menu small { margin-left: auto; font: 500 10px/1 var(--f-cond); letter-spacing: 0.06em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bscrim {
@@ -2513,6 +2514,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
 <input type="file" id="photoIn" accept="image/*" multiple hidden>
 <div class="menu" id="menu" role="menu" aria-label="Menü" hidden>
   <button type="button" role="menuitem" id="menuPkTools" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg>Stifte &amp; Werkzeuge</button>
+  <button type="button" role="menuitem" id="menuJrIn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/><path d="M12 11.5v6M9 14.5h6"/></svg>Leere Doppelseite dahinter</button>
+  <button type="button" role="menuitem" id="menuJrWeg" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/><path d="M9 14.5h6"/></svg>Leere Doppelseite entfernen</button>
   <button type="button" role="menuitem" id="menuZu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5zM8 3.5v17M15 3.5v17"/></svg>Buch zuklappen</button>
   <button type="button" role="menuitem" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>Suche</button>
   <button type="button" role="menuitem" data-tab="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Notizen<small id="menuNotes"></small></button>
@@ -9841,6 +9844,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   /* Werkzeuge auch über das Menü (20.12.2026, ihre Meldung: „Manchmal funktioniert es nicht lange auf den Stift zu drücken, damit sich das Menü
      öffnet. Neben dran die Punkte mit Menü gehen besser.“) – nur im Buch, ganz oben */
   $("#menuPkTools").hidden = !(typeof pkShown === "function" && pkShown());
+  pkJrMenu();
   $("#menuZu").hidden = !(pkShown() && zuGeht() && zuKlein());
   m.hidden = false;
   $("#menuScrim").hidden = false;
@@ -24112,7 +24116,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     wie bei der Tagesseite, dazu ein Bild der Doppelseite (darauf kann Claude die Einträge lesen). Weiterblättern: nach einer beschriebenen Doppelseite
     kommt eine neue leere, nach einer leeren das Journal vom nächsten Tag; zurück geht es zur vorigen Doppelseite bzw. zum Vortag. */
  function pkTplJournal(ctx, arg, w, h, sc) {
-  var ds = arg.slice(0, 10), n = +arg.slice(11) || 1, G = pkJrGeo(w, h, sc), s = G.s, half = w / 2, d = parseYmd(ds);
+  var ds = arg.slice(0, 10), n = pkJrPos(ds, +arg.slice(11) || 1), G = pkJrGeo(w, h, sc), s = G.s, half = w / 2, d = parseYmd(ds);
   var lh = G.lh, tm = G.tm, bm = G.bm, inO = G.inO, inI = G.inI;
   [ 0, 1 ].forEach(function(i) {
    var x0 = i ? half + inI : inO, x1 = i ? w - inO : half - inI;
@@ -24185,17 +24189,185 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  }
  /* Letzte beschriebene Doppelseite eines Tages (0 = keine) */
  function pkJrLast(ds) {
-  var n = 0, re = /^j-(\d{4}-\d\d-\d\d)-(\d+)$/;
-  Object.keys(PK.docs).concat(Object.keys(PK.cache)).forEach(function(k) {
-   var m = re.exec(k);
-   if (m && m[1] === ds && +m[2] > n && pkJrHas(k)) n = +m[2];
+  var n = 0, p = 0, O = pkJrOrd(ds), take = function(k) {
+   var q = pkJrPos(ds, k, O);
+   if (q > p) {
+    p = q;
+    n = k;
+   }
+  };
+  pkJrNums(ds).forEach(function(k) {
+   if (pkJrHas("j-" + ds + "-" + k)) take(k);
   });
   pkJrTalks(ds).forEach(function(t) {
    pkJrSegs(ds, t.pl).forEach(function(sg) {
-    if (sg.n > n) n = sg.n;
+    take(sg.n);
    });
   });
   return n;
+ }
+ /* Leere Doppelseite dazwischen (29.12.2026, ihre Frage neben der Packliste im Journal: „Und wie kann ich die Packliste erweitern mit neuen
+    Seiten?“). ••• → „Leere Doppelseite dahinter“. Es zieht nichts um: Die Nummer n im Schlüssel pkal/j-<Datum>-<n> bleibt der Seite für immer,
+    also gelten Haftnotizen, Lesezeichen, Fundstücke, Notizen und die Stellen von Claudes Kästen (place.n, ask.n) weiter. Neu ist nur die
+    Reihenfolge: pkal/t-<Datum>.order = [1, 4, 2, 3] (Nummern in Lesereihenfolge) mit orderAt; was dort nicht steht, folgt dahinter (max + 1,
+    max + 2 …). Ohne order gilt wie bisher n = Stelle. Seitenzahlen, Blättern, „letzte Seite“ und das Weiterlaufen von Kästen gehen nach der
+    Stelle (pkJrPos), Speichern und Verweise nach der Nummer. Bilder schon gespeicherter Seiten zeigen die alte Seitenzahl, bis dort wieder
+    geschrieben wird. Passt ein neuer Kasten auf einer Seite mittendrin nicht mehr hin, schiebt pkJrSpot selbst eine leere Doppelseite ein. PK.ordLocal = eigene Änderung, bis sie in den Daten angekommen ist. */
+ function pkJrNums(ds) {
+  var re = /^j-(\d{4}-\d\d-\d\d)-(\d+)$/, s = {};
+  Object.keys(PK.docs).concat(Object.keys(PK.cache)).forEach(function(k) {
+   var m = re.exec(k);
+   if (m && m[1] === ds) s[+m[2]] = 1;
+  });
+  return Object.keys(s).map(Number);
+ }
+ function pkJrOrd(ds) {
+  var d = PK.docs["t-" + ds], loc = PK.ordLocal && PK.ordLocal[ds], o = d && d.order, seen = {}, l = [], m = 0;
+  if (loc) {
+   if (d && String(d.orderAt || "") >= loc.at) delete PK.ordLocal[ds]; else o = loc.o;
+  }
+  if (!Array.isArray(o)) return {
+   l: l,
+   m: 0
+  };
+  o.forEach(function(k) {
+   k = +k;
+   if (!(k >= 1 && k <= 999) || k !== Math.floor(k) || seen[k]) return;
+   seen[k] = 1;
+   l.push(k);
+   m = Math.max(m, k);
+  });
+  /* Steht eine beschriebene Seite nicht in der Reihenfolge, kommt sie dahinter – Geschriebenes ist nie unsichtbar */
+  for (var k = 1; k < m; k++) if (!seen[k]) {
+   var jd = PK.docs["j-" + ds + "-" + k], c = PK.cache["j-" + ds + "-" + k];
+   if (jd && jd.ink || c && (c.strokes && c.strokes.length || c.imgs && c.imgs.length)) l.push(k);
+  }
+  return {
+   l: l,
+   m: m
+  };
+ }
+ /* Stelle einer Doppelseite (1, 2, 3 …) und umgekehrt die Nummer an einer Stelle */
+ function pkJrPos(ds, n, O) {
+  O = O || pkJrOrd(ds);
+  var i = O.l.indexOf(n);
+  return i >= 0 ? i + 1 : n > O.m ? O.l.length + n - O.m : Math.max(1, O.l.length);
+ }
+ function pkJrAt(ds, p, O) {
+  O = O || pkJrOrd(ds);
+  return p <= O.l.length ? O.l[p - 1] : O.m + p - O.l.length;
+ }
+ function pkJrNext(ds, n) {
+  var O = pkJrOrd(ds);
+  return pkJrAt(ds, pkJrPos(ds, n, O) + 1, O);
+ }
+ /* Alle Nummern in Lesereihenfolge, soweit es Seiten gibt */
+ function pkJrList(ds, n) {
+  var O = pkJrOrd(ds), l = O.l.slice(), top = Math.max(n || 1, pkJrLast(ds));
+  pkJrNums(ds).forEach(function(k) {
+   if (k > top && pkJrHas("j-" + ds + "-" + k)) top = k;
+  });
+  for (var k = O.m + 1; k <= top; k++) l.push(k);
+  return l;
+ }
+ function pkJrOrdSet(ds, l) {
+  var at = isoNow(), ref = S.db.doc("pkal/t-" + ds), patch = {
+   order: l,
+   orderAt: at,
+   updatedAt: at
+  };
+  (PK.ordLocal || (PK.ordLocal = {}))[ds] = {
+   o: l,
+   at: at
+  };
+  (pkJrTalkDoc(ds) ? ref.update(patch) : ref.set(Object.assign({
+   v: 1,
+   kind: "journal-talk",
+   date: ds,
+   createdAt: at
+  }, patch))).catch(function() {
+   toast("Journal: Die neue Reihenfolge ließ sich nicht speichern – versuch es gleich nochmal.");
+  });
+ }
+ /* Leere Doppelseite hinter n einreihen; gibt ihre Nummer zurück */
+ function pkJrDazw(ds, n) {
+  if (!S.db) return pkJrNext(ds, n);
+  var p = pkJrPos(ds, n), l = pkJrList(ds, n), id = Math.max.apply(null, l.concat(pkJrOrd(ds).m)) + 1;
+  l.splice(p, 0, id);
+  pkJrOrdSet(ds, l);
+  return id;
+ }
+ function pkJrTo(ds, n, write) {
+  PK.jr = n;
+  PK.jrDs = ds;
+  render();
+  window.scrollTo(0, 0);
+  if (write) setTimeout(function() {
+   if (pkShown() && PK.jr && !PK.writing) pkWrite(true);
+  }, 0);
+ }
+ function pkJrSeiten(ds, n) {
+  var p = pkJrPos(ds, n);
+  return "S. " + (2 * p - 1) + "–" + 2 * p;
+ }
+ function pkJrMenu() {
+  var on = pkShown() && S.view === "day" && PK.jr > 0 && PK.key.charAt(0) === "j" && !!S.db, has = on && pkJrHas(PK.key), p = on ? pkJrPos(S.date, PK.jr) : 0;
+  $("#menuJrIn").hidden = !has;
+  $("#menuJrWeg").hidden = !on || has || p < 2 || p >= pkJrPos(S.date, pkJrLast(S.date)) || !!pkJrRibbonSig(PK.key);
+ }
+ function pkJrInsert() {
+  if (!(pkShown() && S.view === "day" && PK.jr) || !S.db) return;
+  var ds = S.date, p = pkJrPos(ds, PK.jr), q = p, last = pkJrPos(ds, pkJrLast(ds)), over = function(m) {
+   var s = (m.pl ? [ m.pl ] : []).concat(pkJrSegs(ds, m.pl)).map(function(sg) {
+    return pkJrPos(ds, sg.n);
+   });
+   return s.indexOf(q) >= 0 && s.indexOf(q + 1) >= 0;
+  };
+  /* Läuft ein Kasten von hier auf die nächste Doppelseite weiter, kommt die leere erst danach – sonst wäre er zerrissen */
+  while (pkJrTalks(ds).some(over)) q++;
+  var nx = pkJrAt(ds, q + 1);
+  if (q >= last || !pkJrHas("j-" + ds + "-" + nx)) {
+   pkJrTo(ds, nx, true);
+   toast("Hier ist schon eine leere Doppelseite (" + pkJrSeiten(ds, nx) + ").");
+   return;
+  }
+  var id = pkJrDazw(ds, pkJrAt(ds, q));
+  pkJrTo(ds, id, true);
+  toast("Leere Doppelseite eingefügt (" + pkJrSeiten(ds, id) + (q > p ? ", hinter dem Kasten, der weiterläuft" : "") + "). Alles danach ist nach hinten gerückt.");
+ }
+ function pkJrRemove() {
+  if (!(pkShown() && S.view === "day" && PK.jr) || !S.db) return;
+  var ds = S.date, id = PK.jr, key = PK.key, p = pkJrPos(ds, id), c = PK.cache[key], d = PK.docs[key];
+  if (p < 2 || pkJrHas(key) || pkJrRibbonSig(key)) return;
+  if (c && c.saving) {
+   toast("Die Seite wird noch gespeichert – versuch es gleich nochmal.");
+   return;
+  }
+  if (PK.dirtyKey === key) {
+   PK.dirtyKey = "";
+   clearTimeout(PK.saveT);
+   PK.saveT = null;
+  }
+  /* War hier einmal etwas (alles wegradiert), zeigt der Eintrag noch auf die alten Striche */
+  if (d && d.ink) {
+   PK.docs[key] = Object.assign({}, d, {
+    ink: null,
+    png: null
+   });
+   S.db.doc("pkal/" + key).update({
+    ink: null,
+    png: null,
+    updatedAt: isoNow()
+   }).catch(function() {});
+   fuPages(key, []);
+  }
+  delete PK.cache[key];
+  var l = pkJrList(ds, 1).filter(function(k) {
+   return k !== id;
+  });
+  pkJrOrdSet(ds, l);
+  pkJrTo(ds, pkJrAt(ds, p - 1), false);
+  toast("Leere Doppelseite entfernt. Alles danach ist wieder nach vorn gerückt.");
  }
  function pkJrSave(key, c) {
   var arg = key.slice(2), ds = arg.slice(0, 10), w = c.w, h = Math.ceil(c.h), data = {
@@ -24358,7 +24530,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   var g = pkJrGeoN(ds, pl.n);
   while (left > 0 && out.length < 12) {
    if (r >= g.rows) {
-    if (col) n++, col = 0; else col = 1;
+    if (col) n = pkJrNext(ds, n), col = 0; else col = 1;
     r = 0;
    }
    var k = Math.min(left, g.rows - r);
@@ -24573,16 +24745,21 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   var col = b[1] >= 0 ? 1 : 0, r = b[col] < 0 ? 0 : Math.max(0, Math.ceil((b[col] - 6 * g.s - g.tm) / g.lh)), mm = pkJrTalkRows(txt, c.w, c.h, col, lab, c.sc);
   /* Unten kein Platz mehr: oben auf der nächsten Seite. Sonst fängt der Kasten hier an und läuft bei Bedarf weiter (16.12.2026). */
   if (r >= g.rows) {
-   if (col === 0) col = 1; else n++, col = 0;
+   if (col === 0) col = 1; else n = pkJrHas("j-" + ds + "-" + pkJrNext(ds, n)) ? pkJrDazw(ds, n) : pkJrNext(ds, n), col = 0;
    r = 0;
   }
-  return {
+  var o = {
    n: n,
    col: col,
    r: r,
    m: mm,
    f: 2
   };
+  /* Liefe der Kasten auf eine schon beschriebene Doppelseite weiter (29.12.2026, geschrieben auf einer Seite mittendrin), kommt eine leere dazwischen */
+  if (pkJrHas("j-" + ds + "-" + pkJrNext(ds, n)) && pkJrSegs(ds, o).some(function(sg) {
+   return sg.n !== n;
+  })) pkJrDazw(ds, n);
+  return o;
  }
  /* Neue Antworten auf die Seite setzen; gibt die Stelle der letzten zurück (oder null) */
  /* Punkt am Knopf „Journal“, solange heute ein Zettel oder eine Frage da ist, die noch nicht angezeigt wurde */
@@ -24880,8 +25057,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     erste Seite sofort da und die zweite dauert so lange?“ – bisher lud jede Doppelseite ihre Striche erst, wenn sie angezeigt wurde).
     Auf der Tagesseite wird die erste Journal-Doppelseite vorgeladen. */
  function pkJrPrefetch(ds, n) {
-  [ n + 1, n - 1 ].forEach(function(k) {
-   if (k < 1) return;
+  var O = pkJrOrd(ds), p = n ? pkJrPos(ds, n, O) : 0;
+  [ p + 1, p - 1 ].forEach(function(q) {
+   if (q < 1) return;
+   var k = pkJrAt(ds, q, O);
    var d = PK.docs["j-" + ds + "-" + k];
    if (d && typeof d.ink === "string" && d.ink && !PAP.data[d.ink]) ppLoad(d);
   });
@@ -25803,7 +25982,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  function pkSig(key, c) {
   var kd = key.charAt(0), arg = key.slice(2), days = [], i;
   if (kd === "y") return "y" + Math.random();
-  if (kd === "j") return "j" + arg + "|" + pkJrTalkSig(arg) + "|" + pkJrRibbonSig("j-" + arg) + "|" + fuSig(c.imgs);
+  if (kd === "j") return "j" + arg + "|" + pkJrPos(arg.slice(0, 10), +arg.slice(11) || 1) + "|" + pkJrTalkSig(arg) + "|" + pkJrRibbonSig("j-" + arg) + "|" + fuSig(c.imgs);
   if (kd === "d") days = [ arg ]; else if (kd === "w") for (i = 0; i < 7; i++) days.push(addDays(arg, i)); else {
    var f = arg + "-01", st = weekStart(f), n = Math.ceil((pkDays(st, monthRange(f).last) + 1) / 7) * 7;
    for (i = 0; i < n; i++) days.push(addDays(st, i));
@@ -27554,7 +27733,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
      key: "j-" + ds + "-" + res.n
     }).catch(function() {});
    });
-   toast("Ins Journal verschoben" + (res.n > 1 ? " (Doppelseite " + res.n + ")" : "") + " – oben auf „Journal“ tippen zum Ansehen.");
+   var rp = pkJrPos(ds, res.n);
+   toast("Ins Journal verschoben" + (rp > 1 ? " (Doppelseite " + rp + ")" : "") + " – oben auf „Journal“ tippen zum Ansehen.");
   }, function() {
    toast("Das Journal ließ sich gerade nicht laden. Mit Rückgängig holst du die Auswahl zurück.");
   });
@@ -27630,7 +27810,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     if (col === 0 && b[1] < 0) {
      col = 1;
      r = 0;
-    } else if (tries < 40) return pkJrPut(ds, n + 1, cp, tries + 1);
+    } else if (tries < 40) return pkJrPut(ds, pkJrNext(ds, n), cp, tries + 1);
    }
    var ox = g.cols[col][0] + 3 * g.s, oy = need === 1 ? g.tm + (r + 1) * g.lh - hk * .8 : g.tm + r * g.lh + 5 * g.s;
    var tx = function(x) {
@@ -27690,6 +27870,14 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    };
   });
  }
+ /* Tag über der Uhrzeit (29.12.2026, ihre Randnotiz an der Packliste vom 28.12., neben „20:39“: „ist aber doch ein ganz anderer Tag“): Schreibt sie
+    an einem anderen Tag auf einer Journalseite weiter, steht vor der Uhrzeit der Tag (tm = "29.12. 20:39", gezeichnet in zwei Zeilen) – je
+    Doppelseite und Schreibtag mindestens einmal, auch ohne Pause. Bis 4 Uhr nachts zählt es noch als derselbe Abend. */
+ function pkTmTag(ds) {
+  var t = today();
+  if (t === ds || t === addDays(ds, 1) && nowMin() < 240) return "";
+  return t.slice(8, 10) + "." + t.slice(5, 7) + ". ";
+ }
  function pkJrLastInk(ds) {
   var t = (PK.jrInk || {})[ds] || 0, re = /^j-(\d{4}-\d\d-\d\d)-\d+$/;
   Object.keys(PK.docs).forEach(function(k) {
@@ -27719,12 +27907,17 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    };
    ctx.save();
    ctx.font = font(fs);
-   var tw = ctx.measureText(txt).width;
+   /* „29.12. 20:39“: der Tag steht über der Uhrzeit */
+   var zl = txt.split(" "), tw = Math.max.apply(null, zl.map(function(z) {
+    return ctx.measureText(z).width;
+   }));
    if (tw > mw) ctx.font = font(fs * mw / tw);
    ctx.fillStyle = PAP.lab;
    ctx.textAlign = right ? "left" : "right";
    ctx.textBaseline = "alphabetic";
-   ctx.fillText(txt, right ? w - inO + 3 * g.s : inO - 3 * g.s, g.tm + (row + 1) * g.lh - 3 * g.s);
+   zl.forEach(function(z, i) {
+    ctx.fillText(z, right ? w - inO + 3 * g.s : inO - 3 * g.s, g.tm + (row + 1) * g.lh - 3 * g.s - (zl.length - 1 - i) * 8.6 * g.s);
+   });
    ctx.restore();
   });
  }
@@ -27825,7 +28018,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     Punkte oder so? Oder was ich oben in die Zeile neben dem Datum schreibe?“ – beides): bm.name = getippt im Fenster hinter „⋯“, geht vor. Ohne
     Namen steht in der Liste ihre Überschrift – die Striche über der Kopflinie neben dem Datum, in ihrer Schrift. Ohne beides Datum und Seite. */
  function pkBmWhere(key) {
-  var n = +key.slice(13) || 1;
+  var n = pkJrPos(key.slice(2, 12), +key.slice(13) || 1);
   return "Journal " + shortDate(key.slice(2, 12)) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "");
  }
  /* Striche der Überschrift: über der Kopflinie, links hinter dem Datum; steht dort nichts, rechts zwischen Bändchen und „Journal“ */
@@ -28126,7 +28319,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   return ((h >>> 0) % 31 - 15) / 10;
  }
  function hnWhere(d) {
-  var n = d.key.charAt(0) === "j" ? +d.key.slice(13) || 1 : 0;
+  var n = d.key.charAt(0) === "j" ? pkJrPos(d.key.slice(2, 12), +d.key.slice(13) || 1) : 0;
   return n ? "Journal " + shortDate(d.ds) + (n > 1 ? " · S. " + (2 * n - 1) + "–" + 2 * n : "") : "Tagesseite " + shortDate(d.ds);
  }
  /* Post-it: Rechteck leicht schräg, weicher Schatten, unten etwas dunkler, oranger Klebestreifen oben; glow = Blinken nach dem Hinspringen */
@@ -30208,17 +30401,19 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     dreht sich nur die halbe Seite, ihre Rückseite ist die neue linke bzw. rechte Hälfte. */
  function pkNav(dir) {
   if (S.view === "day" && PK.jr) {
+   var O = pkJrOrd(S.date), pp = pkJrPos(S.date, PK.jr, O);
    if (dir > 0) {
-    if (pkJrHas(PK.key)) {
-     PK.jr++;
+    /* auch über eine leere Doppelseite hinweg, solange danach noch etwas kommt */
+    if (pkJrHas(PK.key) || pp < pkJrPos(S.date, pkJrLast(S.date), O)) {
+     PK.jr = pkJrAt(S.date, pp + 1, O);
      render();
     } else {
      PK.jrDs = addDays(S.date, 1);
      PK.jr = 1;
      go(PK.jrDs);
     }
-   } else if (PK.jr > 1) {
-    PK.jr--;
+   } else if (pp > 1) {
+    PK.jr = pkJrAt(S.date, pp - 1, O);
     render();
    } else {
     PK.jrDs = addDays(S.date, -1);
@@ -31346,7 +31541,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    if (PK.key.charAt(0) === "j") {
     var tk = PK.tmKeep;
     PK.tmKeep = null;
-    if (Date.now() - pkJrLastInk(PK.key.slice(2, 12)) >= 12e5) PK.cur.tm = hhmm(nowMin()); else if (tk && tk.k === PK.key && Date.now() - tk.at < 12e4 && tk.r === p[0] >= PK.c.w / 2 && Math.abs(p[1] - tk.y) < tk.lh * 1.5) PK.cur.tm = tk.tm;
+    var ft = pkTmTag(PK.key.slice(2, 12)), tn = ft + hhmm(nowMin());
+    if (Date.now() - pkJrLastInk(PK.key.slice(2, 12)) >= 12e5) PK.cur.tm = tn; else if (tk && tk.k === PK.key && Date.now() - tk.at < 12e4 && tk.r === p[0] >= PK.c.w / 2 && Math.abs(p[1] - tk.y) < tk.lh * 1.5) PK.cur.tm = tk.tm; else if (ft && !(PK.cache[PK.key] || PK.c).strokes.some(function(q) {
+     return q.tm && String(q.tm).indexOf(ft) === 0;
+    })) PK.cur.tm = tn;
    }
    /* Stift und Füller: nur das neue Stück zeichnen (schnell); Bleistift und Textmarker sind durchscheinend → Ausschnitt neu aufbauen */
    PK.inc = (!PK.cur.t || PK.cur.t === "f" || PK.cur.t === "p") && !PK.cur.x;
@@ -32348,6 +32546,14 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   closeMenu();
   if (pkShown()) pkToolsOpen();
  });
+ $("#menuJrIn").addEventListener("click", function() {
+  closeMenu();
+  pkJrInsert();
+ });
+ $("#menuJrWeg").addEventListener("click", function() {
+  closeMenu();
+  pkJrRemove();
+ });
  $("#menuZu").addEventListener("click", function() {
   closeMenu();
   zuZu();
@@ -32465,7 +32671,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    var g = pkJrGeo(c.w, c.h, c.sc), b = pkJrBoxBottoms(ds, n, g, pkJrBottoms(c, g)), nn = n;
    var col = b[1] >= 0 ? 1 : 0, r = b[col] < 0 ? 0 : Math.max(0, Math.ceil((b[col] - 6 * g.s - g.tm) / g.lh));
    if (r >= g.rows) {
-    if (col === 0) col = 1; else nn++, col = 0;
+    if (col === 0) col = 1; else nn = pkJrNext(ds, n), col = 0;
     r = 0;
    }
    PK.jr = nn;
@@ -32616,9 +32822,9 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
      if (sg.n === n) b[sg.col] = 1;
     });
    });
-   return b[1] < 0 ? n : n + 1;
+   return b[1] < 0 ? n : pkJrNext(ds, n);
   }, function() {
-   return n + 1;
+   return pkJrNext(ds, n);
   });
  }
  function pkJrOpenFree(tries) {
