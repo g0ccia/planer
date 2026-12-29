@@ -25796,7 +25796,18 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  }
  /* Eigener Vordruck aus den Daten (30.12.2026, ihr Ja um 00:15 zur Motorradkarte): config/vordruck["y-<Jahr>"] = { t: Überschrift, w, h, e: [ … ] }
     ersetzt auf der Jahresseite das Feld „Notizen“. Gehört zum Papier wie Linien und Monate: Radierer und Lasso lassen ihn stehen, sie malt darüber.
-    e: l = Linie, a = Fläche, r = Rahmen, o = Punkt, t = Text, rules = Schreiblinien; c = Farbe aus pkVorCol. Inhalt nur in den Daten, nicht hier. */
+    e: l = Linie, a = Fläche, b = Berg, r = Rahmen, o = Punkt, t = Text, rules = Schreiblinien; c = Farbe aus pkVorCol. Inhalt nur in den Daten,
+    nicht hier. Punkte von l und a: Liste [x, y, …] oder kurz als Text „x y dx dy …“ in Fünfteln einer Einheit. */
+ function pkVorPts(p) {
+  if (typeof p !== "string") return Array.isArray(p) ? p : null;
+  var z = p.trim().split(/\s+/).map(Number), x = 0, y = 0, out = [];
+  for (var i = 0; i + 1 < z.length; i += 2) {
+   x += z[i] || 0;
+   y += z[i + 1] || 0;
+   out.push(x / 5, y / 5);
+  }
+  return out.length > 3 ? out : null;
+ }
  function pkVorOf(key) {
   var v = S.vor && S.vor[key];
   return v && Array.isArray(v.e) && v.w > 0 && v.h > 0 ? v : null;
@@ -25826,9 +25837,23 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   ctx.scale(k, k);
   ctx.lineCap = ctx.lineJoin = "round";
   v.e.forEach(function(o) {
-   var i, p = o.l || o.a;
+   var i, p = pkVorPts(o.l || o.a);
    ctx.globalAlpha = 1;
-   if (Array.isArray(p)) {
+   if (Array.isArray(o.b)) {
+    /* Berg: Buckel mit kleinem Schattenstrich, [Mitte x, y, halbe Breite, Höhe] */
+    var bx = o.b[0], by = o.b[1], bw = o.b[2], bh = o.b[3];
+    ctx.strokeStyle = pkVorCol(o.c || "wood");
+    ctx.lineWidth = .9;
+    ctx.beginPath();
+    ctx.moveTo(bx - bw, by + bh * .5);
+    ctx.quadraticCurveTo(bx - bw * .1, by - bh * 1.5, bx + bw, by + bh * .5);
+    ctx.stroke();
+    ctx.lineWidth = .6;
+    ctx.beginPath();
+    ctx.moveTo(bx + bw * .1, by - bh * .3);
+    ctx.lineTo(bx + bw * .35, by + bh * .15);
+    ctx.stroke();
+   } else if (p) {
     ctx.beginPath();
     ctx.moveTo(num(p[0]), num(p[1]));
     if (o.g) {
