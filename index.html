@@ -4377,6 +4377,30 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   { k: "schritte", n: "Schritte", art: "balken", c: "--zh-tag", g: "Tag", f: zhO("steps"), d: 0, aus: 1, t: function(v) {
    return String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ".");
   } } ];
+ /* Eigene Zeilen aus config/befinden (s. bfMehr) hinter der Zeile „nach“ einsetzen, sonst ans Ende der Beschwerden */
+ function zhMehr() {
+  for (var i = ZH_M.length - 1; i >= 0; i--) if (ZH_M[i].eig) ZH_M.splice(i, 1);
+  bfMehr().reverse().forEach(function(z) {
+   var p = -1, e = -1;
+   ZH_M.forEach(function(m, i) {
+    if (m.g === "Beschwerden") {
+     e = i;
+     if (m.k === z.nach) p = i;
+    }
+   });
+   ZH_M.splice((p < 0 ? e : p) + 1, 0, {
+    k: "m-" + z.k,
+    n: z.n,
+    art: "stufen",
+    g: "Beschwerden",
+    eig: 1,
+    f: function(ds) {
+     return mehrOf(ds, z.k);
+    }
+   });
+  });
+  if (!$("#zhView").hidden) renderZh();
+ }
  function zhTxt(m, v, schnitt) {
   if (!isNum(v)) return "–";
   return m.t ? m.t(v) : zhKomma(v, m.d != null ? m.d : schnitt ? 1 : 0);
@@ -4840,7 +4864,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     return cycleAt(ds).phase === "luteal";
    }).length / z.length : null;
   }, la = lut(best.hoch), lb = lut(tief);
-  if (la != null && lb != null) {
+  if (!m.eig && la != null && lb != null) {
    var p = (la * best.hoch.length + lb * tief.length) / (best.hoch.length + tief.length), s = Math.sqrt(p * (1 - p));
    if (s > 0) zeilen.push({
     m: {
@@ -6589,6 +6613,23 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  function bodyOf(ds) {
   return plainObj(plainObj(S.days.get(ds)).body);
  }
+ /* Eigene feste Zeilen im Befinden (30.12.2026, ihr Ja um 00:15): etwas mit 0–3 mitschreiben, das keine eigene Beschwerde ist, und es in
+    „Zusammenhänge“ neben den Beschwerden sehen. config/befinden.zeilen = { <k>: { n: Name, h: Hinweis, nach: <Zeile>, ab, bis } },
+    Wert je Tag in days/<Datum>.body.mehr.<k>. Zählt nicht als Beschwerde am Knopf. ab/bis: außerhalb nur, wenn schon etwas drinsteht. */
+ function bfMehr() {
+  var z = plainObj(plainObj(S.bfCfg).zeilen);
+  return Object.keys(z).filter(function(k) {
+   return z[k] && typeof z[k].n === "string" && z[k].n;
+  }).map(function(k) {
+   return Object.assign({}, z[k], {
+    k: k
+   });
+  });
+ }
+ function mehrOf(ds, k) {
+  var v = plainObj(bodyOf(ds).mehr)[k];
+  return isNum(v) ? v : null;
+ }
  function ouraOf(ds) {
   return plainObj(plainObj(S.days.get(ds)).oura);
  }
@@ -6700,6 +6741,17 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     var p = {};
     p[sy[0]] = v;
     bfSave(ds, p);
+   }));
+  });
+  bfMehr().forEach(function(z) {
+   var cur = mehrOf(ds, z.k);
+   if (cur == null && (z.ab && ds < z.ab || z.bis && ds > z.bis)) return;
+   row(z.n, z.h || "", bfScale(cur, 0, 3, "", z.n, function(v) {
+    var e = {};
+    e[z.k] = v;
+    bfSave(ds, {
+     mehr: e
+    });
    }));
   });
   var ex = plainObj(b.extra);
@@ -25324,8 +25376,11 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     ms: Date.parse(m.at || "") || 0,
     /* diktat = selbst gesprochener Zettel (29.12.2026, Kurzbefehl „Gedanke“, z. B. von der Apple Watch): verhält sich wie ein Impuls,
        also kein „An Claude“ und kein Warten, nur in Orange statt Lavendel */
-    kind: m.kind === "impuls" || m.kind === "diktat" ? "impuls" : "claude",
+    /* geschichte (30.12.2026, ihr Ja um 00:15): Fortsetzungsgeschichte, sie schreibt darunter weiter. Eigene Farbe und Überschrift (label).
+       live = Claude sitzt gerade im Chat daran, dann mit „An Claude“ wie eine Frage, sonst still wie ein Impuls */
+    kind: m.kind === "impuls" || m.kind === "diktat" || m.kind === "geschichte" && !m.live ? "impuls" : "claude",
     di: m.kind === "diktat",
+    ge: m.kind === "geschichte",
     label: typeof m.label === "string" ? m.label : "",
     pl: p && isNum(p.n) && isNum(p.r) && isNum(p.m) ? p : null
    });
@@ -25402,8 +25457,11 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   var L = pkJrTalkLay2(cx, txt, lab || "Claude", g.cols[col][0], g.cols[col][1], g.s);
   return Math.max(1, L.lines.length);
  }
+ function pkJrLab(m) {
+  return m.ge ? m.label || "Geschichte" : m.kind === "impuls" ? m.label || "Impuls" : "Claude";
+ }
  function pkJrTalkDraw2(ctx, ds, m, n, g) {
-  var lab = m.kind === "impuls" ? m.label || "Impuls" : "Claude", g0 = m.pl.n === n ? g : pkJrGeoN(ds, m.pl.n), c0 = g0.cols[m.pl.col ? 1 : 0], ww = c0[1] - c0[0];
+  var lab = pkJrLab(m), g0 = m.pl.n === n ? g : pkJrGeoN(ds, m.pl.n), c0 = g0.cols[m.pl.col ? 1 : 0], ww = c0[1] - c0[0];
   pkJrSegs(ds, m.pl).forEach(function(sg) {
    if (sg.n !== n) return;
    /* Umbruch immer nach der Spalte, in der der Kasten anfängt: Läuft er von einer alten schmalen auf eine neue breitere Doppelseite weiter,
@@ -25411,9 +25469,9 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    var x0 = g.cols[sg.col][0], x1 = g.cols[sg.col][1], L = pkJrTalkLay2(ctx, m.text, lab, x0, x0 + ww, g.s);
    var y0 = g.tm + sg.r * g.lh + 4 * g.s, y1 = g.tm + (sg.r + sg.m) * g.lh + 2 * g.s;
    ctx.save();
-   ctx.fillStyle = m.di ? "rgba(232, 146, 52, 0.2)" : PKC.tkBg || "rgba(186, 172, 226, 0.24)";
+   ctx.fillStyle = m.di ? "rgba(232, 146, 52, 0.2)" : m.ge ? "rgba(42, 138, 142, 0.17)" : PKC.tkBg || "rgba(186, 172, 226, 0.24)";
    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-   ctx.fillStyle = m.di ? "rgba(214, 106, 31, 0.85)" : "rgba(190, 112, 132, 0.78)";
+   ctx.fillStyle = m.di ? "rgba(214, 106, 31, 0.85)" : m.ge ? "rgba(33, 118, 124, 0.85)" : "rgba(190, 112, 132, 0.78)";
    ctx.fillRect(x0, y0, L.bar, y1 - y0);
    ctx.textBaseline = "alphabetic";
    ctx.textAlign = "left";
@@ -25531,7 +25589,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   });
   var nb = am > pm && isNum(ask.n) && ask.n >= 1 ? ask.n : Math.max(1, pkJrLast(ds));
   for (var i = 0; i < open.length; i++) {
-   var sgl = last ? pkJrSegs(ds, last.p) : [], p = pkJrSpot(ds, sgl.length ? sgl[sgl.length - 1].n : nb, open[i].text, open[i].kind === "impuls" ? open[i].label || "Impuls" : "Claude");
+   var sgl = last ? pkJrSegs(ds, last.p) : [], p = pkJrSpot(ds, sgl.length ? sgl[sgl.length - 1].n : nb, open[i].text, pkJrLab(open[i]));
    if (!p) return last;
    var patch = {
     place: {},
@@ -25676,7 +25734,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   });
   if (!m.childNodes.length) m.append(el("div", "pk-wq-note", "Noch keine Impulse da."));
   var tl = pkJrTalks(S.date), lt = tl[tl.length - 1];
-  if (lt && lt.kind === "impuls") {
+  if (lt && lt.kind === "impuls" && !lt.ge) {
    var off = el("button", "ink-wq-off", lt.di ? "Letzten Zettel wieder entfernen" : "Letzten Impuls wieder entfernen");
    off.type = "button";
    off.addEventListener("click", function(e) {
@@ -26485,6 +26543,126 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    });
   }
  }
+ /* Eigener Vordruck aus den Daten (30.12.2026, ihr Ja um 00:15 zur Motorradkarte): config/vordruck["y-<Jahr>"] = { t: Überschrift, w, h, e: [ … ] }
+    ersetzt auf der Jahresseite das Feld „Notizen“. Gehört zum Papier wie Linien und Monate: Radierer und Lasso lassen ihn stehen, sie malt darüber.
+    e: l = Linie, a = Fläche, r = Rahmen, o = Punkt, t = Text, rules = Schreiblinien; c = Farbe aus pkVorCol. Inhalt nur in den Daten, nicht hier. */
+ function pkVorOf(key) {
+  var v = S.vor && S.vor[key];
+  return v && Array.isArray(v.e) && v.w > 0 && v.h > 0 ? v : null;
+ }
+ function pkVorCol(c) {
+  var n = !!PAP.nt;
+  return {
+   ink: PAP.ink,
+   lab: PAP.lab,
+   muted: PAP.muted,
+   rose: PKC.rose,
+   rule: PKC.rule,
+   line: n ? "rgba(222, 196, 160, 0.4)" : "rgba(120, 92, 56, 0.42)",
+   paper: INK_CREAM,
+   water: n ? "#7FA9CC" : "#5B87B5",
+   sea: n ? "rgba(110, 155, 200, 0.16)" : "rgba(91, 135, 181, 0.16)",
+   wood: n ? "#9DB083" : "#73864F",
+   orange: n ? "#E8843F" : "#D0612D"
+  }[c] || c || PAP.ink;
+ }
+ function pkVorDraw(ctx, v, x, y, wd, hh, s, hit) {
+  var k = Math.min(wd / v.w, hh / v.h), num = function(z) {
+   return +z || 0;
+  };
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.lineCap = ctx.lineJoin = "round";
+  v.e.forEach(function(o) {
+   var i, p = o.l || o.a;
+   ctx.globalAlpha = 1;
+   if (Array.isArray(p)) {
+    ctx.beginPath();
+    ctx.moveTo(num(p[0]), num(p[1]));
+    if (o.g) {
+     /* weich: durch die Mitten der Strecken */
+     for (i = 2; i + 3 < p.length; i += 2) ctx.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2);
+     ctx.lineTo(p[p.length - 2], p[p.length - 1]);
+    } else for (i = 2; i + 1 < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+    if (o.a) {
+     ctx.closePath();
+     ctx.globalAlpha = o.o > 0 ? o.o : 1;
+     ctx.fillStyle = pkVorCol(o.c);
+     ctx.fill();
+     ctx.globalAlpha = 1;
+     if (!o.b) return;
+     ctx.strokeStyle = pkVorCol(o.b);
+    } else ctx.strokeStyle = pkVorCol(o.c);
+    ctx.lineWidth = num(o.s) || 1;
+    ctx.setLineDash(Array.isArray(o.d) ? o.d : []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+   } else if (Array.isArray(o.r)) {
+    if (o.sea) {
+     ctx.fillStyle = pkVorCol("sea");
+     ctx.fillRect(o.r[0], o.r[1], o.r[2], o.r[3]);
+    }
+   } else if (Array.isArray(o.o)) {
+    ctx.fillStyle = pkVorCol(o.c);
+    ctx.beginPath();
+    ctx.arc(o.o[0], o.o[1], o.o[2], 0, 7);
+    ctx.fill();
+   } else if (Array.isArray(o.rules)) {
+    ctx.strokeStyle = pkVorCol(o.c || "rule");
+    ctx.lineWidth = .6;
+    ctx.beginPath();
+    for (i = o.rules[1]; i <= o.rules[3]; i += Math.max(6, num(o.rules[4]))) {
+     ctx.moveTo(o.rules[0], i);
+     ctx.lineTo(o.rules[0] + o.rules[2], i);
+    }
+    ctx.stroke();
+   } else if (typeof o.t === "string") {
+    /* Schrift mit Papierrand, damit Flüsse und Grenzen nicht durchlaufen */
+    var sz = num(o.f) || 8;
+    ctx.font = ES.ok ? esFont(sz * .84, "Lora, Georgia, serif") : "400 " + sz + "px Lora, Georgia, serif";
+    ctx.textAlign = o.al || "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.globalAlpha = .82;
+    ctx.strokeStyle = INK_CREAM;
+    ctx.lineWidth = sz * .32;
+    ctx.strokeText(o.t, num(o.x), num(o.y));
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = pkVorCol(o.c);
+    ctx.fillText(o.t, num(o.x), num(o.y));
+   }
+  });
+  /* Rahmen zuletzt, über den Rändern der Flächen */
+  v.e.forEach(function(o) {
+   if (!Array.isArray(o.r)) return;
+   ctx.strokeStyle = pkVorCol(o.c);
+   ctx.lineWidth = num(o.s) || .8;
+   ctx.strokeRect(o.r[0], o.r[1], o.r[2], o.r[3]);
+   hit({
+    x: x + o.r[0] * k,
+    y: y + o.r[1] * k,
+    w: o.r[2] * k,
+    h: o.r[3] * k,
+    lupe: true
+   });
+  });
+  ctx.restore();
+ }
+ /* Karte antippen = so groß wie möglich auf den Bildschirm, nochmal antippen = zurück. Beim Schreiben vergrößert bleibt es, wie es ist. */
+ function pkLupe(h) {
+  if (PK.zoom > 1.05) {
+   if (!PK.writing) pkZoomTo(1, window.innerWidth / 2, window.innerHeight / 2);
+   return;
+  }
+  var cx = h.x + h.w / 2, cy = h.y + h.h / 2, pi = -1;
+  PK.parts.forEach(function(pt, i) {
+   if (cx >= pt.x0) pi = i;
+  });
+  if (pi < 0) return;
+  var hb = $(".head"), t0 = hb ? Math.max(0, hb.getBoundingClientRect().bottom) : 0, z = Math.min((PK.el.clientWidth || window.innerWidth) * .97 / (h.w * PK.k), (window.innerHeight - t0) * .95 / (h.h * PK.k));
+  if (z < 1.08) return;
+  pkZoomTo(z, window.innerWidth / 2, (t0 + window.innerHeight) / 2, [ cx, cy ], pi);
+ }
  function pkTplYear(ctx, yr, w, h, hit) {
   var s = Math.max(.85, Math.min(1.3, w / 540)), m = Math.round(14 * s), half = w / 2, g = 8 * s, gc = 12 * s;
   var land = h < w * .9, nc = land ? 3 : 2, nr = land ? 2 : 3, gr = 8 * s;
@@ -26507,12 +26685,13 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    });
   }
   var ny = top + nr * (bh + gr) + 4 * s;
-  [ [ m, "Ziele" ], [ half + g / 2, "Notizen" ] ].forEach(function(sd, k) {
+  var vor = pkVorOf("y-" + yr);
+  [ [ m, "Ziele" ], [ half + g / 2, vor && vor.t || "Notizen" ] ].forEach(function(sd, k) {
    var x = sd[0], wd = half - g / 2 - m;
    ppSerif(ctx, sd[1], x, ny + 14 * s, 13 * s, PAP.muted, true);
    ctx.fillStyle = PAP.ink;
    ctx.fillRect(x, ny + 20 * s, wd, 1.1 * s);
-   pkRules(ctx, x, ny + 20 * s, h - m, wd, 18 * s);
+   if (k === 1 && vor) pkVorDraw(ctx, vor, x, ny + 20 * s, wd, h - 8 * s - ny - 20 * s, s, hit); else pkRules(ctx, x, ny + 20 * s, h - m, wd, 18 * s);
    if (k === 0) pkYearGoals(ctx, yr, x, ny, wd, h - m, s, hit);
    if (k === 1) {
     /* Legende: Kästchen in den vier Farben mit verplanter Zeit, rechtsbündig */
@@ -27163,6 +27342,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   }
   if (h.addGoal) {
    goalNew(h.addGoal);
+   return;
+  }
+  if (h.lupe) {
+   pkLupe(h);
    return;
   }
   if (h.notesList) {
@@ -33762,6 +33945,15 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   }, function() {});
   db.doc("config/cycle").onSnapshot(function(d) {
    S.cycle = d.exists ? d.data() : null;
+   if (S.loaded && !busy()) render();
+  }, function() {});
+  db.doc("config/vordruck").onSnapshot(function(d) {
+   S.vor = d.exists ? d.data() : null;
+   if (S.loaded && !busy()) render();
+  }, function() {});
+  db.doc("config/befinden").onSnapshot(function(d) {
+   S.bfCfg = d.exists ? d.data() : null;
+   zhMehr();
    if (S.loaded && !busy()) render();
   }, function() {});
   db.doc("config/sleep").onSnapshot(function(d) {
