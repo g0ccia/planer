@@ -1804,6 +1804,64 @@ body.inking { -webkit-user-select: none; user-select: none; -webkit-touch-callou
 .talk-hint { display: block; width: 100%; margin: 2px 0 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
   background: var(--surface); color: var(--fg); font: 14px/1.3 var(--f-serif); text-align: left; cursor: pointer; }
 
+/* Zusammenhänge */
+:root { --zh-nacht: color-mix(in srgb, #6F7FC4 80%, var(--fg)); --zh-tag: color-mix(in srgb, #8A9096 82%, var(--fg)); --zh0: color-mix(in srgb, var(--fg) 7%, var(--surface)); --zh1: color-mix(in srgb, var(--red) 30%, var(--surface)); --zh2: color-mix(in srgb, var(--red) 62%, var(--surface)); --zh3: var(--red); }
+.zh-sheet { max-width: 900px; height: min(94%, 960px); }
+#zhBody { gap: 12px; }
+.zh-zeit { display: flex; align-items: center; gap: 4px; font: 400 14px/1.2 var(--f-serif); color: var(--fg); font-variant-numeric: tabular-nums; }
+.zh-zeit .plain-btn { margin-left: auto; color: var(--red); padding: 8px 2px; }
+.zh-pf { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--fg); font: 500 22px/1 var(--f-serif); cursor: pointer; }
+.zh-pf:disabled { opacity: 0.25; }
+.zh-karte { position: sticky; top: 0; z-index: 2; min-height: 104px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+.zh-karte p { margin: 0; }
+.zh-kopf { display: flex; align-items: center; gap: 4px 10px; width: 100%; min-height: 28px; }
+.zh-kopf b { font: 600 16px/1.2 var(--f-serif); }
+.zh-kopf small { font: 500 12px/1.2 var(--f-cond); letter-spacing: 0.02em; color: var(--fg-soft); }
+.zh-nav { margin: -4px -6px -4px auto; display: flex; flex: none; }
+.zh-hint { font-size: 13.5px; line-height: 1.45; color: var(--fg-soft); }
+.zh-jume { font: italic 400 14.5px/1.35 var(--f-serif); color: var(--fg); }
+.zh-war { font-size: 13.5px; line-height: 1.4; color: var(--fg-soft); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.zh-karte .plain-btn { margin-top: auto; color: var(--red); }
+.zh-oben { display: flex; flex-direction: column; gap: 12px; }
+.zh-feld svg { display: block; width: 100%; height: auto; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.zh-skala { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 500 12px/1.3 var(--f-cond); letter-spacing: 0.02em; color: var(--fg-soft); }
+.zh-skala i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.zh-skala .neu { flex-basis: 100%; }
+.zh-vgl { display: flex; flex-direction: column; gap: 10px; }
+.zh-vgl .panel-sub { margin-bottom: 0; }
+.zh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.zh-chip { border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--fg-soft); padding: 7px 12px; font: 500 13px/1.1 var(--f-cond); letter-spacing: 0.02em; cursor: pointer; }
+.zh-chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+.zh-erg { display: flex; flex-direction: column; gap: 10px; }
+.zh-leg { display: flex; flex-wrap: wrap; gap: 4px 18px; font: 400 14px/1.3 var(--f-serif); color: var(--fg); }
+.zh-leg i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; background: var(--red); }
+.zh-leg .b i { background: var(--zh-tag); }
+.zh-leg small { margin-left: 6px; font: 500 12px/1 var(--f-cond); color: var(--fg-soft); }
+.zh-paar { display: grid; grid-template-columns: minmax(0, 1fr) 58px; gap: 3px 10px; align-items: center; }
+.zh-paar .n { grid-column: 1 / -1; font: 400 14px/1.3 var(--f-serif); color: var(--fg); }
+.zh-paar .bal { height: 9px; display: block; }
+.zh-paar .bal i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--red); }
+.zh-paar .bal.b i { background: var(--zh-tag); }
+.zh-paar .w { font: 500 13px/1 var(--f-cond); color: var(--fg); text-align: right; font-variant-numeric: tabular-nums; }
+.zh-tab summary { font: 600 11px/1 var(--f-cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-soft); padding: 8px 0; cursor: pointer; }
+.zh-tabw { overflow-x: auto; }
+.zh-tab table { border-collapse: collapse; font: 500 12.5px/1.2 var(--f-cond); font-variant-numeric: tabular-nums; }
+.zh-tab th, .zh-tab td { padding: 5px 9px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; color: var(--fg); }
+.zh-tab th { color: var(--fg-soft); font-weight: 600; }
+.zh-tab th:first-child { text-align: left; }
+
+#netzPille { position: fixed; left: calc(10px + env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 190;
+  display: inline-flex; align-items: center; gap: 7px; min-height: 30px; min-width: 30px; max-width: min(340px, calc(100vw - 110px)); box-sizing: border-box; padding: 6px;
+  border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); color: var(--fg-soft); box-shadow: 0 2px 10px var(--shadow);
+  font: 500 13px/1.3 var(--f-cond); letter-spacing: 0.02em; text-align: left; cursor: pointer; }
+#netzPille svg { flex: none; width: 16px; height: 16px; }
+#netzPille span { display: none; }
+#netzPille.auf { padding: 6px 12px 6px 9px; }
+#netzPille.auf span { display: block; }
+#netzPille.lang { font: 400 14px/1.4 var(--f-serif); letter-spacing: 0; color: var(--fg); padding: 9px 13px 10px 11px; align-items: flex-start; }
+#netzPille.lang svg { margin-top: 2px; }
+@media print { #netzPille { display: none; } }
+
 /* Lernen (Karteikarten) */
 .ln-head { display: flex; flex-direction: column; gap: 3px; }
 .ln-deck { margin: 0; font: 600 18px/1.2 var(--f-serif); color: var(--fg); text-wrap: balance; }
@@ -2444,7 +2502,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
 <nav class="daybar" aria-label="Tag wechseln">
   <div class="dock">
     <div class="pill" id="pill"></div>
-    <button class="menu-dot" id="menuBtn" type="button" aria-label="Menü: Suche, Notizen, Nach Tags, Habits, Bücher, Lernen, Stunden, Foto, Handschrift, Papierbuch" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+    <button class="menu-dot" id="menuBtn" type="button" aria-label="Menü: Suche, Notizen, Nach Tags, Habits, Bücher, Lernen, Zusammenhänge, Stunden, Foto, Handschrift, Papierbuch" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>
     </button>
   </div>
@@ -2461,6 +2519,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   <button type="button" role="menuitem" data-tab="habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V13M9.3 20V9M14.7 20v-6M20 20V5"/></svg>Habits<small id="menuHabits"></small></button>
   <button type="button" role="menuitem" id="menuBooks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H9v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M9 4h4v16H9"/><path d="M15.2 5.2l3.4-.9 3 13.6-3.4.9z"/></svg>Bücher<small id="menuBooksN"></small></button>
   <button type="button" role="menuitem" id="menuLearn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6.5" width="13" height="13" rx="2"/><path d="M7.5 3.5h11a2 2 0 0 1 2 2v11"/><path d="M8 11.5h4M8 15h3"/></svg>Lernen<small id="menuLearnN"></small></button>
+  <button type="button" role="menuitem" id="menuZh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5l4-4 4 5 3.5-3.5 5.5 3"/><path d="M4 15h3M10 15h4M17 15h3M4 19.5h6M13 19.5h7"/></svg>Zusammenhänge</button>
   <button type="button" role="menuitem" id="menuHours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Stunden</button>
   <button type="button" role="menuitem" id="menuPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.3" r="3.4"/></svg>Foto</button>
   <button type="button" role="menuitem" id="menuInk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg>Handschrift</button>
@@ -2478,6 +2537,20 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
       <button class="plain-btn" type="button" id="mvClose">Schließen</button>
     </div>
     <div class="mv-body" id="mvBody"></div>
+  </section>
+</div>
+
+<div class="bscrim" id="zhView" hidden>
+  <section class="bsheet zh-sheet" role="dialog" aria-modal="true" aria-label="Zusammenhänge">
+    <div class="sheet-head">
+      <div class="viewsw" id="zhSpan" role="group" aria-label="Zeitraum">
+        <button type="button" data-n="28" aria-pressed="true">4 Wochen</button>
+        <button type="button" data-n="91" aria-pressed="false">3 Monate</button>
+        <button type="button" data-n="alles" aria-pressed="false">Alles</button>
+      </div>
+      <button class="plain-btn" type="button" id="zhClose">Schließen</button>
+    </div>
+    <div class="mv-body" id="zhBody"></div>
   </section>
 </div>
 
@@ -3477,6 +3550,849 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    openHours(monthRange(S.date).first);
   });
   return b;
+ }
+ /* Zusammenhänge (29.12.2026, ihr Ja um 20:50): Befinden, Beschwerden, Nacht und Arbeit als Verlauf untereinander auf einer Zeitachse.
+    Tag antippen oder mit dem Finger drüberfahren = Werte und was an dem Tag war. Darunter „Was zusammen vorkommt“: Mittelwerte an Tagen
+    mit viel und mit wenig von einer Sache. „Teilen“ macht ein Bild nur mit den Werten, ohne Einträge und Namen.
+    Quelle: days/<Datum>.body und .oura, config/cycle, Termine wie in „Stunden“. Schreibt nichts außer der Auswahl auf dem Gerät. */
+ var ZH = {
+  span: "28",
+  end: null,
+  sel: null,
+  vgl: null,
+  off: null
+ };
+ function zhB(k) {
+  return function(ds) {
+   return bodyOf(ds)[k];
+  };
+ }
+ function zhO(k, f) {
+  return function(ds) {
+   var v = ouraOf(ds)[k];
+   return isNum(v) ? v * (f || 1) : null;
+  };
+ }
+ function zhKomma(v, n) {
+  return v.toFixed(n == null ? 1 : n).replace(".", ",");
+ }
+ function zhStd(v) {
+  return fmtHM(v * 60);
+ }
+ function zhArbeit(ds) {
+  if (ds > today()) return null;
+  var w = dayWork(ds);
+  return (w.w + w.t) / 60;
+ }
+ /* art: linie | stufen (0–3) | balken; aus = am Anfang ausgeblendet */
+ var ZH_M = [ { k: "stimmung", n: "Stimmung", art: "linie", lo: 1, hi: 5, c: "--orange", g: "Befinden", f: zhB("stimmung") },
+  { k: "energie", n: "Energie", art: "linie", lo: 1, hi: 5, c: "--water", g: "Befinden", f: zhB("energie") },
+  { k: "erschoepfung", n: "Erschöpfung", art: "stufen", g: "Beschwerden", f: zhB("erschoepfung") },
+  { k: "kopfgluehen", n: "Kopfglühen", art: "stufen", g: "Beschwerden", f: zhB("kopfgluehen") },
+  { k: "kopfschmerzen", n: "Kopfschmerzen", art: "stufen", g: "Beschwerden", f: zhB("kopfschmerzen") },
+  { k: "nacken", n: "Nacken", art: "stufen", g: "Beschwerden", f: zhB("nacken") },
+  { k: "haende", n: "Hände", art: "stufen", g: "Beschwerden", f: zhB("haende") },
+  { k: "durchfall", n: "Durchfall", art: "stufen", g: "Beschwerden", f: zhB("durchfall") },
+  { k: "schlaf", n: "Schlaf", art: "balken", c: "--zh-nacht", g: "Nacht", f: zhO("sleepMin", 1 / 60), t: zhStd, soll: function() {
+   return sleepNeed() / 60;
+  } },
+  { k: "unruhe", n: "Unruhiger Schlaf", art: "stufen", g: "Nacht", f: unrestOf },
+  { k: "hrv", n: "HFV", nt: "Herzfrequenzvar.", art: "linie", c: "--zh-nacht", g: "Nacht", f: zhO("hrv"), d: 0 },
+  { k: "puls", n: "Tiefster Puls", art: "linie", c: "--zh-nacht", g: "Nacht", f: zhO("hrLow"), d: 0, aus: 1 },
+  { k: "temp", n: "Temperatur", nt: "Temp.-Abw. (°C)", art: "linie", c: "--zh-nacht", g: "Nacht", f: zhO("tempDev"), d: 2, aus: 1, nv: 1 },
+  { k: "form", n: "Tagesform", art: "linie", c: "--zh-nacht", g: "Nacht", f: zhO("readiness"), d: 0, aus: 1 },
+  { k: "arbeit", n: "Fahrschule", nt: "Arbeit", art: "balken", c: "--zh-tag", g: "Tag", f: zhArbeit, t: zhStd },
+  { k: "schritte", n: "Schritte", art: "balken", c: "--zh-tag", g: "Tag", f: zhO("steps"), d: 0, aus: 1, t: function(v) {
+   return String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ".");
+  } } ];
+ function zhTxt(m, v, schnitt) {
+  if (!isNum(v)) return "–";
+  return m.t ? m.t(v) : zhKomma(v, m.d != null ? m.d : schnitt ? 1 : 0);
+ }
+ function zhAn() {
+  if (!ZH.off) {
+   try {
+    ZH.off = JSON.parse(localStorage.getItem("planer.zhAus") || "null");
+   } catch (e) {}
+   if (!Array.isArray(ZH.off)) ZH.off = ZH_M.filter(function(m) {
+    return m.aus;
+   }).map(function(m) {
+    return m.k;
+   });
+  }
+  return ZH_M.filter(function(m) {
+   return ZH.off.indexOf(m.k) < 0;
+  });
+ }
+ function zhErster() {
+  var a = null;
+  S.days.forEach(function(v, ds) {
+   if (/^\d{4}-\d\d-\d\d$/.test(ds) && v && (Object.keys(plainObj(v.body)).length || isNum(plainObj(v.oura).sleepMin)) && (!a || ds < a)) a = ds;
+  });
+  return a || today();
+ }
+ function zhTage() {
+  var end = ZH.end && ZH.end < today() ? ZH.end : today(), a = zhErster(), n = ZH.span === "alles" ? dayNum(end) - dayNum(a) + 1 : +ZH.span;
+  n = Math.max(7, Math.min(400, n));
+  var out = [];
+  for (var i = n - 1; i >= 0; i--) out.push(addDays(end, -i));
+  return out;
+ }
+ function openZh(ds) {
+  closeMenu();
+  closePanel();
+  try {
+   ZH.span = localStorage.getItem("planer.zhSpan") || ZH.span;
+  } catch (e) {}
+  ZH.end = null;
+  ZH.sel = ds || null;
+  $("#zhView").hidden = false;
+  document.body.style.overflow = "hidden";
+  renderZh();
+  $("#zhBody").scrollTop = 0;
+ }
+ function closeZh() {
+  $("#zhView").hidden = true;
+  if ($("#scrim").hidden && $("#browse").hidden) document.body.style.overflow = "";
+ }
+ var ZH_NS = "http://www.w3.org/2000/svg";
+ function zhEl(tag, a, stil, txt) {
+  var n = document.createElementNS(ZH_NS, tag);
+  Object.keys(a || {}).forEach(function(k) {
+   n.setAttribute(k, a[k]);
+  });
+  Object.keys(stil || {}).forEach(function(k) {
+   n.style.setProperty(k, stil[k]);
+  });
+  if (txt != null) n.textContent = txt;
+  return n;
+ }
+ /* Farben: auf der Seite die Farben vom Planer, im geteilten Bild feste helle */
+ var ZH_HELL = {
+  "--fg": "#2B1C18", "--fg-soft": "#5E4A44", "--muted": "#85736C", "--line": "#E9DFD8", "--line-strong": "#CFC0B5", "--surface": "#FFFFFF", "--orange": "#DD6A1F", "--water": "#2F7FC0",
+  "--zh-nacht": "#5B6BA8", "--zh-tag": "#7A8288", "--zh1": "#EDBFAF", "--zh2": "#CC6F57", "--zh3": "#8E2019", "--zh0": "#F4EDE8",
+  "--cyc-per": "#C23B2E", "--cyc-ov": "#B5ADA8", "--cyc-lut": "#4B2766", "--cyc-fol": "#7FA58C"
+ };
+ function zhBild(o) {
+  var C = function(v) {
+   return o.hell ? ZH_HELL[v] : "var(" + v + ")";
+  };
+  var serif = o.hell ? "Georgia, serif" : "var(--f-serif)", cond = o.hell ? "'Helvetica Neue', Helvetica, Arial, sans-serif" : "var(--f-cond)";
+  var W = o.w, LW = o.lw, RW = o.rw, X0 = LW, PW = W - LW - RW, D = o.tage, cw = PW / D.length, y = o.y0 || 0;
+  var svg = zhEl("svg", {
+   xmlns: ZH_NS,
+   width: W
+  }), vals = [], refs = {};
+  var txt = function(x, yy, s, st, anker) {
+   var n = zhEl("text", {
+    x: x,
+    y: yy
+   }, Object.assign({
+    "font-family": serif,
+    "font-size": o.fs + "px",
+    fill: C("--fg")
+   }, st || {}), s);
+   if (anker) n.setAttribute("text-anchor", anker);
+   svg.append(n);
+   return n;
+  };
+  var klein = {
+   "font-family": cond,
+   "font-size": o.fs - 2 + "px",
+   fill: C("--fg-soft")
+  };
+  var xm = function(i) {
+   return X0 + (i + .5) * cw;
+  };
+  /* Zeitachse oben: Montage bzw. Monatsanfänge */
+  var marken = [], lastX = -99;
+  D.forEach(function(ds, i) {
+   var d = parseYmd(ds), weit = cw * 7 >= 38;
+   if (weit ? d.getDay() === 1 : d.getDate() === 1 || cw * 30 >= 90 && d.getDate() === 15) marken.push([ i, d.getDate() + "." + (d.getMonth() + 1) + "." ]);
+  });
+  y += o.fs + 2;
+  marken.forEach(function(m) {
+   var x = X0 + m[0] * cw;
+   if (x - lastX < 34 || x > X0 + PW - 32) return;
+   lastX = x;
+   txt(x + 2, y, m[1], klein);
+  });
+  refs.kopf = txt(W, y, "", Object.assign({}, klein, {
+   "font-weight": "600"
+  }), "end");
+  y += 6;
+  var oben = y, gitter = zhEl("g");
+  svg.append(gitter);
+  /* Zyklus als Band */
+  if (S.cycle && D.some(cycleAt)) {
+   txt(0, y + 10, "Zyklus");
+   var PHC = {
+    period: "--cyc-per",
+    ovul: "--cyc-ov",
+    luteal: "--cyc-lut",
+    foll: "--cyc-fol"
+   }, i0 = 0, vor = null;
+   var stueck = function(bis) {
+    if (vor) svg.append(zhEl("rect", {
+     x: X0 + i0 * cw,
+     y: y + 2,
+     width: Math.max(1, (bis - i0) * cw - 1),
+     height: 9,
+     rx: 2
+    }, {
+     fill: C(PHC[vor])
+    }));
+   };
+   D.forEach(function(ds, i) {
+    var c = cycleAt(ds), p = c && c.phase;
+    if (p !== vor) {
+     stueck(i);
+     vor = p;
+     i0 = i;
+    }
+   });
+   stueck(D.length);
+   vals.push({
+    n: txt(W, y + 10, "", null, "end"),
+    f: function(ds) {
+     var c = ds && cycleAt(ds);
+     return c ? "Tag " + c.zt : "";
+    }
+   });
+   y += 20;
+  }
+  var grp = null;
+  o.zeilen.forEach(function(m) {
+   if (m.g !== grp) {
+    grp = m.g;
+    y += grp === "Befinden" ? 4 : 12;
+    y += o.fs;
+    txt(0, y, grp.toUpperCase(), Object.assign({}, klein, {
+     "font-weight": "600",
+     "letter-spacing": "0.1em",
+     fill: C("--muted")
+    }));
+    y += 8;
+   }
+   var v = D.map(function(ds) {
+    var x = m.f(ds);
+    return isNum(x) ? x : null;
+   }), da = v.filter(function(x) {
+    return x != null;
+   }), h = m.art === "stufen" ? o.zh : m.art === "balken" ? o.zb : o.zl, mitte = y + h / 2;
+   txt(0, mitte + o.fs * .34, o.hell && m.nt || m.n);
+   if (m.art === "stufen") v.forEach(function(x, i) {
+    if (x == null) return;
+    var l = cw > 9 ? 2 : cw > 5 ? 1 : .5;
+    svg.append(zhEl("rect", {
+     x: X0 + i * cw,
+     y: y + 2,
+     width: Math.max(1, cw - l),
+     height: h - 4,
+     rx: Math.min(3, cw / 4)
+    }, {
+     fill: C("--zh" + Math.max(0, Math.min(3, Math.round(x))))
+    }));
+   }); else if (da.length) {
+    var lo = m.lo, hi = m.hi;
+    if (m.art === "balken") {
+     lo = 0;
+     hi = Math.max.apply(null, da.concat(m.soll ? [ m.soll() ] : [])) || 1;
+    } else if (lo == null) {
+     lo = Math.min.apply(null, da);
+     hi = Math.max.apply(null, da);
+     if (hi - lo < 1e-6) {
+      hi += 1;
+      lo -= 1;
+     }
+    }
+    var py = function(x) {
+     return y + h - 4 - (x - lo) / (hi - lo) * (h - 9);
+    };
+    svg.append(zhEl("line", {
+     x1: X0,
+     x2: X0 + PW,
+     y1: y + h - 3.5,
+     y2: y + h - 3.5
+    }, {
+     stroke: C("--line"),
+     "stroke-width": "1"
+    }));
+    if (m.art === "balken") {
+     v.forEach(function(x, i) {
+      if (!x) return;
+      var bw = Math.max(1, Math.min(18, cw - (cw > 9 ? 2 : 1)));
+      svg.append(zhEl("rect", {
+       x: xm(i) - bw / 2,
+       y: py(x),
+       width: bw,
+       height: Math.max(1, y + h - 4 - py(x)),
+       rx: Math.min(3, bw / 3)
+      }, {
+       fill: C(m.c)
+      }));
+     });
+     if (m.soll) svg.append(zhEl("line", {
+      x1: X0,
+      x2: X0 + PW,
+      y1: py(m.soll()),
+      y2: py(m.soll())
+     }, {
+      stroke: C("--fg"),
+      "stroke-width": "1",
+      opacity: ".55"
+     }));
+    } else {
+     var pfad = "", auf = false;
+     v.forEach(function(x, i) {
+      if (x == null) {
+       auf = false;
+       return;
+      }
+      pfad += (auf ? "L" : "M") + xm(i).toFixed(1) + " " + py(x).toFixed(1);
+      auf = true;
+     });
+     svg.append(zhEl("path", {
+      d: pfad
+     }, {
+      fill: "none",
+      stroke: C(m.c),
+      "stroke-width": "2",
+      "stroke-linejoin": "round",
+      "stroke-linecap": "round"
+     }));
+     v.forEach(function(x, i) {
+      if (x == null || cw < 9 && (i && v[i - 1] != null || i < v.length - 1 && v[i + 1] != null)) return;
+      svg.append(zhEl("circle", {
+       cx: xm(i),
+       cy: py(x),
+       r: cw < 9 ? 1.6 : 3
+      }, {
+       fill: C(m.c),
+       stroke: C("--surface"),
+       "stroke-width": "1"
+      }));
+     });
+    }
+   }
+   vals.push({
+    n: txt(W, mitte + o.fs * .34, "", {
+     "font-variant-numeric": "tabular-nums"
+    }, "end"),
+    f: function(ds) {
+     if (ds) return zhTxt(m, m.f(ds));
+     return da.length ? zhTxt(m, da.reduce(function(a, b) {
+      return a + b;
+     }, 0) / da.length, true) : "–";
+    }
+   });
+   y += h;
+  });
+  marken.forEach(function(m) {
+   var x = Math.round(X0 + m[0] * cw) - .5;
+   gitter.append(zhEl("line", {
+    x1: x,
+    x2: x,
+    y1: oben - 2,
+    y2: y
+   }, {
+    stroke: C("--line"),
+    "stroke-width": "1"
+   }));
+  });
+  refs.wahl = zhEl("rect", {
+   y: oben - 2,
+   width: Math.max(cw, 3),
+   height: y - oben + 2,
+   rx: 3
+  }, {
+   fill: C("--fg"),
+   opacity: ".13",
+   display: "none"
+  });
+  svg.append(refs.wahl);
+  svg.setAttribute("height", y + 6);
+  svg.setAttribute("viewBox", "0 0 " + W + " " + (y + 6));
+  return {
+   svg: svg,
+   h: y + 6,
+   tagAn: function(px) {
+    var i = Math.floor((px - X0) / cw);
+    return D[Math.max(0, Math.min(D.length - 1, i))];
+   },
+   zeig: function(ds) {
+    var i = ds ? D.indexOf(ds) : -1;
+    if (i < 0) ds = null;
+    refs.wahl.style.display = ds ? "" : "none";
+    if (ds) refs.wahl.setAttribute("x", X0 + i * cw + (cw - Math.max(cw, 3)) / 2);
+    refs.kopf.textContent = ds ? parseYmd(ds).getDate() + "." + (parseYmd(ds).getMonth() + 1) + "." : "Ø";
+    vals.forEach(function(x) {
+     x.n.textContent = x.f(ds);
+    });
+   }
+  };
+ }
+ function zhWasWar(ds) {
+  var l = itemsFor(ds), jume = null, namen = [], sieh = new Set;
+  l.forEach(function(i) {
+   if (i.kind === "aktivitaet" && i.title === "JuMe" && i.note && !jume) jume = plainLines(i.note)[0] || null;
+  });
+  [ "termin", "hinweis", "aktivitaet" ].forEach(function(k) {
+   l.filter(function(i) {
+    return i.kind === k && i.title && !/^(JuMe|Gassi)$/.test(i.title);
+   }).sort(function(a, b) {
+    return String(a.start || "").localeCompare(String(b.start || ""));
+   }).forEach(function(i) {
+    var n = label(i);
+    if (!n || sieh.has(n)) return;
+    sieh.add(n);
+    namen.push(n);
+   });
+  });
+  var ex = plainObj(bodyOf(ds).extra), zus = Object.keys(ex).filter(function(k) {
+   return isNum(ex[k]) && ex[k] > 0;
+  }).map(function(k) {
+   return k + " " + ex[k];
+  });
+  return {
+   jume: jume,
+   namen: namen,
+   zus: zus
+  };
+ }
+ function zhKarte(box, D, waehl) {
+  box.replaceChildren();
+  var ds = ZH.sel;
+  if (!ds) {
+   box.append(el("p", "zh-hint", "Tippe auf einen Tag oder fahr mit dem Finger über die Zeilen. Dann siehst du rechts die Werte und hier, was an dem Tag war."));
+   return;
+  }
+  var d = parseYmd(ds), c = cycleAt(ds), w = zhWasWar(ds), i = D.indexOf(ds);
+  var kopf = el("div", "zh-kopf"), nav = el("span", "zh-nav");
+  var t = el("b", null, WD[d.getDay()] + ", " + d.getDate() + ". " + MON[d.getMonth()]);
+  kopf.append(t);
+  if (c) kopf.append(el("small", null, "Zyklustag " + c.zt + " · " + PH_TXT[c.phase]));
+  [ [ "‹", -1, "Tag davor" ], [ "›", 1, "Tag danach" ] ].forEach(function(x) {
+   var b = el("button", "zh-pf", x[0]);
+   b.type = "button";
+   b.setAttribute("aria-label", x[2]);
+   b.disabled = !D[i + x[1]];
+   b.addEventListener("click", function() {
+    waehl(D[i + x[1]]);
+   });
+   nav.append(b);
+  });
+  kopf.append(nav);
+  box.append(kopf);
+  if (w.jume) box.append(el("p", "zh-jume", "„" + w.jume.replace(/^[„"“]+|[“"”]+$/g, "") + "“"));
+  var z = [], mehr = w.namen.length - 7;
+  if (w.namen.length) z.push(w.namen.slice(0, 7).join(" · ") + (mehr > 0 ? " · +" + mehr : ""));
+  if (w.zus.length) z.push("Außerdem: " + w.zus.join(", "));
+  z.forEach(function(s) {
+   box.append(el("p", "zh-war", s));
+  });
+  if (!z.length && !w.jume) box.append(el("p", "zh-war", "Keine Termine an dem Tag."));
+  var auf = el("button", "plain-btn", "Tag öffnen");
+  auf.type = "button";
+  auf.addEventListener("click", function() {
+   closeZh();
+   setView("day", ds);
+  });
+  box.append(auf);
+ }
+ /* Was zusammen vorkommt: Tage mit viel und mit wenig von k, Mittelwerte der anderen Zeilen.
+    Geteilt wird dort, wo beide Gruppen möglichst groß sind; mindestens sechs Tage je Gruppe. */
+ var ZH_MIN = 6;
+ function zhVgl(k, D) {
+  var m = ZH_M.find(function(x) {
+   return x.k === k;
+  }), tage = D.filter(function(ds) {
+   return isNum(m.f(ds));
+  }), werte = Array.from(new Set(tage.map(m.f))).sort(function(a, b) {
+   return a - b;
+  }), best = null;
+  werte.slice(1).forEach(function(g) {
+   var hoch = tage.filter(function(ds) {
+    return m.f(ds) >= g;
+   }), n = Math.min(hoch.length, tage.length - hoch.length);
+   if (n >= ZH_MIN && (!best || n > best.n)) best = {
+    g: g,
+    n: n,
+    hoch: hoch
+   };
+  });
+  if (!best) return null;
+  var tief = tage.filter(function(ds) {
+   return m.f(ds) < best.g;
+  });
+  var bereich = function(l) {
+   var a = Math.min.apply(null, l.map(m.f)), b = Math.max.apply(null, l.map(m.f));
+   return a === b ? String(a) : a + "–" + b;
+  };
+  var andere = ZH_M.filter(function(x) {
+   return x.k !== k && !x.nv;
+  }).concat([ {
+   k: "arbeit1",
+   n: "Fahrschule am Tag davor",
+   f: function(ds) {
+    return zhArbeit(addDays(ds, -1));
+   },
+   t: zhStd
+  } ]);
+  var mit = function(l) {
+   return l.reduce(function(a, b) {
+    return a + b;
+   }, 0) / l.length;
+  };
+  var zeilen = [];
+  andere.forEach(function(x) {
+   var a = best.hoch.map(x.f).filter(isNum), b = tief.map(x.f).filter(isNum);
+   if (a.length < ZH_MIN || b.length < ZH_MIN) return;
+   var ma = mit(a), mb = mit(b), va = mit(a.map(function(v) {
+    return (v - ma) * (v - ma);
+   })), vb = mit(b.map(function(v) {
+    return (v - mb) * (v - mb);
+   })), sd = Math.sqrt((va * a.length + vb * b.length) / (a.length + b.length));
+   if (!(sd > 0)) return;
+   zeilen.push({
+    m: x,
+    a: ma,
+    b: mb,
+    d: (ma - mb) / sd
+   });
+  });
+  /* Zyklus: Anteil der Tage in der zweiten Zyklushälfte */
+  var lut = function(l) {
+   var z = l.filter(cycleAt);
+   return z.length ? z.filter(function(ds) {
+    return cycleAt(ds).phase === "luteal";
+   }).length / z.length : null;
+  }, la = lut(best.hoch), lb = lut(tief);
+  if (la != null && lb != null) {
+   var p = (la * best.hoch.length + lb * tief.length) / (best.hoch.length + tief.length), s = Math.sqrt(p * (1 - p));
+   if (s > 0) zeilen.push({
+    m: {
+     k: "lut",
+     n: "Tage in der Lutealphase",
+     t: function(v) {
+      return Math.round(v * 100) + " %";
+     }
+    },
+    a: la,
+    b: lb,
+    d: (la - lb) / s
+   });
+  }
+  zeilen = zeilen.filter(function(z) {
+   return Math.abs(z.d) >= .4 && zhTxt(z.m, z.a, true) !== zhTxt(z.m, z.b, true);
+  }).sort(function(a, b) {
+   return Math.abs(b.d) - Math.abs(a.d);
+  }).slice(0, 6);
+  return {
+   m: m,
+   hoch: bereich(best.hoch),
+   tief: bereich(tief),
+   nh: best.hoch.length,
+   nt: tief.length,
+   zeilen: zeilen
+  };
+ }
+ function zhVglBox(D) {
+  var box = el("section", "zh-vgl"), wahl = ZH_M.filter(function(m) {
+   return m.art === "stufen" && m.k !== "unruhe" || m.k === "stimmung" || m.k === "energie";
+  });
+  box.append(el("p", "panel-sub", "Was zusammen vorkommt"));
+  var chips = el("div", "zh-chips"), aus = el("div", "zh-erg");
+  if (!ZH.vgl) ZH.vgl = "energie";
+  var zeig = function() {
+   aus.replaceChildren();
+   chips.querySelectorAll("button").forEach(function(b) {
+    b.setAttribute("aria-pressed", b.dataset.k === ZH.vgl ? "true" : "false");
+   });
+   var r = zhVgl(ZH.vgl, D), m = ZH_M.find(function(x) {
+    return x.k === ZH.vgl;
+   });
+   if (!r) {
+    aus.append(el("p", "bhint", m.n + " war in diesem Zeitraum fast immer gleich, oder es sind noch zu wenige Tage eingetragen. Probier einen längeren Zeitraum."));
+    return;
+   }
+   var leg = el("div", "zh-leg");
+   [ [ "a", r.hoch, r.nh ], [ "b", r.tief, r.nt ] ].forEach(function(x) {
+    var s = el("span", x[0]);
+    s.append(el("i"), document.createTextNode(m.n + " " + x[1]), el("small", null, x[2] + " Tage"));
+    leg.append(s);
+   });
+   aus.append(leg);
+   if (!r.zeilen.length) aus.append(el("p", "bhint", "Die anderen Werte unterscheiden sich an diesen Tagen kaum."));
+   r.zeilen.forEach(function(z) {
+    var g = el("div", "zh-paar"), top = z.m.hi || (z.m.art === "stufen" ? 3 : Math.max(Math.abs(z.a), Math.abs(z.b)));
+    g.append(el("span", "n", z.m.n));
+    [ [ "a", z.a ], [ "b", z.b ] ].forEach(function(x) {
+     var b = el("span", "bal " + x[0]), i = el("i");
+     i.style.width = Math.max(2, Math.min(100, Math.abs(x[1]) / (top || 1) * 100)) + "%";
+     b.append(i);
+     g.append(b, el("span", "w", zhTxt(z.m, x[1], true)));
+    });
+    aus.append(g);
+   });
+   aus.append(el("p", "bhint", "Durchschnitt je Gruppe. Das zeigt nur, was zusammen vorkommt, nicht was wovon kommt. Bei wenigen Tagen kann es auch Zufall sein."));
+  };
+  wahl.forEach(function(m) {
+   var b = el("button", "zh-chip", m.n);
+   b.type = "button";
+   b.dataset.k = m.k;
+   b.addEventListener("click", function() {
+    ZH.vgl = m.k;
+    zeig();
+   });
+   chips.append(b);
+  });
+  box.append(chips, aus);
+  zeig();
+  return box;
+ }
+ function zhSpanne(D) {
+  var a = parseYmd(D[0]), b = parseYmd(D[D.length - 1]);
+  return a.getDate() + "." + (a.getMonth() + 1) + "." + (a.getFullYear() !== b.getFullYear() ? a.getFullYear() : "") + " – " + b.getDate() + "." + (b.getMonth() + 1) + "." + b.getFullYear();
+ }
+ function renderZh() {
+  var body = $("#zhBody"), top = body.scrollTop;
+  body.replaceChildren();
+  document.querySelectorAll("#zhSpan button").forEach(function(b) {
+   b.setAttribute("aria-pressed", b.dataset.n === ZH.span ? "true" : "false");
+  });
+  if (!S.loaded) {
+   body.append(el("p", "mv-empty", "Lädt …"));
+   return;
+  }
+  var D = zhTage(), n = D.length;
+  if (ZH.sel && D.indexOf(ZH.sel) < 0) ZH.sel = null;
+  var zeit = el("div", "zh-zeit"), schieb = function(txt, r, lab, geht) {
+   var b = el("button", "zh-pf", txt);
+   b.type = "button";
+   b.setAttribute("aria-label", lab);
+   b.disabled = !geht;
+   b.addEventListener("click", function() {
+    ZH.end = addDays(D[n - 1], r * n);
+    if (ZH.end >= today()) ZH.end = null;
+    renderZh();
+   });
+   return b;
+  };
+  var weiter = ZH.span !== "alles";
+  if (weiter) zeit.append(schieb("‹", -1, "Zeitraum davor", D[0] > zhErster()));
+  zeit.append(el("span", null, zhSpanne(D)));
+  if (weiter) zeit.append(schieb("›", 1, "Zeitraum danach", D[n - 1] < today()));
+  var teil = el("button", "plain-btn", "Teilen");
+  teil.type = "button";
+  teil.addEventListener("click", function() {
+   zhTeilen(D);
+  });
+  zeit.append(teil);
+  var karte = el("div", "zh-karte"), feld = el("div", "zh-feld");
+  /* Karte und Verlauf zusammen: die Karte bleibt oben stehen, solange der Verlauf zu sehen ist */
+  var beide = el("div", "zh-oben");
+  beide.append(karte, feld);
+  body.append(zeit, beide);
+  var w = Math.max(300, Math.floor(feld.clientWidth || body.clientWidth - 6)), schmal = w < 560;
+  var g = zhBild({
+   tage: D,
+   zeilen: zhAn(),
+   w: w,
+   lw: schmal ? 118 : 132,
+   rw: schmal ? 52 : 64,
+   fs: 13,
+   zh: 20,
+   zb: 44,
+   zl: 46
+  });
+  feld.append(g.svg);
+  g.svg.setAttribute("role", "img");
+  g.svg.setAttribute("aria-label", "Verlauf " + zhSpanne(D) + ". Die Werte je Tag stehen unten in der Tabelle.");
+  var waehl = function(ds) {
+   if (!ds) return;
+   ZH.sel = ds;
+   g.zeig(ds);
+   zhKarte(karte, D, waehl);
+  };
+  var zieht = false, an = function(e) {
+   var r = g.svg.getBoundingClientRect(), ds = g.tagAn((e.clientX - r.left) * w / r.width);
+   if (ds !== ZH.sel) waehl(ds);
+  };
+  g.svg.addEventListener("pointerdown", function(e) {
+   if (e.button) return;
+   zieht = true;
+   try {
+    g.svg.setPointerCapture(e.pointerId);
+   } catch (x) {}
+   an(e);
+  });
+  g.svg.addEventListener("pointermove", function(e) {
+   if (zieht || e.pointerType === "mouse") an(e);
+  });
+  [ "pointerup", "pointercancel" ].forEach(function(x) {
+   g.svg.addEventListener(x, function() {
+    zieht = false;
+   });
+  });
+  g.zeig(ZH.sel);
+  zhKarte(karte, D, waehl);
+  /* Legende */
+  var leg = el("div", "zh-skala");
+  leg.append(el("span", null, "Beschwerden:"));
+  [ "nicht da", "leicht", "deutlich", "stark" ].forEach(function(t, i) {
+   var s = el("span"), k = el("i");
+   k.style.background = "var(--zh" + i + ")";
+   s.append(k, document.createTextNode(i + " " + t));
+   leg.append(s);
+  });
+  if (S.cycle) [ [ "--cyc-per", "Periode" ], [ "--cyc-fol", "Follikelphase" ], [ "--cyc-ov", "Eisprung" ], [ "--cyc-lut", "Lutealphase" ] ].forEach(function(x, i) {
+   if (!i) leg.append(el("span", "neu", "Zyklus:"));
+   var s = el("span"), k = el("i");
+   k.style.background = "var(" + x[0] + ")";
+   s.append(k, document.createTextNode(x[1]));
+   leg.append(s);
+  });
+  leg.append(el("span", "neu", "Hände: 0 = wie immer. Strich beim Schlaf: dein Bedarf, " + zhStd(sleepNeed() / 60) + ". Leere Stellen: nichts eingetragen."));
+  body.append(leg, zhVglBox(D));
+  /* Zeilen ein- und ausblenden */
+  var zl = el("section", "zh-vgl");
+  zl.append(el("p", "panel-sub", "Zeilen"));
+  var chips = el("div", "zh-chips");
+  ZH_M.forEach(function(m) {
+   var b = el("button", "zh-chip", m.n), on = ZH.off.indexOf(m.k) < 0;
+   b.type = "button";
+   b.setAttribute("aria-pressed", on ? "true" : "false");
+   b.addEventListener("click", function() {
+    ZH.off = on ? ZH.off.concat([ m.k ]) : ZH.off.filter(function(k) {
+     return k !== m.k;
+    });
+    try {
+     localStorage.setItem("planer.zhAus", JSON.stringify(ZH.off));
+    } catch (e) {}
+    renderZh();
+   });
+   chips.append(b);
+  });
+  zl.append(chips);
+  body.append(zl);
+  var det = el("details", "zh-tab"), sm = el("summary", null, "Als Tabelle");
+  det.append(sm);
+  det.addEventListener("toggle", function() {
+   if (!det.open || det.querySelector("table")) return;
+   var hu = el("div", "zh-tabw"), t = el("table"), Z = zhAn(), kopf = el("tr");
+   [ "Tag", "ZT" ].concat(Z.map(function(m) {
+    return m.n;
+   })).forEach(function(x) {
+    kopf.append(el("th", null, x));
+   });
+   t.append(kopf);
+   D.slice().reverse().forEach(function(ds) {
+    var tr = el("tr"), c = cycleAt(ds);
+    tr.append(el("th", null, shortDate(ds)), el("td", null, c ? String(c.zt) : "–"));
+    Z.forEach(function(m) {
+     tr.append(el("td", null, zhTxt(m, m.f(ds))));
+    });
+    t.append(tr);
+   });
+   hu.append(t);
+   det.append(hu);
+  });
+  body.append(det);
+  body.scrollTop = top;
+ }
+ /* Bild zum Weitergeben: heller Grund, nur Werte – keine Einträge, keine Namen */
+ function zhTeilen(D) {
+  var W = 1240, R = 44, g = zhBild({
+   tage: D,
+   zeilen: zhAn(),
+   hell: true,
+   w: W - 2 * R,
+   lw: 170,
+   rw: 84,
+   fs: 17,
+   zh: 28,
+   zb: 58,
+   zl: 60
+  });
+  g.zeig(null);
+  var H = Math.ceil(g.h + 170), aus = zhEl("svg", {
+   xmlns: ZH_NS,
+   width: W,
+   height: H,
+   viewBox: "0 0 " + W + " " + H
+  });
+  var t = function(x, y, s, gr, dick, farbe) {
+   aus.append(zhEl("text", {
+    x: x,
+    y: y
+   }, {
+    "font-family": gr > 20 ? "Georgia, serif" : "'Helvetica Neue', Helvetica, Arial, sans-serif",
+    "font-size": gr + "px",
+    "font-weight": dick ? "600" : "400",
+    fill: farbe || "#2B1C18"
+   }, s));
+  };
+  aus.append(zhEl("rect", {
+   width: W,
+   height: H
+  }, {
+   fill: "#FFFFFF"
+  }));
+  t(R, 58, "Verlauf " + zhSpanne(D), 30, true);
+  t(R, 86, "Selbst eingetragene Werte, Nachtwerte vom Oura-Ring. Rechte Spalte: Durchschnitt.", 16, false, "#5E4A44");
+  g.svg.setAttribute("x", R);
+  g.svg.setAttribute("y", 100);
+  aus.append(g.svg);
+  var x = R, yy = 100 + g.h + 30;
+  [ [ "--zh0", "0 nicht da" ], [ "--zh1", "1 leicht" ], [ "--zh2", "2 deutlich" ], [ "--zh3", "3 stark" ] ].concat(S.cycle ? [ [ "--cyc-per", "Periode" ], [ "--cyc-fol", "Follikelphase" ], [ "--cyc-ov", "Eisprung" ], [ "--cyc-lut", "Lutealphase" ] ] : []).forEach(function(l) {
+   aus.append(zhEl("rect", {
+    x: x,
+    y: yy - 13,
+    width: 16,
+    height: 16,
+    rx: 3
+   }, {
+    fill: ZH_HELL[l[0]],
+    stroke: "#CFC0B5",
+    "stroke-width": l[0] === "--zh0" ? "1" : "0"
+   }));
+   t(x + 23, yy, l[1], 16);
+   x += 23 + l[1].length * 8.4 + 26;
+  });
+  var bild = new Image, url = URL.createObjectURL(new Blob([ (new XMLSerializer).serializeToString(aus) ], {
+   type: "image/svg+xml"
+  }));
+  bild.onload = function() {
+   var cv = document.createElement("canvas");
+   cv.width = W * 2;
+   cv.height = H * 2;
+   cv.getContext("2d").drawImage(bild, 0, 0, W * 2, H * 2);
+   URL.revokeObjectURL(url);
+   cv.toBlob(function(b) {
+    if (!b) return toast("Das Bild ließ sich nicht erstellen.");
+    var f = new File([ b ], "Verlauf " + D[0] + " bis " + D[D.length - 1] + ".png", {
+     type: "image/png"
+    });
+    if (navigator.canShare && navigator.canShare({
+     files: [ f ]
+    })) navigator.share({
+     files: [ f ]
+    }).catch(function() {}); else {
+     var a = el("a");
+     a.href = URL.createObjectURL(b);
+     a.download = f.name;
+     a.click();
+     setTimeout(function() {
+      URL.revokeObjectURL(a.href);
+     }, 6e4);
+    }
+   }, "image/png");
+  };
+  bild.onerror = function() {
+   toast("Das Bild ließ sich nicht erstellen.");
+  };
+  bild.src = url;
  }
  var HV = {
   first: null
@@ -5056,7 +5972,12 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    BF.open = null;
    render();
   });
-  foot.append(inp, ab, el("span", "sp"), cx);
+  var vb = el("button", "plain-btn", "Verlauf");
+  vb.type = "button";
+  vb.addEventListener("click", function() {
+   openZh(ds);
+  });
+  foot.append(inp, ab, el("span", "sp"), vb, cx);
   box.append(foot);
   box.hidden = false;
   if (typing != null) {
@@ -7951,7 +8872,12 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  function blobGet(id) {
   var w = window.__blobReady ? window.__blobReady([ id ]) : Promise.resolve();
   return w.then(function() {
-   return fetch(blobUrl(id));
+   var u = blobUrl(id);
+   /* noch kein Link (z. B. ohne Netz): nicht den leeren Platzhalter als Datei nehmen */
+   if (/^data:image\/gif/.test(u)) return new Response("", {
+    status: 404
+   });
+   return fetch(u);
   });
  }
  function isImg(a) {
@@ -14058,6 +14984,30 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   renderMoneyView();
   $("#mvBody").scrollTop = 0;
  });
+ $("#menuZh").addEventListener("click", function() {
+  openZh();
+ });
+ $("#zhClose").addEventListener("click", closeZh);
+ $("#zhView").addEventListener("click", function(e) {
+  if (e.target === this) closeZh();
+ });
+ document.querySelectorAll("#zhSpan button").forEach(function(b) {
+  b.addEventListener("click", function() {
+   ZH.span = b.dataset.n;
+   ZH.end = null;
+   try {
+    localStorage.setItem("planer.zhSpan", ZH.span);
+   } catch (e) {}
+   renderZh();
+  });
+ });
+ var zhT = null;
+ window.addEventListener("resize", function() {
+  clearTimeout(zhT);
+  zhT = setTimeout(function() {
+   if (!$("#zhView").hidden) renderZh();
+  }, 200);
+ });
  $("#hvClose").addEventListener("click", closeHours);
  $("#hoursView").addEventListener("click", function(e) {
   if (e.target === this) closeHours();
@@ -14543,6 +15493,20 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   INK_IMG[id] = e;
   return e.p;
  }
+ /* Netz weg oder wieder da (29.12.2026): was vorher nicht zu laden war, noch einmal versuchen */
+ window.addEventListener("planer-netz", function(ev) {
+  if (ev.detail && ev.detail.down) return;
+  Object.keys(INK_IMG).forEach(function(k) {
+   if (!INK_IMG[k].ok) delete INK_IMG[k];
+  });
+  Object.keys(PAP.data).forEach(function(k) {
+   if (PAP.data[k] && PAP.data[k].err) delete PAP.data[k];
+  });
+  PAP.tries = {};
+  setTimeout(function() {
+   if (S.loaded && !busy()) render();
+  }, 1200);
+ });
  function inkImgsReady(imgs) {
   return Promise.all((imgs || []).map(function(im) {
    return inkImgLoad(im.id);
@@ -31438,7 +32402,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   if (e.key !== "Escape") return;
   if (!$("#lightbox").hidden) closeLightbox(); else if (!$("#scrim").hidden) closeSheet(); else if (!$("#learnView").hidden) {
    if (LN.view === "home") closeLearn(); else lnBack();
-  } else if (!$("#booksView").hidden) closeBooks(); else if (!$("#hoursView").hidden) closeHours(); else if (!$("#moneyView").hidden) closeMoney(); else if (!$("#browse").hidden) {
+  } else if (!$("#booksView").hidden) closeBooks(); else if (!$("#zhView").hidden) closeZh(); else if (!$("#hoursView").hidden) closeHours(); else if (!$("#moneyView").hidden) closeMoney(); else if (!$("#browse").hidden) {
    closeBrowse();
    $("#menuBtn").focus({
     preventScroll: true
@@ -31688,10 +32652,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   /* Buchdeckel nicht im Weg, wenn ein Kurzbefehl etwas öffnet */
   zuAuf(true);
   closeMenu();
-  [ "#browse", "#booksView", "#learnView", "#hoursView", "#moneyView" ].forEach(function(q) {
+  [ "#browse", "#booksView", "#learnView", "#zhView", "#hoursView", "#moneyView" ].forEach(function(q) {
    var n = $(q);
    if (n && !n.hidden) {
-    if (q === "#browse") closeBrowse(); else if (q === "#booksView") closeBooks(); else if (q === "#learnView") closeLearn(); else if (q === "#hoursView") closeHours(); else closeMoney();
+    if (q === "#browse") closeBrowse(); else if (q === "#booksView") closeBooks(); else if (q === "#learnView") closeLearn(); else if (q === "#zhView") closeZh(); else if (q === "#hoursView") closeHours(); else closeMoney();
    }
   });
   if (act === "ink") {
