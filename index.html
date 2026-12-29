@@ -2314,7 +2314,8 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
 /* Mini-Kopfzeile bleibt einzeilig (sonst rutscht die Seite beim Schreiben nach unten); nur eine Fehlermeldung bekommt eine eigene Zeile */
 .head.mini { flex-wrap: nowrap; }
 .head.mini:has(> .banner:not([hidden])) { flex-wrap: wrap; }
-@media (max-width: 620px) {
+/* 700 statt 620: Das zugeklappte Duo ist je nach Seitenzoom 548 (85 %) oder 621 Punkte breit (75 %) */
+@media (max-width: 700px) {
   .head.mini > .subrow { gap: 5px; }
   .head.mini .viewsw button { padding: 4px 4px 3px; font-size: 10px; letter-spacing: 0.02em; }
   .head.mini .viewsw #vHaft { padding: 3px 4px 2px; }
@@ -2333,9 +2334,9 @@ html.pk-fix, html.pk-fix body { overscroll-behavior: none; }
 }
 /* Buchdeckel (28.12.2026, ihr Wunsch: „Kann ich ein Buchcover haben das dann immer zum Einband passt? Mit so nem Buchband wie bei Typedraw? Das würde man
    sehen, wenn es zugeklappt ist?“). Zu sehen nur auf dem Außendisplay des Duo: Die Klasse pbz-zu steht auch aufgeklappt schon am html, ob der Deckel
-   erscheint, entscheidet die Größe hier im CSS – so liegt er beim Zuklappen sofort da, ohne dass die Seite kurz aufblitzt. Technik s. ZU im Skript */
+   erscheint, entscheidet allein die Größe im CSS (Regel aus zuMq, weil die Grenze vom Seitenzoom abhängt) – so liegt er beim Zuklappen sofort da, ohne
+   dass die Seite kurz aufblitzt. Technik s. ZU im Skript */
 .pbz { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 150; perspective: 1700px; -webkit-perspective: 1700px; touch-action: none; cursor: pointer; outline: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-@media (max-width: 899px) and (max-height: 899px) { html.pbz-zu .pbz { display: block; } }
 /* zu: nichts von der Seite dahinter zu sehen, auch nicht an den Ecken oder falls Safari die Höhe nach dem Zuklappen noch falsch meldet */
 .pbz:not(.is-lauf) { background: var(--pb-cover, #2B3352); box-shadow: 0 140px 0 var(--pb-cover, #2B3352); }
 .pbz-schatten { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(30, 16, 8, 0.62), rgba(30, 16, 8, 0.2) 60%, rgba(30, 16, 8, 0.05)); }
@@ -5350,7 +5351,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  function hmTwo() {
   var de = document.documentElement;
   if (typeof PK === "undefined" || !PK.ub) return;
-  var g = PK.gut, wide = HEADMINI.on && window.innerWidth >= 900 && pkShown();
+  var g = PK.gut, wide = HEADMINI.on && window.innerWidth >= 900 && !duoKlein() && pkShown();
   if (wide && g && !g.hidden && g.isConnected && !(PK.zoom > 1.01)) PK.gutX = parseFloat(g.style.left) || 0;
   var two = wide && PK.gutX > 300;
   if (two && de.style.getPropertyValue("--hm-gut") !== PK.gutX + "px") de.style.setProperty("--hm-gut", PK.gutX + "px");
@@ -5365,10 +5366,42 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  /* Rundung der Papier-Ecken (24.12.2026): am iPhone Duo (Safari meldet immer die Maße des Außendisplays, 466 × 678) folgt sie den Ecken des
     Displays, damit der Einband auch dort so breit zu sehen ist wie an den Seiten; auf anderen Geräten 28 px. Außendisplay: links (Scharnier)
     ist das Display fast eckig. Mit ausgeklappter Kopfzeile höchstens 40 px, sonst käme die Ecke an die Schrift. */
+ /* iPhone Duo: Außendisplay 466 × 678 pt, innen 951 × 669 pt; screen meldet immer das äußere */
+ function duoIst() {
+  return Math.min(screen.width, screen.height) === 466 && Math.max(screen.width, screen.height) === 678;
+ }
+ /* Seitenzoom am Duo (29.12.2026: Mit 75 statt 85 % war das zugeklappte Display 904 statt 798 Punkte hoch und galt mit der festen Grenze 899 als
+    aufgeklappt – Buchdeckel und quere Woche blieben weg). z = Zoom, L = Grenze zwischen beiden Displays in CSS-Punkten. Es zählt nur eine Größe, die zu
+    einem der beiden Displays passt; Zwischenstände beim Klappen lassen den letzten Wert stehen */
+ function duoMass() {
+  var m = duoMass, w = qrB(), h = qrH(), s = Math.min(w, h), l = Math.max(w, h), vv = window.visualViewport;
+  if (!m.z) {
+   try {
+    m.z = +localStorage.getItem("planer.duoZ") || .85;
+   } catch (e) {
+    m.z = .85;
+   }
+  }
+  var alt = m.z;
+  [ m.z, vv ? vv.scale : 0, 466 / s, 669 / s ].some(function(z) {
+   if (!(z > .3 && z < 3) || !(Math.abs(s * z - 466) < 6 && Math.abs(l * z - 678) < 8 || Math.abs(s * z - 669) < 6 && Math.abs(l * z - 951) < 8)) return false;
+   m.z = z;
+   return true;
+  });
+  m.L = Math.floor(815 / m.z);
+  if (Math.abs(m.z - alt) > .004) try {
+   localStorage.setItem("planer.duoZ", m.z.toFixed(4));
+  } catch (e) {}
+  return m;
+ }
+ /* zugeklappt (Außendisplay), hochkant oder quer */
+ function duoKlein() {
+  return duoIst() && Math.max(qrB(), qrH()) <= duoMass().L;
+ }
  function pkEck() {
   var de = document.documentElement, w = window.innerWidth, h = window.innerHeight, l = 28, r = 28;
-  if (Math.min(screen.width, screen.height) === 466 && Math.max(screen.width, screen.height) === 678) {
-   var open = Math.max(w, h) >= 900, k = Math.min(1.5, Math.min(w, h) / (open ? 669 : 466));
+  if (duoIst()) {
+   var open = !duoKlein(), k = Math.min(1.5, Math.min(w, h) / (open ? 669 : 466));
    r = Math.max(28, Math.round((open ? 55 : 59) * k) - 5);
    if (!HEADMINI.on) r = Math.min(40, r);
    if (open || w > h) l = r;
@@ -22335,7 +22368,6 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     Nur am iPhone Duo und nur im Papierbuch. ZU.auf = auf dem Außendisplay aufgeschlagen (planer.pbAuf); wird der Planer aufgeklappt gut eine Sekunde
     lang benutzt, geht es zurück auf „zu“. iOS ändert die Größe beim Wegwischen kurz hin und her (Vorschaubilder für beide Displays, laut
     config/debug-viewport bis 0,45 s) – das darf den Stand nicht umwerfen, daher die Wartezeit in zuWeit. */
- var ZU_MQ = "(max-width: 899px) and (max-height: 899px)";
  var ZU_BAND = {
   tanne: [ "#A6202B", "#6E121B" ],
   wein: [ "#D3A349", "#8F6722" ],
@@ -22356,10 +22388,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   ZU.auf = localStorage.getItem("planer.pbAuf") === "1";
  } catch (e) {}
  function zuDuo() {
-  return Math.min(screen.width, screen.height) === 466 && Math.max(screen.width, screen.height) === 678;
+  return duoIst();
  }
  function zuKlein() {
-  return window.matchMedia(ZU_MQ).matches;
+  return Math.max(qrB(), qrH()) <= duoMass().L;
  }
  function zuGeht() {
   return ZU.an && pkOn() && zuDuo();
@@ -22636,16 +22668,31 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    passive: true
   });
  }
+ /* Zugeklappt zu sehen: Grenze hängt vom Seitenzoom ab (duoMass) und wird nachgezogen, wenn er sich ändert */
+ function zuMq() {
+  var L = duoMass().L;
+  if (L === ZU.L) return false;
+  ZU.L = L;
+  if (!ZU.st) document.head.append(ZU.st = document.createElement("style"));
+  ZU.st.textContent = "@media (max-width: " + L + "px) and (max-height: " + L + "px) { html.pbz-zu .pbz { display: block; } }";
+  if (ZU.mq) ZU.mq.removeEventListener("change", zuWechsel);
+  ZU.mq = window.matchMedia("(max-width: " + L + "px) and (max-height: " + L + "px)");
+  ZU.mq.addEventListener("change", zuWechsel);
+  return true;
+ }
+ /* auf- oder zugeklappt */
+ function zuWechsel() {
+  if (zuDa()) {
+   var ae = document.activeElement;
+   if (ae && ae !== document.body && ae !== ZU.el && ae.blur) ae.blur();
+   zuKommt();
+  }
+  zuWeit();
+ }
  (function() {
-  var mq = window.matchMedia(ZU_MQ), da = function() {
-   if (mq.matches && zuDa()) {
-    var ae = document.activeElement;
-    if (ae && ae !== document.body && ae !== ZU.el && ae.blur) ae.blur();
-    zuKommt();
-   }
-   zuWeit();
-  };
-  if (mq.addEventListener) mq.addEventListener("change", da); else mq.addListener(da);
+  window.addEventListener("resize", function() {
+   if (duoIst() && zuMq()) zuWechsel();
+  }, true);
   window.addEventListener("resize", function() {
    zuWeit();
    /* gedreht: Band an seine neue Stelle */
@@ -22653,9 +22700,11 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   });
   document.addEventListener("visibilitychange", function() {
    if (document.hidden) return;
+   if (duoIst() && zuMq()) zuWechsel();
    if (zuDa()) zuBau();
    zuWeit();
   });
+  if (duoIst()) zuMq();
   zuSync();
   zuWeit();
  })();
@@ -22715,10 +22764,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  };
  var QR_OBEN = "#scrim, #browse, #booksView, #learnView, #hoursView, #moneyView, #lightbox, #ink, #sbLogin, .pp-time-bg";
  function qrB() {
-  return QR.da > 0 ? QR.ib.call(window) : window.innerWidth;
+  return QR && QR.da > 0 ? QR.ib.call(window) : window.innerWidth;
  }
  function qrH() {
-  return QR.da > 0 ? QR.ih.call(window) : window.innerHeight;
+  return QR && QR.da > 0 ? QR.ih.call(window) : window.innerHeight;
  }
  function qrRoh(e) {
   return QR.on ? {
@@ -23847,7 +23896,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   if (!c || !PK.parts.length) return;
   var g = pkJrGeo(c.w, c.h, c.sc), pt = PK.parts.length > 1 ? PK.parts[tg.col ? 1 : 0] : PK.parts[0];
   if (!pt || !pt.cv.isConnected) return;
-  var rc = pt.cv.getBoundingClientRect(), vh = window.visualViewport && !QR.on ? window.visualViewport.height : window.innerHeight;
+  var rc = pt.cv.getBoundingClientRect(), vh = vvHoch();
   var y0 = rc.top + (g.tm + tg.r * g.lh - PK.top) * PK.k, y1 = rc.top + (g.tm + (tg.r + tg.m + 2) * g.lh - PK.top) * PK.k;
   /* Die Kopfzeile klebt oben – der Kasten soll darunter stehen, mit Platz zum Antworten */
   var hd = document.querySelector(".page > .head"), top0 = hd && hd.getClientRects().length ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
@@ -24993,7 +25042,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   }
   var mrx = xr ? -xr + "px" : "";
   if (sec.style.marginRight !== mrx) sec.style.marginRight = mrx;
-  var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 2), sp = pkSplit(key.charAt(0), c), stack = sp.stack && avail < 560;
+  var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 2), sp = pkSplit(key.charAt(0), c), stack = sp.stack && (avail < 560 || duoKlein() && qrH() > qrB());
   var wide = key.charAt(0) === "d" && !stack, bd = c.bd || 0, ranges = stack ? key.charAt(0) === "d" ? pkBdRanges(key, c, sp) : [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ];
   /* Steht etwas auf der Buchmitte, sind die Blätter zugeklappt etwas breiter (pkBdRanges). Der Platz kommt, soweit es geht, aus dem Systemrand
      rechts (wie beim Journal), damit der Maßstab bleibt. */
@@ -25228,7 +25277,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   PK.snapPts = pts;
   var y = window.scrollY;
   if (pts.length === 1) {
-   var ae = document.activeElement, vv = window.visualViewport, kb = ae && ae.matches && ae.matches("input, textarea, select, [contenteditable]") || vv && vv.height < window.innerHeight - 100;
+   var ae = document.activeElement, vv = window.visualViewport, kb = ae && ae.matches && ae.matches("input, textarea, select, [contenteditable]") || vv && vvHoch() < window.innerHeight - 100;
    if (Math.abs(y - pts[0]) > 1 && !PK.scroll && !kb && !document.querySelector(".pk-turn")) {
     cancelAnimationFrame(PK.fling);
     window.scrollTo(0, pts[0]);
@@ -25238,6 +25287,12 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   if (go) pkSnapAnim(pts[pkSnapNear(pts, y)], go === "now");
  }
  /* Scrollen von Hand (Kasten im Journal zeigen usw.): mit festen Stellen zur nächstgelegenen Stelle, sonst wie gewohnt */
+ /* Höhe des sichtbaren Ausschnitts. Safari meldet am Duo nach dem Auf- oder Zuklappen manchmal sekundenlang 0 (config/debug-viewport, 28./29.12.) –
+    dann rutschten Leisten und Werkzeuge um die ganze Bildschirmhöhe nach oben aus dem Bild */
+ function vvHoch() {
+  var vv = window.visualViewport;
+  return QR.on || !vv || vv.height < 60 ? window.innerHeight : vv.height;
+ }
  function pkScrollBy(dy) {
   if (pkSnapOn()) {
    pkSnapSync();
@@ -27585,7 +27640,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    return mx >= q.x0 && mx <= q.x1;
   })[0] || PK.parts[0];
   if (!pt || !pt.cv.isConnected) return;
-  var rc = pt.cv.getBoundingClientRect(), vh = window.visualViewport && !QR.on ? window.visualViewport.height : window.innerHeight;
+  var rc = pt.cv.getBoundingClientRect(), vh = vvHoch();
   var y0 = rc.top + (b.y0 - PK.top) * PK.k, y1 = rc.top + (b.y1 - PK.top) * PK.k;
   var hd = document.querySelector(".page > .head"), top0 = hd && hd.getClientRects().length ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
   if (y0 >= top0 + 12 && y1 <= vh - 90) return;
@@ -29744,7 +29799,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    if (vv && !QR.on && pkShown() && bar && bar.getClientRects().length) {
     var cur = parseFloat(bar.getAttribute("data-vvy") || "0") || 0;
     nb = bar.getBoundingClientRect().bottom - cur;
-    dy = Math.round(vv.offsetTop + vv.height - nb);
+    dy = Math.round(vv.offsetTop + vvHoch() - nb);
     if (Math.abs(dy) < 2) dy = 0;
    }
    barsSet(dy);
