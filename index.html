@@ -2130,6 +2130,16 @@ html.pb .pkv canvas { border-radius: 0; box-shadow: none; }
 .pkv.is-zoom { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .pkv.is-zoom::-webkit-scrollbar { display: none; }
 html.pb .pkv canvas { touch-action: none; }
+/* Zoom nur im Blatt (30.12.2026, ihr Wunsch: „Wenn ich zoome, kann es vom Layout so bleiben und auch oben die Minileiste und nur unten das Blatt dann
+   zoomen?“, s. pkWinAn im Skript): Mit Mini-Kopfzeile ist #book beim Zoomen ein festes Fenster unter der Kopfzeile bis zum Papierrand. Das Dokument
+   scrollt nicht, Leiste, Ecken, Einband und der Bund in der Kopfzeile bleiben stehen; verschoben werden nur die Zeichenflächen (transform) */
+html.pk-win.hm.pb .page { min-height: var(--pk-wh, 100vh); }
+html.pk-win.hm.pb #book { position: absolute; left: 0; right: 0; top: var(--hm-h, 47px); bottom: 0; margin: 0 !important; overflow: hidden; border-radius: 0 0 var(--pb-er) var(--pb-el); touch-action: none; }
+html.pk-win.hm.pb #book::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 16px 0 14px -12px rgba(60, 40, 20, 0.28); }
+html.pk-win.hm.pb .pkv { position: absolute; inset: 0; margin: 0 !important; overflow: hidden; }
+html.pk-win.hm.pb .pkv canvas { margin-left: 0; margin-right: 0; }
+.pk-gut.is-kopf { bottom: auto; height: var(--hm-h, 47px); }
+.pk-gut.is-blatt { left: 0; top: var(--hm-h, 47px); }
 .pk-turn { position: absolute; z-index: 15; pointer-events: none; perspective: 2400px; -webkit-perspective: 2400px; }
 .pk-leaf { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
 .pk-face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
@@ -6920,6 +6930,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   if (typeof PK !== "undefined" && PK.barsSync) PK.barsSync();
   /* Seite fest bzw. ganze Blätter nur mit Mini-Kopfzeile */
   if (typeof PK !== "undefined" && PK.el) setTimeout(function() {
+   if (PK.zoom > 1.01 && pkShown()) renderPk();
    pkSnapSync(true);
   }, 60);
  }
@@ -6947,7 +6958,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   var de = document.documentElement;
   if (typeof PK === "undefined" || !PK.ub) return;
   var g = PK.gut, wide = HEADMINI.on && window.innerWidth >= 900 && !duoKlein() && pkShown();
-  if (wide && g && !g.hidden && g.isConnected && !(PK.zoom > 1.01)) PK.gutX = parseFloat(g.style.left) || 0;
+  if (wide && g && !g.hidden && g.isConnected && (!(PK.zoom > 1.01) || pkWinIs())) PK.gutX = parseFloat(g.style.left) || 0;
   var two = wide && PK.gutX > 300;
   if (two && de.style.getPropertyValue("--hm-gut") !== PK.gutX + "px") de.style.setProperty("--hm-gut", PK.gutX + "px");
   de.classList.toggle("hm-two", two);
@@ -26869,7 +26880,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    PK.ribbonSig = pkJrRibbonSig(PK.key);
   } else if (kd === "y") pkTplYear(g, +arg, c.w, c.h, hit); else if (kd === "m") pkTplMonth(g, arg + "-01", c.w, c.h, hit); else pkTplWeek(g, arg, c.w, c.h, hit);
   /* Bund in der Mitte, nur aufgeklappt und gezoomt – sonst liegt er als .pk-gut über der ganzen Seite */
-  if (PK.spread && PK.zoom > 1.01) {
+  if (PK.spread && PK.zoom > 1.01 && !HEADMINI.on) {
    var x = PK.spread, bw = 16;
    var gr = g.createLinearGradient(x - bw, 0, x + bw, 0);
    gr.addColorStop(0, "rgba(70, 48, 24, 0)");
@@ -27004,6 +27015,9 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    return;
   }
   PK.later = false;
+  /* Zoom-Fenster kurz abnehmen: gemessen wird immer an der normalen Seite (s. pkWinAn) */
+  var winWar = pkWinIs();
+  if (winWar) pkWinAus();
   if (S.view !== "day") PK.jr = 0; else if (PK.jr && PK.jrDs !== S.date) {
    PK.jrDs = S.date;
    PK.jr = 1;
@@ -27022,6 +27036,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    PK.undo = [];
    PK.redo = [];
    PK.zoom = 1;
+   winWar = false;
    PK.el && (PK.el.scrollLeft = 0);
    PK.lsel = null;
    pkLbarSync();
@@ -27096,6 +27111,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    PK.tplX0 = -mo;
    PK.tplX1 = c.w + mo;
   }
+  /* Bund an seiner Stelle ohne Zoom (für die Kopfzeile, die beim Zoomen stehen bleibt) */
+  if (!stack && sp.x > 0) PK.gutN = Math.round((sec.getBoundingClientRect().left - sec.closest(".page").getBoundingClientRect().left + (sec.clientWidth - Math.round((ranges[0][1] - ranges[0][0]) * k1)) / 2 + (sp.x - ranges[0][0]) * k1) * 10) / 10;
   var k = k1 * PK.zoom;
   var dpr = Math.min(window.devicePixelRatio || 1, 2.5), area = (PK.tplX1 - PK.tplX0) * k * c.h * k;
   if (area * dpr * dpr > 14e6) dpr = Math.sqrt(14e6 / area);
@@ -27136,12 +27153,13 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   }
   PK.el.classList.toggle("is-stack", stack);
   PK.el.classList.toggle("is-zoom", PK.zoom > 1.01);
-  var sig = pkSig(key, c) + "|" + PK.f + "|" + PK.spread + "|" + c.w + "x" + c.h + "|" + PK.tplX0 + "," + PK.tplX1 + "|" + pkPaperCol() + "|" + PAP.fonts + ES.ok + (key.charAt(0) === "j" ? "" : "|" + JSON.stringify(S.colors || 0));
+  var sig = pkSig(key, c) + "|" + PK.f + "|" + (PK.zoom > 1.01 && !HEADMINI.on ? "g" : "") + PK.spread + "|" + c.w + "x" + c.h + "|" + PK.tplX0 + "," + PK.tplX1 + "|" + pkPaperCol() + "|" + PAP.fonts + ES.ok + (key.charAt(0) === "j" ? "" : "|" + JSON.stringify(S.colors || 0));
   if (sig !== PK.sig || resized || !PK.tpl) {
    pkTplBuild(c);
    PK.sig = sig;
    pkDraw();
   } else if (c !== PK.cDrawn) pkDraw();
+  if (pkWinSoll()) pkWinAn(winWar);
   PK.el.classList.toggle("is-writing", PK.writing);
   document.documentElement.classList.toggle("pk-w", PK.writing);
   if (key.charAt(0) === "y") {
@@ -27187,15 +27205,106 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    g.setAttribute("aria-hidden", "true");
   }
   if (g.parentNode !== pg) pg.append(g);
-  var on = pkShown() && PK.spread > 0 && PK.zoom <= 1.01 && PK.parts.length === 1;
+  /* Im Zoom-Fenster (pkWinAn) bleibt der Bund in der Kopfzeile stehen, der Teil auf dem Blatt wandert mit (PK.gutB, s. pkWinMal) */
+  var win = pkWinIs(), on = pkShown() && PK.spread > 0 && (PK.zoom <= 1.01 || win) && PK.parts.length === 1;
+  g.classList.toggle("is-kopf", win);
   /* Gezoomt kann der Bund weit rechts neben der Seite liegen – dann nicht zeigen. Sonst wurde das ganze Dokument breiter, Safari vergrößerte
      den Ausschnitt für feste Teile und die Stift-Werkzeuge öffneten sich außerhalb des Bildschirms (20.12.2026, ihre Meldung: „Wenn ich vorher
      gezoomt hatte, öffnet es sich nicht mehr“ – auch nicht über ••• → Werkzeuge, das •••-Menü selbst ging). */
-  var gx = on ? Math.round((pkSpineX() - pg.getBoundingClientRect().left) * 10) / 10 : 0;
+  var gx = on ? win ? PK.gutN || 0 : Math.round((pkSpineX() - pg.getBoundingClientRect().left) * 10) / 10 : 0;
   if (on && (gx < 16 || gx > pg.offsetWidth - 16)) on = false;
   g.hidden = !on;
   if (on) g.style.left = gx + "px";
   hmTwo();
+ }
+ /* Zoom nur im Blatt (30.12.2026, 22:26, ihr Wunsch mit zwei Screenshots der Tagesseite: „Wenn ich zoome, kann es vom Layout so bleiben und auch oben
+    die Minileiste und nur unten das Blatt dann zoomen?“ – bis dahin wurde beim Zoomen das ganze Dokument größer und scrollte; am Duo waren dann
+    Leiste, runde Ecken und das Bild vom Einband weg). Mit Mini-Kopfzeile wird #book beim Zoomen zu einem festen Fenster unter der Leiste (Klasse
+    pk-win am html, s. CSS), das Dokument selbst scrollt nicht mehr. PK.win: x, y = Lage des Blatts im Fenster, s = Maßstab während des Aufziehens
+    (danach zeichnet renderPk in der neuen Größe), l, r = Rand links und rechts wie ohne Zoom, W, H = Fenster, cw, ch = Blatt. Alle Blätter werden per
+    transform gemeinsam verschoben; getBoundingClientRect der Zeichenflächen stimmt deshalb weiter (Schreiben, Lasso, Treffer). Mit ausgeklappter
+    Kopfzeile bleibt es beim Zoomen und Scrollen wie bisher. */
+ function pkWinIs() {
+  return !!(PK && PK.win && PK.win.on);
+ }
+ function pkWinSoll() {
+  return HEADMINI.on && pkShown() && PK.parts.length > 0 && (PK.zoom > 1.01 || !!PK.pinch && !PK.pinch.done);
+ }
+ /* keep = Lage behalten (nur neu gezeichnet), sonst bleibt das Blatt da stehen, wo es gerade zu sehen ist */
+ function pkWinAn(keep) {
+  var w = PK.win || (PK.win = {
+   on: false,
+   x: 0,
+   y: 0,
+   s: 1
+  }), sec = $("#book"), pg = sec.closest(".page"), de = document.documentElement, cs = getComputedStyle(pg);
+  var r0 = keep ? null : PK.parts[0].cv.getBoundingClientRect();
+  w.l = parseFloat(cs.paddingLeft) || 0;
+  w.r = Math.max(0, (parseFloat(cs.paddingRight) || 0) + (parseFloat(sec.style.marginRight) || 0));
+  de.style.setProperty("--pk-wh", Math.round(window.innerHeight - 6 - (parseFloat(cs.marginTop) || 0)) + "px");
+  if (window.scrollY) window.scrollTo(0, 0);
+  de.classList.remove("pk-sc");
+  de.classList.add("pk-win", "pk-fix");
+  w.on = true;
+  PK.el.scrollLeft = PK.el.scrollTop = 0;
+  w.W = PK.el.clientWidth;
+  w.H = PK.el.clientHeight;
+  w.cw = w.ch = 0;
+  PK.parts.forEach(function(p) {
+   p.wb = p.cv.offsetWidth;
+   p.wy = p.cv.offsetTop;
+   w.cw = Math.max(w.cw, p.wb);
+   w.ch = Math.max(w.ch, p.wy + p.cv.offsetHeight);
+   w.last = p.wy;
+  });
+  if (r0) {
+   var b = PK.el.getBoundingClientRect();
+   w.s = 1;
+   w.x = r0.left - b.left - (w.cw - PK.parts[0].wb) / 2;
+   w.y = r0.top - b.top;
+  }
+  pkWinMal();
+ }
+ function pkWinAus() {
+  if (!pkWinIs()) return;
+  PK.win.on = false;
+  document.documentElement.classList.remove("pk-win");
+  PK.parts.forEach(function(p) {
+   p.cv.style.transform = p.cv.style.transformOrigin = "";
+  });
+  if (PK.gutB) PK.gutB.hidden = true;
+ }
+ /* Lage auf die Ränder begrenzen und zeichnen. Unten bleibt gezoomt etwas Luft, damit die letzten Zeilen nicht in den runden Ecken stehen */
+ function pkWinMal() {
+  var w = PK.win, s = w.s, cw = w.cw * s, ch = w.ch * s, U = w.W - w.l - w.r, luft = 40 * Math.max(0, Math.min(1, (PK.zoom * s - 1) * 2));
+  w.x = cw <= U + 2 ? w.l + (U - cw) / 2 : Math.max(w.W - w.r - cw, Math.min(w.l, w.x));
+  w.y = ch <= w.H - 4 ? 4 : Math.max(Math.min(w.H - luft - ch, 4 - w.last * s), Math.min(4, w.y));
+  var fest = s === 1;
+  if (fest) {
+   w.x = Math.round(w.x);
+   w.y = Math.round(w.y);
+  }
+  PK.parts.forEach(function(p) {
+   p.cv.style.transformOrigin = "0 " + -p.wy + "px";
+   p.cv.style.transform = "translate(" + (w.x + s * (w.cw - p.wb) / 2).toFixed(2) + "px, " + w.y.toFixed(2) + "px)" + (fest ? "" : " scale(" + s.toFixed(4) + ")");
+  });
+  /* Bund auf dem Blatt */
+  var g = PK.gutB, pg = PK.el.closest(".page"), gx = PK.spread > 0 && PK.parts.length === 1 ? w.x + (PK.spread - PK.parts[0].x0) * PK.k * s : -1;
+  if (!g) {
+   g = PK.gutB = el("div", "pk-gut is-blatt");
+   g.setAttribute("aria-hidden", "true");
+  }
+  if (g.parentNode !== pg) pg.append(g);
+  g.hidden = gx < 0 || gx > w.W;
+  if (!g.hidden) g.style.transform = "translateX(" + gx.toFixed(2) + "px) scaleX(" + (PK.zoom * s).toFixed(3) + ")";
+ }
+ /* Blatt im Fenster verschieben; false = es ging nicht weiter */
+ function pkWinZu(x, y) {
+  var w = PK.win, x0 = w.x, y0 = w.y;
+  w.x = x;
+  w.y = y;
+  pkWinMal();
+  return w.x !== x0 || w.y !== y0;
  }
  /* Bund in Bildschirm-Koordinaten */
  function pkSpineX() {
@@ -27276,7 +27385,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     Steht die Seite fest (nur eine Stelle), wird ein Versatz immer gleich zurückgenommen. */
  function pkSnapSync(go) {
   var de = document.documentElement, on = pkSnapOn(), el = PK.el, ex = el ? parseFloat(el.style.marginBottom) || 0 : 0;
-  de.classList.toggle("pk-fix", on);
+  de.classList.toggle("pk-fix", on || pkWinIs());
   if (!on) {
    if (ex) el.style.marginBottom = "";
    PK.snapPts = null;
@@ -27308,6 +27417,17 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   return QR.on || !vv || vv.height < 60 ? window.innerHeight : vv.height;
  }
  function pkScrollBy(dy) {
+  if (pkWinIs()) {
+   cancelAnimationFrame(PK.fling);
+   var y0 = PK.win.y, t0 = performance.now(), step = function(t) {
+    if (!pkWinIs()) return;
+    var k = Math.min(1, Math.max(0, (t - t0) / 280));
+    pkWinZu(PK.win.x, y0 - dy * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) PK.fling = requestAnimationFrame(step);
+   };
+   PK.fling = requestAnimationFrame(step);
+   return;
+  }
   if (pkSnapOn()) {
    pkSnapSync();
    var pts = PK.snapPts || [ 0 ];
@@ -27325,6 +27445,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  function pkHide() {
   document.documentElement.classList.remove("pk-w", "pk-fix");
   if (PK && PK.el && PK.el.style.marginBottom) PK.el.style.marginBottom = "";
+  pkWinAus();
   if (PK && PK.barsSync) PK.barsSync();
   if (PK.sendB) PK.sendB.hidden = PK.sendB2.hidden = true;
   var wqm = $("#pkWq");
@@ -31686,6 +31807,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   var p2 = PK.parts[Math.min(pi, PK.parts.length - 1)];
   if (!p2) return;
   var r2 = p2.cv.getBoundingClientRect();
+  if (pkWinIs()) {
+   pkWinZu(PK.win.x + sx - r2.left - (F[0] - p2.x0) * PK.k, PK.win.y + sy - r2.top - (F[1] - PK.top) * PK.k);
+   return;
+  }
   PK.el.scrollLeft = Math.max(0, PK.el.scrollLeft + r2.left + (F[0] - p2.x0) * PK.k - sx);
   window.scrollBy(0, r2.top + (F[1] - PK.top) * PK.k - sy);
   /* zurück auf 1×: wieder an eine feste Stelle (Mini-Kopfzeile) */
@@ -32257,8 +32382,12 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    var step = function(now) {
     var dt = Math.min(40, now - last);
     last = now;
-    window.scrollBy(0, -vy * dt);
-    if (PK.zoom > 1.01) PK.el.scrollLeft -= vx * dt;
+    if (pkWinIs()) {
+     if (!pkWinZu(PK.win.x + vx * dt, PK.win.y + vy * dt) && dt > 4) return;
+    } else {
+     window.scrollBy(0, -vy * dt);
+     if (PK.zoom > 1.01) PK.el.scrollLeft -= vx * dt;
+    }
     var fr = Math.pow(.995, dt);
     vx *= fr;
     vy *= fr;
@@ -32274,6 +32403,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     y0: e.clientY,
     top: window.scrollY,
     left: PK.el.scrollLeft,
+    win: pkWinIs() ? [ PK.win.x, PK.win.y ] : null,
     t: Date.now(),
     p: pt(e, part),
     /* Mini-Kopfzeile ohne Zoom: nur feste Stellen (pkSnapPts) */
@@ -32317,8 +32447,30 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     pi: PK.parts.indexOf(pp),
     F: [ (mx - rr.left) / PK.k + pp.x0, (my - rr.top) / PK.k + PK.top ]
    };
-   PK.el.style.transformOrigin = mx - er.left + "px " + (my - er.top) + "px";
+   if (HEADMINI.on) {
+    /* Zoom-Fenster schon beim Aufziehen: Leiste, Ecken und Einband bleiben stehen (pkWinAn) */
+    if (!pkWinIs()) {
+     pkWinAn(false);
+     pkGutSync();
+    }
+    var bx = PK.el.getBoundingClientRect();
+    PK.pinch.b = [ bx.left, bx.top ];
+    PK.pinch.u = [ mx - bx.left - PK.win.x, my - bx.top - PK.win.y ];
+   } else PK.el.style.transformOrigin = mx - er.left + "px " + (my - er.top) + "px";
   };
+  /* Mac: Trackpad bzw. Mausrad verschiebt das Blatt im Zoom-Fenster, mit Strg (Aufziehen auf dem Trackpad) zoomt es */
+  box.addEventListener("wheel", function(e) {
+   if (!pkWinIs() || PK.pinch || PK.pid != null) return;
+   e.preventDefault();
+   cancelAnimationFrame(PK.fling);
+   var u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight * .8 : 1;
+   if (e.ctrlKey) {
+    pkZoomTo(PK.zoom * Math.exp(-Math.max(-40, Math.min(40, e.deltaY * u)) * .01), e.clientX, e.clientY);
+    pkToolsRender();
+   } else pkWinZu(PK.win.x - e.deltaX * u, PK.win.y - e.deltaY * u);
+  }, {
+   passive: false
+  });
   box.addEventListener("pointerdown", function(e) {
    var part = partOf(e);
    if (!pkShown() || !part) return;
@@ -32520,7 +32672,11 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
      if (a1 && b1) {
       pz.z = Math.max(1, Math.min(3, pz.z0 * Math.hypot(a1[0] - b1[0], a1[1] - b1[1]) / pz.d0));
       pz.m = [ (a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2 ];
-      PK.el.style.transform = "translate(" + Math.round(pz.m[0] - pz.m0[0]) + "px, " + Math.round(pz.m[1] - pz.m0[1]) + "px) scale(" + (pz.z / pz.z0).toFixed(3) + ")";
+      if (pkWinIs()) {
+       if (!pz.u) return;
+       PK.win.s = pz.z / pz.z0;
+       pkWinZu(pz.m[0] - pz.b[0] - PK.win.s * pz.u[0], pz.m[1] - pz.b[1] - PK.win.s * pz.u[1]);
+      } else PK.el.style.transform = "translate(" + Math.round(pz.m[0] - pz.m0[0]) + "px, " + Math.round(pz.m[1] - pz.m0[1]) + "px) scale(" + (pz.z / pz.z0).toFixed(3) + ")";
      }
      return;
     }
@@ -32602,8 +32758,12 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
      if (sc.snap.length > 1) window.scrollTo(0, Math.max(sc.snap[0], Math.min(sc.snap[sc.snap.length - 1], sc.top - dy)));
      if (dt > 0) sc.vy = .6 * sc.vy + .4 * (e.clientY - sc.ly) / dt;
     } else if (sc.moved) {
-     window.scrollTo(0, sc.top - dy);
-     if (PK.zoom > 1.01) PK.el.scrollLeft = sc.left - dx;
+     if (pkWinIs()) {
+      if (sc.win) pkWinZu(sc.win[0] + dx, sc.win[1] + dy);
+     } else {
+      window.scrollTo(0, sc.top - dy);
+      if (PK.zoom > 1.01) PK.el.scrollLeft = sc.left - dx;
+     }
      if (dt > 0) {
       sc.vx = .6 * sc.vx + .4 * (e.clientX - sc.lx) / dt;
       sc.vy = .6 * sc.vy + .4 * (e.clientY - sc.ly) / dt;
@@ -32657,6 +32817,13 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
       pz.done = true;
       PK.el.style.transform = "";
       PK.el.style.transformOrigin = "";
+      if (pkWinIs()) {
+       /* Was jetzt unter den Fingern liegt, bleibt dort (am Rand hält das Fenster das Blatt fest, dann ist es nicht mehr die Stelle vom Anfang) */
+       var zp = pkPartAt(pz.m[0], pz.m[1]), zr = zp.cv.getBoundingClientRect(), zk = PK.k * PK.win.s;
+       pz.F = [ (pz.m[0] - zr.left) / zk + zp.x0, (pz.m[1] - zr.top) / zk + PK.top ];
+       pz.pi = PK.parts.indexOf(zp);
+       PK.win.s = 1;
+      }
       pkZoomTo(pz.z, pz.m[0], pz.m[1], pz.F, pz.pi);
       pkToolsRender();
      }
