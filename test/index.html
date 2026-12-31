@@ -1205,6 +1205,8 @@ body::before {
   border: 1px solid var(--line-strong); background: transparent; border-radius: 999px; padding: 3px 8px 2px;
   font: 600 10.5px/1 var(--f-cond); letter-spacing: 0.06em; color: var(--fg-soft);
 }
+.tagpick .tag-mehr { border-style: dashed; }
+.pp-time.is-alle { max-height: 100%; overflow-y: auto; }
 .tagpick button[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: var(--on-accent); }
 .tagpick button i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
 .tagpick button[aria-pressed="true"] i { box-shadow: 0 0 0 1px var(--on-accent); }
@@ -8640,7 +8642,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     return low(x) === low(t);
    });
   };
-  tagPickNames(exp).forEach(function(t) {
+  var kurz = tagPickNames(exp), rest = tagPickRest(exp, kurz);
+  kurz.concat(S.tagAlle ? rest : []).forEach(function(t) {
    var b = el("button", null, t);
    b.type = "button";
    var tcol = tagColor([ t ]);
@@ -8663,9 +8666,43 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    });
    box.append(b);
   });
+  if (rest.length && !S.tagAlle) box.append(tagMehr(function() {
+   S.tagAlle = true;
+   renderTagPick();
+  }));
   box.hidden = !box.childNodes.length;
  }
- /* Vorschläge für Tags (meistbenutzte + config/tags.suggest, höchstens 12) – im Formular und im Papier-Dialog (14.12.2026) */
+ /* Alle übrigen Tags hinter „Mehr …“ (31.12.2026, 22:23, ihre Meldung: „ich kann eine handgeschriebene Aufgabe nicht mit dem Tag Armin versehen“ –
+    im Papier-Dialog standen nur die zwölf meistbenutzten, und ein Feld zum Tippen gibt es dort nicht): Tags mit eigener Farbe und alle schon
+    einmal benutzten, nach dem Alphabet. Auch im Formular und in der Farb-Leiste nach „Als Termin“. */
+ function tagPickRest(exp, names) {
+  var seen = {}, out = [], add = function(t) {
+   var k = String(t || "").toLowerCase();
+   if (!k || seen[k] || t === "Zahlung" || !exp && t === "JuMe") return;
+   seen[k] = 1;
+   out.push(t);
+  };
+  names.forEach(function(t) {
+   seen[String(t).toLowerCase()] = 1;
+  });
+  Object.keys(S.colors || {}).forEach(add);
+  [ S.items, S.series ].forEach(function(m) {
+   m.forEach(function(i) {
+    if ((i.kind === "ausgabe") === exp && i.source !== "oura") (i.tags || []).forEach(add);
+   });
+  });
+  return out.sort(function(a, b) {
+   return a.localeCompare(b, "de");
+  });
+ }
+ function tagMehr(fn) {
+  var b = el("button", "tag-mehr", "Mehr …");
+  b.type = "button";
+  b.setAttribute("aria-label", "Alle Tags zeigen");
+  b.addEventListener("click", fn);
+  return b;
+ }
+ /* Vorschläge für Tags (die zwölf meistbenutzten, dazu die festen aus config/tags.suggest) – im Formular und im Papier-Dialog (14.12.2026) */
  function tagPickNames(exp) {
   var cnt = exp ? {
    Abo: 0
@@ -8717,16 +8754,9 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   }).map(function(g) {
    return g.name;
   }).slice(0, 12);
-  // Feste Vorschläge aus config/tags.suggest, verdrängen die seltensten
+  // Feste Vorschläge aus config/tags.suggest kommen dazu (bis 31.12.2026 verdrängten sie die seltensten)
   if (!exp) (S.tagSuggest || []).forEach(function(p) {
-   if (!p || hasTag(list, p)) return;
-   if (list.length >= 12) {
-    for (var j = list.length - 1; j >= 0; j--) if (!hasTag(S.tagSuggest, list[j])) {
-     list.splice(j, 1);
-     break;
-    }
-   }
-   if (list.length < 12) list.push(p);
+   if (p && !hasTag(list, p) && list.length < 16) list.push(p);
   });
   return list;
  }
@@ -9193,6 +9223,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   p.hidden = !m;
  }
  function openSheet(id, preset) {
+  S.tagAlle = false;
   if (!S.db) return;
   S.inkUnsaved = false;
   S.closeArmed = false;
@@ -22159,9 +22190,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
      return lowT(x) === lowT(t);
     })) names.unshift(t);
    });
+   var alle = false, rest = tagPickRest(false, names);
    var drawTags = function() {
     tp.replaceChildren();
-    names.forEach(function(t) {
+    names.concat(alle ? rest : []).forEach(function(t) {
      var b = el("button", null, t), tc = tagColor([ t ]);
      b.type = "button";
      if (tc) {
@@ -22182,6 +22214,11 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
      });
      tp.append(b);
     });
+    if (rest.length && !alle) tp.append(tagMehr(function() {
+     alle = true;
+     box.classList.add("is-alle");
+     drawTags();
+    }));
    };
    drawTags();
    rt.append(el("span", null, "Tags"), tp);
@@ -27891,20 +27928,18 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  /* Farbe gleich nach „Als Termin“ (20.12.2026, 15:38 – ihre Wahl „2“ aus zwei Vorschlägen; ihre Frage war: „könnte ich gleich den Tag setzen mit
     z.b #Mama oder so und das verschwindet dann als Handschrift wieder und setzt nur die Farbe?“ – der Planer kann Handschrift nicht lesen, darum
     statt „#Mama“ zu schreiben ein Tipp): Nach dem Anlegen erscheint unten eine Leiste mit ihren Tags, die eine Farbe haben (meistbenutzte zuerst,
-    wie die Vorschläge im Formular, höchstens 12). Ein Tipp setzt den Tag. Weg mit ✕, nach 20 s oder sobald wieder etwas eingekreist wird.
+    wie die Vorschläge im Formular; dahinter alle übrigen nach dem Alphabet, zum Wischen). Ein Tipp setzt den Tag. Weg mit ✕, nach 20 s oder sobald wieder etwas eingekreist wird.
     Ohne farbige Tags kommt wie bisher nur der Hinweis. */
  function pkTagNames() {
   var out = [], low = function(x) {
    return String(x).toLowerCase();
   }, add = function(t) {
-   if (t && out.length < 12 && tagColor([ t ]) && !out.some(function(x) {
+   if (t && tagColor([ t ]) && !out.some(function(x) {
     return low(x) === low(t);
    })) out.push(t);
   };
-  tagPickNames(false).forEach(add);
-  Object.keys(S.colors || {}).sort(function(a, b) {
-   return a.localeCompare(b, "de");
-  }).forEach(add);
+  var kurz = tagPickNames(false);
+  kurz.concat(tagPickRest(false, kurz)).forEach(add);
   return out;
  }
  function pkTagBarHide() {
