@@ -2333,6 +2333,14 @@ html.hm.pb .page > .head.mini .head-title { margin-left: var(--pb-ein); }
 html.pb .page.pk-hc { isolation: isolate; }
 /* Bogen beginnt auf derselben Höhe wie die Kopfzeile (24.12.2026), damit beide dieselben runden Ecken haben; der Inhalt bleibt, wo er war */
 html.hm.pb .page { overflow: clip; margin-top: var(--pb-oben); padding-top: calc(var(--hm-h, 47px) + 14px); }
+/* Hochkant aufgeklappt (31.12.2026) liegt der Systemrand mit Uhr und Akku oben statt rechts. Er gehört hier wie im Querformat zum Papier: die
+   Kopfzeile bringt den Abstand selbst mit. Vorher kam er doppelt dazu (html und Kopfzeile), dazu deckte body::before den Einband oben zu –
+   oben eckig und ohne Rand, unten lief das Papier aus dem Bild */
+html.hm.pb { padding-top: 0; }
+html.hm.pb body::before { display: none; }
+/* Einzelne Journalseite (pkEinzSoll): links und rechts etwas mehr Einband, damit es wie im Querformat nach Buch aussieht */
+html.pk-einz.hm.pb .page { max-width: min(1180px, calc(100% - 48px)); }
+html.pk-einz.hm.pb .page > .head.mini { --pw: min(1180px, calc(var(--bw, 100vw) - 48px)); }
 /* Papier bis zum unteren Displayrand, auch wenn die Seite kürzer ist */
 html.hm.pb .page { min-height: calc(100vh - 6px - var(--pb-oben)); min-height: calc(100dvh - 6px - var(--pb-oben)); }
 /* Gescrollt (zugeklappt, gezoomt, ältere höhere Seiten) läuft der Bogen hinter der festen Kopfzeile durch: dort Einband dazwischen (::before,
@@ -5028,7 +5036,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  }
  function render() {
   var ev = window.event;
-  if (typeof pkInking === "function" && pkInking() && !(PENTAP && PENTAP.on) && !(ev && ev.isTrusted && /^(click|pointerup|pointerdown|keydown|keyup|touchend|change|input|submit)$/.test(ev.type))) {
+  if (typeof pkInking === "function" && pkInking() && !(PENTAP && PENTAP.on) && !PK.navNow && !(ev && ev.isTrusted && /^(click|pointerup|pointerdown|keydown|keyup|touchend|change|input|submit)$/.test(ev.type))) {
    PK.renderLater = true;
    pkInkWait();
    return;
@@ -22782,6 +22790,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   parts: [],
   cp: null,
   spread: 0,
+  einz: 0,
+  jrS: -1,
+  jrSk: "",
+  jrW: null,
   zoom: 1,
   tp: {},
   pinch: null,
@@ -25078,7 +25090,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    x.style.left = Math.round(r.left - pr.left - pg.clientLeft + (px - pt.x0) * k - (right ? x.offsetWidth : 0)) + "px";
    x.style.top = Math.round(r.top - pr.top - pg.clientTop + (g.tm - PK.top) * k - x.offsetHeight - 4) + "px";
   };
-  put(b, PK.parts[0], g.cols[0][1], true);
+  if (PK.einz === 2) put(b, PK.parts[0], g.cols[1][0] + 34 * g.s, false); else put(b, PK.parts[0], g.cols[0][1], true);
   b2.hidden = !two;
   if (two) put(b2, PK.parts[1], g.cols[1][0] + 34 * g.s, false);
  }
@@ -25141,13 +25153,30 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    date: S.date,
    year: PK.year,
    jr: PK.jr,
-   jrDs: PK.jrDs
+   jrDs: PK.jrDs,
+   jrS: PK.jrS
   };
  }
  function pkNavRestore(st) {
+  pkNavJetzt(function() {
+   pkNavRestore0(st);
+  });
+ }
+ /* Blättern zeichnet immer sofort, auch direkt nach dem Schreiben (31.12.2026). Vorher wartete die neue Doppelseite bis zu 2,5 s (pkInking) */
+ function pkNavJetzt(fn) {
+  PK.navNow = true;
+  try {
+   fn();
+  } finally {
+   PK.navNow = false;
+  }
+ }
+ function pkNavRestore0(st) {
   PK.year = st.year;
   PK.jr = st.jr;
   PK.jrDs = st.jrDs;
+  PK.jrW = st.jrS;
+  PK.jrSk = "";
   S.view = st.view;
   go(st.date);
  }
@@ -26017,6 +26046,42 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    stack: kd !== "m" && kd !== "w"
   };
  }
+ /* Journal hochkant: eine einzelne Seite in groß (31.12.2026, 22:08, ihr Wunsch mit Screenshot vom aufgeklappten Duo: „Kannst du im Journal, wenn
+    ich es Hochkant nehme eine einzelne Seite anzeigen lassen in groß? Auch so wie im Buchcover wie wenn es im normalen breiten Modus ist.“ – bis
+    dahin stand dort die Doppelseite wie im Querformat, darunter fast der halbe Bildschirm leer). Mit Mini-Kopfzeile, Fenster höher als breit
+    und breiter als das zugeklappte Duo (Klasse pk-einz am html): Die linke oder rechte Hälfte der Doppelseite füllt das Papier unter der Leiste, ohne Scrollen. Seitlich
+    wischen blättert eine Seite weiter (pkNav), hinter der rechten kommt die nächste Doppelseite. Gespeichert wird unverändert die Doppelseite.
+    PK.einz = 0 (aus), 1 (links), 2 (rechts). PK.jrS = gewünschte Hälfte (0, 1, -1 = noch offen) für die Seite PK.jrSk; PK.jrW = Hälfte für die
+    Seite, die als Nächstes gezeichnet wird. Offen → die Hälfte, auf der zuletzt geschrieben wurde (pkJrSeite). */
+ function pkEinzSoll(kd) {
+  return kd === "j" && HEADMINI.on && window.innerWidth >= 660 && window.innerHeight > window.innerWidth * 1.05 && !duoKlein();
+ }
+ function pkJrSeite(c, ds, n) {
+  var h = c.w / 2, st = c.strokes[c.strokes.length - 1], im = c.imgs && c.imgs[c.imgs.length - 1], s = 0;
+  if (st) s = st.p[0] < h ? 0 : 1; else if (im) s = im.x + (im.w || 0) / 2 < h ? 0 : 1;
+  pkJrTalks(ds).forEach(function(m) {
+   pkJrSegs(ds, m.pl).forEach(function(sg) {
+    if (sg.n === n && sg.col) s = 1;
+   });
+  });
+  return s;
+ }
+ /* Einzelne Seite: die Hälfte zeigen, auf der x liegt (Haftnotiz, Rückgängig); true = es wurde umgeblättert */
+ function pkEinzBei(x) {
+  var c = PK.cache[PK.key], s = c && x >= c.w / 2 ? 1 : 0;
+  if (!PK.einz || !c || !isNum(x) || s === PK.einz - 1) return false;
+  PK.jrS = s;
+  renderPk();
+  return true;
+ }
+ /* Wo auf der Seite etwas zurückgenommen oder wiederholt wurde */
+ function pkActX(a) {
+  var f = a.s || a.strokes && a.strokes[0] || a.list && a.list[0], im = a.im || a.imgs && a.imgs[0];
+  if (Array.isArray(f)) f = f[0];
+  if (f && f.s && f.s.p) f = f.s;
+  if (im && im.im) im = im.im;
+  return f && f.p ? f.p[0] : im && isNum(im.x) ? im.x + (im.w || 0) / 2 : null;
+ }
  /* Tagesseite zugeklappt (Blätter untereinander): Der Streifen am Bund (bd) gehört zum Buch und bleibt dort weg, die Blätter sind so breit wie
     immer. Steht etwas darin (über die Buchmitte geschrieben oder gemalt), reicht das Blatt so weit, dass es zu sehen ist, höchstens bis zum Bund.
     Beim Schreiben bleibt die Breite stehen, damit die Seite nicht springt. */
@@ -26281,6 +26346,16 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   if (PK.nightOn !== pkNight()) pkApplyLook();
   if (QR.on) hmBarB();
   var key = pkKeyFor(S.view, S.date);
+  if (key.charAt(0) === "j") {
+   if (PK.jrSk !== key) {
+    PK.jrSk = key;
+    PK.jrS = PK.jrW == null ? -1 : PK.jrW;
+   }
+   if (PK.talkGo && key === "j-" + PK.talkGo.ds + "-" + PK.talkGo.n) PK.jrS = PK.talkGo.col ? 1 : 0;
+  } else PK.jrSk = "";
+  PK.jrW = null;
+  var einz = pkEinzSoll(key.charAt(0)) ? 1 : 0;
+  document.documentElement.classList.toggle("pk-einz", !!einz);
   if (key !== PK.key) {
    if (PK.dirtyKey) pkSave(true);
    PK.key = key;
@@ -26316,7 +26391,20 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   var mrx = xr ? -xr + "px" : "";
   if (sec.style.marginRight !== mrx) sec.style.marginRight = mrx;
   var avail = Math.max(260, (sec.clientWidth || window.innerWidth) - 2), sp = pkSplit(key.charAt(0), c), stack = sp.stack && (avail < 560 || duoKlein() && qrH() > qrB());
-  var wide = key.charAt(0) === "d" && !stack, bd = c.bd || 0, ranges = stack ? key.charAt(0) === "d" ? pkBdRanges(key, c, sp) : [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ [ 0, c.w ] ];
+  /* Journal hochkant: nur eine Hälfte, in groß (pkEinzSoll) */
+  if (stack) einz = 0;
+  if (einz) {
+   var es = PK.jrS;
+   if (!(es >= 0)) {
+    es = pkJrSeite(c, S.date, PK.jr);
+    if (!c.loading) PK.jrS = es;
+   }
+   if (es) einz = 2;
+   hmBarB();
+  }
+  PK.einz = einz;
+  PK.einzH = einz ? window.innerHeight : 0;
+  var wide = key.charAt(0) === "d" && !stack, bd = c.bd || 0, ranges = stack ? key.charAt(0) === "d" ? pkBdRanges(key, c, sp) : [ [ 0, sp.x ], [ sp.x, c.w ] ] : [ einz ? [ sp.x * (einz - 1), sp.x * einz ] : [ 0, c.w ] ];
   /* Steht etwas auf der Buchmitte, sind die Blätter zugeklappt etwas breiter (pkBdRanges). Der Platz kommt, soweit es geht, aus dem Systemrand
      rechts (wie beim Journal), damit der Maßstab bleibt. */
   if (stack && bd) {
@@ -26347,6 +26435,11 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    /* Querformat-Seiten (pkWmSize) dürfen dafür auch größer als 1,2-fach werden, damit sie die Breite ausfüllen */
    if (availH > 200 && ph > 0) k1 = Math.min(1.6, avail / c.w, Math.floor(availH / ph * 1e3) / 1e3);
   }
+  /* Einzelne Journalseite: so groß, wie Breite und Höhe unter der Kopfzeile erlauben (bei ihr rund 1,8- statt 1,2-fach) */
+  if (einz) {
+   var eTop = PK.el.getBoundingClientRect().top + window.scrollY + (parseFloat(getComputedStyle(PK.el).paddingTop) || 0);
+   k1 = Math.min(2.6, avail / sp.x, Math.max(.6, Math.floor((window.innerHeight - eTop - 6) / (c.h - PK.top - PK.bot) * 1e3) / 1e3));
+  }
   /* Tagesseite aufgeklappt: Der unten abgeschnittene Streifen (pkBot) ist so weit da, wie bis zum unteren Papierrand Platz ist (29.12.2026, ihr
      Wunsch bei 75 % Seitenzoom: „Nur auf der Tagesansicht kann man unten nicht schreiben … ohne am Layout was zu verändern“). Maßstab und Lage
      bleiben, die Seite passt weiter ohne Scrollen. */
@@ -26354,8 +26447,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    var dTop = PK.el.getBoundingClientRect().top + window.scrollY + (parseFloat(getComputedStyle(PK.el).paddingTop) || 0);
    PK.bot = Math.max(0, Math.min(PK.bot, Math.ceil(c.h - PK.top - (window.innerHeight - dTop - 6) / k1)));
   }
-  PK.tplX0 = 0;
-  PK.tplX1 = c.w;
+  PK.tplX0 = einz ? ranges[0][0] : 0;
+  PK.tplX1 = einz ? ranges[0][1] : c.w;
   if (wide) {
    var mo = Math.floor(Math.max(0, avail - c.w * k1) / 2 / k1 * 10) / 10;
    ranges = [ [ -mo, c.w + mo ] ];
@@ -26363,13 +26456,13 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    PK.tplX1 = c.w + mo;
   }
   /* Bund an seiner Stelle ohne Zoom (für die Kopfzeile, die beim Zoomen stehen bleibt) */
-  if (!stack && sp.x > 0) PK.gutN = Math.round((sec.getBoundingClientRect().left - sec.closest(".page").getBoundingClientRect().left + (sec.clientWidth - Math.round((ranges[0][1] - ranges[0][0]) * k1)) / 2 + (sp.x - ranges[0][0]) * k1) * 10) / 10;
+  if (!stack && !einz && sp.x > 0) PK.gutN = Math.round((sec.getBoundingClientRect().left - sec.closest(".page").getBoundingClientRect().left + (sec.clientWidth - Math.round((ranges[0][1] - ranges[0][0]) * k1)) / 2 + (sp.x - ranges[0][0]) * k1) * 10) / 10;
   var k = k1 * PK.zoom;
   var dpr = Math.min(window.devicePixelRatio || 1, 2.5), area = (PK.tplX1 - PK.tplX0) * k * c.h * k;
   if (area * dpr * dpr > 14e6) dpr = Math.sqrt(14e6 / area);
   PK.k = k;
   PK.f = dpr * k;
-  PK.spread = stack ? 0 : sp.x;
+  PK.spread = stack || einz ? 0 : sp.x;
   while (PK.parts.length < ranges.length) {
    var cv = document.createElement("canvas");
    cv.setAttribute("aria-label", "Papierbuch-Seite");
@@ -26694,7 +26787,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  function pkHint() {}
 
  function pkHide() {
-  document.documentElement.classList.remove("pk-w", "pk-fix");
+  document.documentElement.classList.remove("pk-w", "pk-fix", "pk-einz");
   if (PK && PK.el && PK.el.style.marginBottom) PK.el.style.marginBottom = "";
   pkWinAus();
   if (PK && PK.barsSync) PK.barsSync();
@@ -26867,7 +26960,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   }
   PK.redo.push(a);
   pkDirty();
-  pkDraw();
+  if (!pkEinzBei(pkActX(a))) pkDraw();
   pkFabSync();
   pkIbarSync();
   pkToolsRender();
@@ -26906,7 +26999,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   }
   PK.undo.push(a);
   pkDirty();
-  pkDraw();
+  if (!pkEinzBei(pkActX(a))) pkDraw();
   pkFabSync();
   pkIbarSync();
   pkToolsRender();
@@ -29040,6 +29133,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   setTimeout(hnFlashWait, 150);
  }
  function hnScrollTo(b) {
+  pkEinzBei((b.x0 + b.x1) / 2);
   var mx = (b.x0 + b.x1) / 2, pt = PK.parts.filter(function(q) {
    return mx >= q.x0 && mx <= q.x1;
   })[0] || PK.parts[0];
@@ -29180,10 +29274,10 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
   return best || [ c ? c.w / 2 : 200, c ? c.h / 3 : 200 ];
  }
  function pkImgPut(id, w, h) {
-  var c = PK.cache[PK.key], m = pkViewCenter(), pw = c ? c.w : 600, ph = c ? c.h : 800;
+  var c = PK.cache[PK.key], m = pkViewCenter(), px = PK.einz ? PK.parts[0].x0 : 0, pw = PK.einz ? PK.parts[0].x1 : c ? c.w : 600, ph = c ? c.h : 800;
   return {
    id: id,
-   x: r1(Math.max(0, Math.min(pw - w, m[0] - w / 2))),
+   x: r1(Math.max(px, Math.min(pw - w, m[0] - w / 2))),
    y: r1(Math.max(PK.top, Math.min(ph - h, m[1] - h / 2))),
    w: r1(w),
    h: r1(h)
@@ -29191,7 +29285,7 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
  }
  function pkImgBase() {
   var c = PK.cache[PK.key], w = c ? c.w - (c.bd || 0) : 600;
-  return PK.spread ? Math.min(w / 2, 520) : Math.min(w, 600);
+  return PK.spread || PK.einz ? Math.min(w / 2, 520) : Math.min(w, 600);
  }
  function pkImgAdd(im) {
   var c = PK.cache[PK.key], a = pkImgs();
@@ -30729,7 +30823,25 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     (oder mit Schwung) = umblättern, sonst fällt sie zurück. Darunter liegt schon die neue Seite; aufgeklappt (Doppelseite)
     dreht sich nur die halbe Seite, ihre Rückseite ist die neue linke bzw. rechte Hälfte. */
  function pkNav(dir) {
+  pkNavJetzt(function() {
+   pkNav0(dir);
+  });
+ }
+ function pkNav0(dir) {
   if (S.view === "day" && PK.jr) {
+   /* hochkant Seite für Seite: links → rechts → nächste Doppelseite */
+   if (PK.einz) {
+    if (dir > 0 !== (PK.einz === 2)) {
+     PK.jrS = dir > 0 ? 1 : 0;
+     PK.isel = null;
+     pkIbarSync();
+     pkLselClear();
+     renderPk();
+     window.scrollTo(0, 0);
+     return;
+    }
+    PK.jrW = dir > 0 ? 0 : 1;
+   }
    var O = pkJrOrd(S.date), pp = pkJrPos(S.date, PK.jr, O);
    if (dir > 0) {
     /* auch über eine leere Doppelseite hinweg, solange danach noch etwas kommt */
@@ -31411,6 +31523,8 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
    }
    barsSet(dy);
    if (nb) vpCheck(vv, nb);
+   /* Einzelne Journalseite: Safari meldet nach dem Drehen kurz eine zu kleine Höhe (31.12.2026: 1159 statt 1268) – mit der richtigen neu einpassen */
+   if (PK.einz && Math.abs(window.innerHeight - PK.einzH) > 2 && pkShown() && PK.pid == null && !vpBusy()) renderPk();
   };
   PK.barsSync = function() {
    if (!PK.vvRaf) PK.vvRaf = requestAnimationFrame(barsSync);
@@ -32232,7 +32346,11 @@ html.pb.es.pk-flach .head.mini .head-title[data-short]::after { font: 400 16px/1
     });
     PK.redo = [];
     pkDirty();
-    if (PK.key.charAt(0) === "j") (PK.jrInk || (PK.jrInk = {}))[PK.key.slice(2, 12)] = Date.now();
+    if (PK.key.charAt(0) === "j") {
+     (PK.jrInk || (PK.jrInk = {}))[PK.key.slice(2, 12)] = Date.now();
+     /* Dreht sie das Duo danach hochkant, steht dort die Seite, auf der sie gerade geschrieben hat */
+     if (!PK.einz) PK.jrS = s.p[0] < PK.cache[PK.key].w / 2 ? 0 : 1;
+    }
     /* Nur wo nötig neu zeichnen: Textmarker gehört unter die Schrift, ein Punkt ist noch nicht zu sehen, die Uhrzeit steht im Rand */
     if (s.t === "m" || s.tm) pkDraw(); else if (inkDot(s.p)) inkStroke(pkCtx(PK.cp), s);
    }
